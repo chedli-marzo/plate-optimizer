@@ -32,7 +32,8 @@
 | Email                  | **Resend** (verification + password reset, via `EmailService`) | Locked | ADR-010          |
 | Internationalization   | **next-intl**                                                  | Locked | architecture §19 |
 | Testing                | **Vitest** (unit/integration) + **Playwright** (e2e)           | Locked | architecture §20 |
-| Deployment             | **Vercel** (app/API)                                           | Locked | —                |
+| Deployment             | **Vercel** (native Git deploy; CI verifies only)               | Locked | ADR-011          |
+| CI                     | **GitHub Actions** (verify: typecheck/lint/format/build/test)  | Locked | ADR-011          |
 | Managed Postgres       | **Neon**                                                       | Locked | ADR-005          |
 
 ---

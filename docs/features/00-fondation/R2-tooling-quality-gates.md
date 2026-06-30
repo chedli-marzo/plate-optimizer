@@ -6,7 +6,7 @@
 pipeline that blocks merges on typecheck/lint/build failures.
 
 > **Branch:** `chore/ft-000-r2-tooling`
-> (off `main`; per `CONTRIBUTING.md` — `<type>/<ft-id>-<slug>`.)
+> (off `develop`; per `CONTRIBUTING.md` — `<type>/<ft-id>-<slug>`.)
 
 > Each section is **one commit** — self-contained, leaves the repo working. Run the
 > steps, verify, commit with the given message (+ `Co-Authored-By` trailer).
@@ -130,18 +130,22 @@ chore: harden .gitignore (coverage, .DS_Store)
 
 ---
 
-## Commit 4 — CI pipeline
+## Commit 4 — CI pipeline (verify only)
+
+CI **verifies**; it never deploys (deployment is Vercel-native — see the Deployment
+section below and ADR-011). Runs on PRs and pushes to both `develop` and `main`
+(GitFlow — see `CONTRIBUTING.md`).
 
 **Steps**
 
-1. Add `.github/workflows/ci.yml` running on push + PR to `main`:
+1. Add `.github/workflows/ci.yml`:
    ```yaml
    name: CI
    on:
      push:
-       branches: [main]
+       branches: [develop, main]
      pull_request:
-       branches: [main]
+       branches: [develop, main]
    jobs:
      verify:
        runs-on: ubuntu-latest
@@ -161,18 +165,51 @@ chore: harden .gitignore (coverage, .DS_Store)
    ```
 2. **Note:** the `test` step is intentionally absent until **R9** wires Vitest /
    Playwright. Add `- run: pnpm test` to this workflow as part of R9.
-3. (Optional, after first green run) enable branch protection on `main` requiring
-   the `verify` job — a repo setting, not code.
+3. After first green run, enable branch protection (repo settings, not code) per the
+   table in `CONTRIBUTING.md` → Branch protection.
 
 **Verify**
 
-- Workflow runs on the R2 PR and passes (typecheck, lint, format, build).
+- Workflow runs on the R2 PR into `develop` and passes (typecheck, lint, format, build).
 
 **Commit**
 
 ```
-ci: add typecheck/lint/format/build pipeline
+ci: add verify pipeline (typecheck/lint/format/build) on develop + main
 ```
+
+---
+
+## Deployment — Vercel native (no workflow files)
+
+**Decision: ADR-011 — Vercel-native deployments.** CI (GitHub Actions) only verifies;
+**Vercel** handles all deploys via its Git integration. No `deploy-*.yml`.
+
+```
+develop → Vercel Preview        main → Vercel Production
+```
+
+**One-time setup (Vercel dashboard, not code):**
+
+1. Connect the GitHub repo `chedli-marzo/plate-optimizer` to a Vercel project.
+2. Set **Production Branch = `main`**. All other branches (incl. `develop`) deploy as
+   Preview automatically.
+3. Configure environment variables per Vercel environment:
+
+   | Variable              | Preview (`develop`) | Production (`main`) |
+   | --------------------- | ------------------- | ------------------- |
+   | `DATABASE_URL`        | Neon Dev branch     | Neon Production     |
+   | `BETTER_AUTH_SECRET`  | dev secret          | prod secret         |
+   | `BETTER_AUTH_URL`     | preview URL         | production URL      |
+   | `NEXT_PUBLIC_APP_URL` | preview URL         | production URL      |
+   | `STRIPE_SECRET_KEY`   | test                | live                |
+   | `RESEND_API_KEY`      | test                | production          |
+   | `R2_BUCKET`           | dev bucket          | prod bucket         |
+
+No commit for this step — it is dashboard configuration. Record it in a short deploy
+note if useful. Reconsider explicit Actions deploy workflows only for needs Vercel
+can't cover (pre-deploy migrations, blue/green, multi-region, multi-service,
+approval gates) — none required for the MVP (ADR-011).
 
 ---
 
@@ -181,9 +218,14 @@ ci: add typecheck/lint/format/build pipeline
 - [ ] `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm build` all pass.
 - [ ] Pre-commit hook blocks a broken commit; passes a clean one.
 - [ ] `.gitignore` covers env, build output, coverage, OS files; no noise tracked.
-- [ ] CI runs on PR to `main` and fails the job on any error.
+- [ ] CI runs on PR/push to `develop` and `main`, fails the job on any error.
 - [ ] CI `test` step documented as deferred to R9 (not silently missing).
+- [ ] CI is verify-only; **no deploy steps in Actions** (Vercel native — ADR-011).
+- [ ] Vercel project connected; Production Branch = `main`; env vars set per
+      environment (Preview vs Production).
+- [ ] Branch protection enabled on `main` and `develop` per `CONTRIBUTING.md`.
 
 > **Next:** R3 — Environment validation (`config/env.ts` with Zod, `.env.example`).
+> The env vars above are validated by `config/env.ts` and documented in `.env.example`.
 > CI gains its `test` step in R9.
 > </content>

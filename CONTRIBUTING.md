@@ -5,30 +5,48 @@ branch; merge via PR.
 
 ---
 
-## Branches
+## Branch model
+
+Three long-lived flow, feature branches off `develop`:
+
+```
+feature branch  →  develop  →  main
+(work)             (integration)  (production)
+```
+
+- **`main`** — production. Protected. Only updated via PR from `develop`.
+- **`develop`** — integration/staging. Protected. Feature branches merge here first.
+- **feature branches** — all day-to-day work; branch off `develop`, PR back into it.
+
+### Naming
 
 ```
 <type>/<ft-id>-<short-slug>
 ```
 
 - **type:** `feat` `fix` `chore` `refactor` `docs` `test`
-- **ft-id:** the feature ID from `docs/features/main.md` (e.g. `ft-010`), or `adr`/none
-  for non-feature work.
+- **ft-id:** the feature ID from `docs/features/main.md` (e.g. `ft-010`), or `adr`/none.
 - **slug:** lowercase, kebab-case, no spaces.
 
 Examples:
 
 ```
-feat/ft-000-foundation
 feat/ft-010-authentication
-chore/ft-000-tooling-ci
+chore/ft-000-r2-tooling
 fix/ft-040-dxf-arc-tessellation
 docs/adr-011-email-templates
 ```
 
-- Branch off `main`; never commit feature work directly to `main`.
-- Large features may split per requirement and merge into a feature integration
-  branch: `feat/ft-000-r1-scaffold` → `feat/ft-000-foundation` → `main`.
+- Branch off `develop`; never commit feature work directly to `develop` or `main`.
+- Large features may split per requirement into their own branches, each PR'd into
+  `develop` (e.g. `chore/ft-000-r1-scaffold`, `chore/ft-000-r2-tooling`).
+
+### Flow
+
+```
+feat/ft-040-dxf-parser → PR → develop → (CI) → merge → deploy Dev
+                         develop → PR → main → (CI) → merge → deploy Production
+```
 
 ---
 
@@ -62,14 +80,30 @@ chore: pin Node and pnpm versions
 
 ## Pull Requests
 
-- One PR per feature/branch; target `main`.
+- Feature PRs target `develop`; release PRs target `main` (from `develop`).
 - Title mirrors the branch intent (Conventional-Commit style).
 - Description includes: what changed, why, and how it was verified.
 - Link the feature file (`docs/features/NN-name.md`) and any ADR.
 - **A PR is mergeable only when the [Definition of Done](docs/definition-of-done.md)
-  is satisfied** and CI is green (typecheck, lint, test, build).
-- Squash-merge to keep `main` history linear and one-commit-per-feature.
+  is satisfied** and CI is green (typecheck, lint, format, build; tests once wired).
+- Squash-merge to keep history linear and one-commit-per-feature.
 - Delete the branch after merge.
+
+## Branch protection
+
+| Branch    | PR required | CI passing | Approvals       | Up-to-date | Direct push |
+| --------- | ----------- | ---------- | --------------- | ---------- | ----------- |
+| `main`    | ✅          | ✅         | ≥ 1             | ✅         | ❌          |
+| `develop` | ✅          | ✅         | optional (solo) | —          | ❌          |
+
+## CI vs CD
+
+- **CI** (`.github/workflows/ci.yml`) — verifies code on PRs and pushes to `develop`
+  and `main`. Never deploys.
+- **CD** — **Vercel native** (ADR-011); no deploy workflows. Vercel auto-deploys
+  `develop` → Preview and `main` → Production. Env vars are scoped per Vercel
+  environment (Preview vs Production): separate `DATABASE_URL`, Stripe keys (test vs
+  live), Resend key, R2 bucket, `BETTER_AUTH_*`, `NEXT_PUBLIC_APP_URL`.
 
 ---
 
