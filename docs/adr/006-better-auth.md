@@ -20,6 +20,7 @@ database (Neon, ADR-005) via Prisma. Sessions use HTTP-only cookies (architectur
 ## Options Considered
 
 ### Option A — Better Auth (chosen)
+
 - Pros: Integrates natively with Next.js, Prisma, and PostgreSQL; auth data stays
   in our own database; no vendor lock-in or per-user pricing; simplifies
   subscription limits, authorization, and future business rules; fits the
@@ -28,6 +29,7 @@ database (Neon, ADR-005) via Prisma. Sessions use HTTP-only cookies (architectur
   separately.
 
 ### Option B — Clerk
+
 - Pros: Hosted, fast to integrate, managed UI and flows.
 - Cons: Per-user pricing; auth data lives off-platform; tighter vendor coupling;
   harder to weave into DB-level authorization and usage limits.

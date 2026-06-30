@@ -16,6 +16,7 @@ pipeline that blocks merges on typecheck/lint/build failures.
 ## Commit 1 — Prettier
 
 **Steps**
+
 1. Install Prettier and the ESLint-compat config (prevents rule conflicts):
    ```bash
    pnpm add -D prettier eslint-config-prettier
@@ -26,7 +27,7 @@ pipeline that blocks merges on typecheck/lint/build failures.
      "semi": false,
      "singleQuote": false,
      "trailingComma": "all",
-     "printWidth": 100
+     "printWidth": 100,
    }
    ```
 3. Add `.prettierignore` (build output, lockfile, generated):
@@ -49,10 +50,12 @@ pipeline that blocks merges on typecheck/lint/build failures.
    ```
 
 **Verify**
+
 - `pnpm format:check` passes.
 - `pnpm lint` and `pnpm typecheck` still pass (no rule conflicts).
 
 **Commit**
+
 ```
 chore: add Prettier and format the codebase
 ```
@@ -62,6 +65,7 @@ chore: add Prettier and format the codebase
 ## Commit 2 — Husky + lint-staged pre-commit hook
 
 **Steps**
+
 1. Install:
    ```bash
    pnpm add -D husky lint-staged
@@ -83,10 +87,12 @@ chore: add Prettier and format the codebase
    staged-only check is insufficient.)
 
 **Verify**
+
 - A commit with a deliberate type error / lint error is **blocked**.
 - A clean commit passes through the hook.
 
 **Commit**
+
 ```
 chore: add Husky + lint-staged pre-commit gate
 ```
@@ -96,6 +102,7 @@ chore: add Husky + lint-staged pre-commit gate
 ## Commit 3 — Harden .gitignore
 
 **Steps**
+
 1. Confirm the scaffold `.gitignore` already covers `node_modules`, `.next`,
    `.env*`, `.vercel`. Append anything missing:
    ```text
@@ -111,10 +118,12 @@ chore: add Husky + lint-staged pre-commit gate
    ```
 
 **Verify**
+
 - `git status` shows no `.DS_Store`, `coverage/`, or env files as tracked/untracked
   noise.
 
 **Commit**
+
 ```
 chore: harden .gitignore (coverage, .DS_Store)
 ```
@@ -124,6 +133,7 @@ chore: harden .gitignore (coverage, .DS_Store)
 ## Commit 4 — CI pipeline
 
 **Steps**
+
 1. Add `.github/workflows/ci.yml` running on push + PR to `main`:
    ```yaml
    name: CI
@@ -155,9 +165,11 @@ chore: harden .gitignore (coverage, .DS_Store)
    the `verify` job — a repo setting, not code.
 
 **Verify**
+
 - Workflow runs on the R2 PR and passes (typecheck, lint, format, build).
 
 **Commit**
+
 ```
 ci: add typecheck/lint/format/build pipeline
 ```
@@ -174,4 +186,4 @@ ci: add typecheck/lint/format/build pipeline
 
 > **Next:** R3 — Environment validation (`config/env.ts` with Zod, `.env.example`).
 > CI gains its `test` step in R9.
-</content>
+> </content>

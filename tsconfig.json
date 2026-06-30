@@ -30,7 +30,7 @@
       "@/hooks/*": ["./src/shared/hooks/*"],
       "@/types/*": ["./src/shared/types/*"],
       "@/utils/*": ["./src/shared/utils/*"],
-      "@/validators/*": ["./src/shared/validators/*"],
+      "@/validators/*": ["./src/shared/validators/*"]
     }
   },
   "include": [

@@ -16,10 +16,12 @@ The choice we are making, stated in one or two sentences.
 ## Options Considered
 
 ### Option A — <name>
+
 - Pros:
 - Cons:
 
 ### Option B — <name>
+
 - Pros:
 - Cons:
 

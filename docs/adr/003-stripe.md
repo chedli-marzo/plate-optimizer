@@ -29,6 +29,7 @@ delegates to a service.
 ## Options Considered
 
 ### Option A — Stripe (chosen)
+
 - Pros: Industry standard; hosted Checkout keeps us out of PCI scope; built-in
   subscriptions, customer portal, tax, dunning; excellent docs and TS SDK;
   webhook signing.
@@ -36,11 +37,13 @@ delegates to a service.
   lock-in for billing primitives.
 
 ### Option B — Paddle / Lemon Squeezy (merchant of record)
+
 - Pros: Handles global sales tax/VAT as MoR; simpler tax compliance.
 - Cons: Less flexible APIs; higher fees; weaker fit for fine-grained usage limits
   at MVP.
 
 ### Option C — Self-managed payments (PSP + custom billing)
+
 - Pros: Full control.
 - Cons: Large PCI burden; must build subscriptions, invoicing, retries — out of
   scope for the MVP and a security liability.

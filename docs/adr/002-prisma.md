@@ -27,6 +27,7 @@ soft delete where appropriate, foreign keys on all relations.
 ## Options Considered
 
 ### Option A — Prisma (chosen)
+
 - Pros: Generated, fully-typed client (no `any`); declarative migrations;
   relational mental model matches the domain; `$transaction`; `select` for
   field-level fetching; strong Next.js integration.
@@ -34,11 +35,13 @@ soft delete where appropriate, foreign keys on all relations.
   runtime query engine overhead.
 
 ### Option B — Drizzle ORM
+
 - Pros: Lightweight, SQL-first, no codegen step; great types.
 - Cons: Younger ecosystem; migrations less mature at decision time; more manual
   relation handling.
 
 ### Option C — Raw SQL / pg + query builder
+
 - Pros: Maximum control and performance.
 - Cons: Hand-written types risk drift; more boilerplate; higher injection risk
   surface; slower to build the MVP.
