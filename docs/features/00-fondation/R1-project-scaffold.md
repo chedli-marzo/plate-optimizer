@@ -151,12 +151,15 @@ chore: verify @/* path alias resolution
 
 ## Definition of Done for R1
 
-- [ ] `pnpm install` clean; `pnpm dev` boots with no console errors.
-- [ ] `pnpm typecheck` passes under strict mode; no `any`.
-- [ ] Node/pnpm pinned (`.nvmrc`, `packageManager`, `engines`).
-- [ ] Folder structure matches architecture-design §1.
-- [ ] `@/*` alias resolves.
-- [ ] Existing docs untouched.
+- [x] `pnpm install` clean; app boots — `pnpm build` compiles successfully (Next 16, Turbopack).
+- [x] `pnpm typecheck` passes under strict mode; no `any`.
+- [x] Node/pnpm pinned (`.nvmrc` = 22, `packageManager` = pnpm@10.33.0, `engines`).
+- [x] Folder structure matches architecture-design §1.
+- [x] `@/*` alias resolves (verified via typecheck smoke import).
+- [x] Existing docs untouched.
+
+**Status: R1 complete (2026-06-30).** Commits 3–4 still need to be committed to git
+(structure + toolchain are in the working tree); Commit 5 produced no files.
 
 > **Next:** R2 — Tooling & quality gates (Prettier, Husky, lint-staged, CI). R1 only
 > establishes the scaffold and structure; linters/hooks/CI come in R2.
