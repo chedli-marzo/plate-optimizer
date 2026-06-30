@@ -13,28 +13,27 @@
 
 ## Stack
 
-| Layer                  | Choice                                                         | Status | Reference        |
-| ---------------------- | -------------------------------------------------------------- | ------ | ---------------- |
-| Framework              | **Next.js 16 (App Router)**                                    | Locked | ADR-001          |
-| Language               | **TypeScript** (strict mode)                                   | Locked | CLAUDE.md        |
-| ORM                    | **Prisma**                                                     | Locked | ADR-002          |
-| Database               | **PostgreSQL**                                                 | Locked | ADR-002          |
-| Authentication         | **Better Auth**                                                | Locked | ADR-006          |
-| Payments               | **Stripe**                                                     | Locked | ADR-003          |
-| Styling                | **Tailwind CSS**                                               | Locked | CLAUDE.md        |
-| UI Components          | **shadcn/ui**                                                  | Locked | CLAUDE.md        |
-| Forms                  | **React Hook Form + Zod**                                      | Locked | architecture §2  |
-| Data Fetching (client) | **TanStack Query**                                             | Locked | architecture §2  |
-| File Storage           | **Cloudflare R2** (S3-compatible)                              | Locked | ADR-007          |
-| DXF Parsing            | **dxf-parser** + custom geometry layer                         | Locked | ADR-004          |
-| Background Jobs        | **Inngest**                                                    | Locked | ADR-008          |
-| Feature Flags          | **Typed, config-driven** (in-repo)                             | Locked | ADR-009          |
-| Email                  | **Resend** (verification + password reset, via `EmailService`) | Locked | ADR-010          |
-| Internationalization   | **next-intl**                                                  | Locked | architecture §19 |
-| Testing                | **Vitest** (unit/integration) + **Playwright** (e2e)           | Locked | architecture §20 |
-| Deployment             | **Vercel** (native Git deploy; CI verifies only)               | Locked | ADR-011          |
-| CI                     | **GitHub Actions** (verify: typecheck/lint/format/build/test)  | Locked | ADR-011          |
-| Managed Postgres       | **Neon**                                                       | Locked | ADR-005          |
+| Layer | Choice | Status | Reference |
+|---|---|---|---|
+| Framework | **Next.js 16 (App Router)** | Locked | ADR-001 |
+| Language | **TypeScript** (strict mode) | Locked | CLAUDE.md |
+| ORM | **Prisma** | Locked | ADR-002 |
+| Database | **PostgreSQL** | Locked | ADR-002 |
+| Authentication | **Better Auth** | Locked | ADR-006 |
+| Payments | **Stripe** | Locked | ADR-003 |
+| Styling | **Tailwind CSS** | Locked | CLAUDE.md |
+| UI Components | **shadcn/ui** | Locked | CLAUDE.md |
+| Forms | **React Hook Form + Zod** | Locked | architecture §2 |
+| Data Fetching (client) | **TanStack Query** | Locked | architecture §2 |
+| File Storage | **Cloudflare R2** (S3-compatible) | Locked | ADR-007 |
+| DXF Parsing | **dxf-parser** + custom geometry layer | Locked | ADR-004 |
+| Background Jobs | **Inngest** | Locked | ADR-008 |
+| Feature Flags | **Typed, config-driven** (in-repo) | Locked | ADR-009 |
+| Email | **Resend** (verification + password reset, via `EmailService`) | Locked | ADR-010 |
+| Internationalization | **next-intl** | Locked | architecture §19 |
+| Testing | **Vitest** (unit/integration) + **Playwright** (e2e) | Locked | architecture §20 |
+| Deployment | **Vercel** (app/API) | Locked | — |
+| Managed Postgres | **Neon** | Locked | ADR-005 |
 
 ---
 
@@ -63,13 +62,13 @@
 All previously-open infrastructure decisions are resolved (2026-06-30) and recorded
 as ADRs:
 
-| Decision                | Choice                         | ADR     |
-| ----------------------- | ------------------------------ | ------- |
-| Managed Postgres host   | Neon                           | ADR-005 |
-| Authentication provider | Better Auth                    | ADR-006 |
-| File storage provider   | Cloudflare R2                  | ADR-007 |
-| Background job runner   | Inngest                        | ADR-008 |
-| Feature flags provider  | Typed, config-driven (in-repo) | ADR-009 |
+| Decision | Choice | ADR |
+|---|---|---|
+| Managed Postgres host | Neon | ADR-005 |
+| Authentication provider | Better Auth | ADR-006 |
+| File storage provider | Cloudflare R2 | ADR-007 |
+| Background job runner | Inngest | ADR-008 |
+| Feature flags provider | Typed, config-driven (in-repo) | ADR-009 |
 
 > **Supabase considered and declined.** Supabase could have satisfied Postgres +
 > auth + storage as one bundle. It was declined in favor of separated, best-of-breed

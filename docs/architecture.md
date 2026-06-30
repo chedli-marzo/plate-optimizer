@@ -16,13 +16,13 @@ The MVP is deployed as a single Next.js application while keeping clear boundari
 
 The architecture prioritizes:
 
-- Simplicity
-- Maintainability
-- Type safety
-- Testability
-- Scalability
-- Separation of concerns
-- Future AI integration
+* Simplicity
+* Maintainability
+* Type safety
+* Testability
+* Scalability
+* Separation of concerns
+* Future AI integration
 
 ---
 
@@ -30,40 +30,40 @@ The architecture prioritizes:
 
 ## Frontend
 
-- Next.js (App Router)
-- React
-- TypeScript (Strict Mode)
-- Tailwind CSS
-- shadcn/ui
-- React Hook Form
-- Zod
-- TanStack Query
-- next-intl
+* Next.js (App Router)
+* React
+* TypeScript (Strict Mode)
+* Tailwind CSS
+* shadcn/ui
+* React Hook Form
+* Zod
+* TanStack Query
+* next-intl
 
 ---
 
 ## Backend
 
-- Next.js Route Handlers
-- Server Actions (where appropriate)
-- Prisma
-- PostgreSQL
+* Next.js Route Handlers
+* Server Actions (where appropriate)
+* Prisma
+* PostgreSQL
 
 ---
 
 ## Authentication
 
-- Better Auth (preferred)
+* Better Auth (preferred)
 
 Alternative:
 
-- Clerk
+* Clerk
 
 ---
 
 ## Payments
 
-- Stripe
+* Stripe
 
 ---
 
@@ -73,9 +73,9 @@ Object Storage
 
 Examples:
 
-- Cloudflare R2
-- AWS S3
-- Supabase Storage
+* Cloudflare R2
+* AWS S3
+* Supabase Storage
 
 ---
 
@@ -89,12 +89,12 @@ Server-side PDF generation.
 
 Initial MVP:
 
-- Rectangle packing
-- Polygon nesting (Experimental)
+* Rectangle packing
+* Polygon nesting (Experimental)
 
 Future:
 
-- AI-assisted optimization
+* AI-assisted optimization
 
 ---
 
@@ -367,10 +367,10 @@ Routes call services.
 
 Responsible for:
 
-- Login
-- Registration
-- Sessions
-- Permissions
+* Login
+* Registration
+* Sessions
+* Permissions
 
 ---
 
@@ -378,9 +378,9 @@ Responsible for:
 
 Responsible for:
 
-- Creating projects
-- Listing projects
-- Project metadata
+* Creating projects
+* Listing projects
+* Project metadata
 
 ---
 
@@ -388,11 +388,11 @@ Responsible for:
 
 Responsible for:
 
-- File validation
-- Upload
-- Storage
-- Virus checks
-- DXF parsing
+* File validation
+* Upload
+* Storage
+* Virus checks
+* DXF parsing
 
 ---
 
@@ -400,9 +400,9 @@ Responsible for:
 
 Responsible for:
 
-- Polygon generation
-- Part editing
-- Quantity management
+* Polygon generation
+* Part editing
+* Quantity management
 
 ---
 
@@ -410,10 +410,10 @@ Responsible for:
 
 Responsible for:
 
-- Grouping parts
-- Packing algorithm
-- Utilization
-- Waste calculation
+* Grouping parts
+* Packing algorithm
+* Utilization
+* Waste calculation
 
 ---
 
@@ -421,9 +421,9 @@ Responsible for:
 
 Responsible for:
 
-- PDF generation
-- Statistics
-- Layout rendering
+* PDF generation
+* Statistics
+* Layout rendering
 
 ---
 
@@ -431,9 +431,9 @@ Responsible for:
 
 Responsible for:
 
-- Stripe
-- Subscription state
-- Usage limits
+* Stripe
+* Subscription state
+* Usage limits
 
 ---
 
@@ -463,10 +463,10 @@ Settings
 
 Database rules:
 
-- UUID primary keys
-- Soft delete where appropriate
-- createdAt
-- updatedAt
+* UUID primary keys
+* Soft delete where appropriate
+* createdAt
+* updatedAt
 
 All relations use foreign keys.
 
@@ -564,11 +564,11 @@ Generate Report
 
 Future parsers:
 
-- PDF
-- SVG
-- STEP
-- DWG
-- Images
+* PDF
+* SVG
+* STEP
+* DWG
+* Images
 
 All parsers produce the same internal Part model.
 
@@ -626,11 +626,11 @@ Authentication required for dashboard routes.
 
 Passwords:
 
-- Argon2
+* Argon2
 
 Authentication:
 
-- HTTP-only cookies
+* HTTP-only cookies
 
 Authorization:
 
@@ -640,15 +640,15 @@ Users cannot access projects owned by others.
 
 Uploads:
 
-- MIME validation
-- Size limits
-- Filename sanitization
+* MIME validation
+* Size limits
+* Filename sanitization
 
 Rate limiting:
 
-- Authentication endpoints
-- Upload endpoints
-- Stripe webhooks
+* Authentication endpoints
+* Upload endpoints
+* Stripe webhooks
 
 ---
 
@@ -668,11 +668,11 @@ Log internal errors.
 
 Application logs:
 
-- Authentication
-- Uploads
-- Parsing failures
-- Nesting failures
-- Payment events
+* Authentication
+* Uploads
+* Parsing failures
+* Nesting failures
+* Payment events
 
 Never log sensitive information.
 
@@ -688,15 +688,15 @@ Future:
 
 Introduce background workers for:
 
-- Large DXF parsing
-- Polygon nesting
-- PDF generation
-- AI extraction
+* Large DXF parsing
+* Polygon nesting
+* PDF generation
+* AI extraction
 
 Possible tools:
 
-- Trigger.dev
-- Inngest
+* Trigger.dev
+* Inngest
 
 ---
 
@@ -728,21 +728,21 @@ Never hardcode UI strings.
 
 Unit tests
 
-- Services
-- Utilities
-- Validators
+* Services
+* Utilities
+* Validators
 
 Integration tests
 
-- API routes
-- Database
+* API routes
+* Database
 
 End-to-end
 
-- Authentication
-- Upload
-- Nesting
-- PDF generation
+* Authentication
+* Upload
+* Nesting
+* PDF generation
 
 ---
 
@@ -750,11 +750,11 @@ End-to-end
 
 The architecture should support extracting the following modules into independent services without changing the frontend:
 
-- AI Processing
-- PDF Recognition
-- OCR
-- Nesting Engine
-- Reporting
+* AI Processing
+* PDF Recognition
+* OCR
+* Nesting Engine
+* Reporting
 
 The communication contract between services remains the internal Part model.
 
@@ -766,15 +766,15 @@ This ensures future scalability while keeping the MVP deployment simple.
 
 Always follow these rules:
 
-- Business logic belongs in services.
-- API routes remain thin.
-- Components never access the database.
-- Components never contain business logic.
-- Every module owns its own types.
-- Shared code contains no business rules.
-- Validate every input.
-- Never use the `any` type.
-- Prefer composition over inheritance.
-- Favor Server Components unless client interactivity is required.
-- Keep modules independent and loosely coupled.
-- Design every feature with future extensibility in mind.
+* Business logic belongs in services.
+* API routes remain thin.
+* Components never access the database.
+* Components never contain business logic.
+* Every module owns its own types.
+* Shared code contains no business rules.
+* Validate every input.
+* Never use the `any` type.
+* Prefer composition over inheritance.
+* Favor Server Components unless client interactivity is required.
+* Keep modules independent and loosely coupled.
+* Design every feature with future extensibility in mind.

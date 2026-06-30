@@ -14,7 +14,6 @@ structure, pinned toolchain, and clean git history.
 ## Commit 1 — Scaffold Next.js 16 app
 
 **Steps**
-
 1. Scaffold into the current directory (preserves existing `docs/`, `CLAUDE.md`,
    `*.md`):
    ```bash
@@ -33,12 +32,10 @@ structure, pinned toolchain, and clean git history.
    ```
 
 **Verify**
-
 - `pnpm dev` renders the default page, no console errors.
 - `docs/`, `CLAUDE.md`, `DECISIONS-PENDING.md` still present and unchanged.
 
 **Commit**
-
 ```
 chore: scaffold Next.js 16 app (App Router, TS, Tailwind, pnpm)
 ```
@@ -48,7 +45,6 @@ chore: scaffold Next.js 16 app (App Router, TS, Tailwind, pnpm)
 ## Commit 2 — Harden TypeScript to strict
 
 **Steps**
-
 1. In `tsconfig.json` ensure under `compilerOptions`:
    ```jsonc
    "strict": true,
@@ -64,12 +60,10 @@ chore: scaffold Next.js 16 app (App Router, TS, Tailwind, pnpm)
    ```
 
 **Verify**
-
 - Typecheck passes with zero errors.
 - No `any` introduced by the scaffold (search and replace if the template added any).
 
 **Commit**
-
 ```
 chore: enable strict TypeScript compiler options
 ```
@@ -79,7 +73,6 @@ chore: enable strict TypeScript compiler options
 ## Commit 3 — Pin the toolchain
 
 **Steps**
-
 1. Pin Node version — create `.nvmrc`:
    ```text
    22
@@ -101,11 +94,9 @@ chore: enable strict TypeScript compiler options
    ```
 
 **Verify**
-
 - `pnpm typecheck` and `pnpm lint` run via the new scripts.
 
 **Commit**
-
 ```
 chore: pin Node and pnpm versions
 ```
@@ -115,7 +106,6 @@ chore: pin Node and pnpm versions
 ## Commit 4 — Establish modular folder structure
 
 **Steps**
-
 1. Create the architecture-design §1 structure under `src/` (and siblings):
    ```bash
    mkdir -p src/modules src/shared/{components,hooks,utils,constants,types,validators} \
@@ -127,12 +117,10 @@ chore: pin Node and pnpm versions
    `docs/architecture-design.md` §1.
 
 **Verify**
-
 - `tree src -d -L 2` matches architecture-design §1.
 - App still boots (`pnpm dev`).
 
 **Commit**
-
 ```
 chore: establish modular folder structure
 ```
@@ -142,7 +130,6 @@ chore: establish modular folder structure
 ## Commit 5 — Confirm path aliases & barrel conventions
 
 **Steps**
-
 1. Ensure `tsconfig.json` `paths` includes the alias used across modules:
    ```jsonc
    "baseUrl": ".",
@@ -153,11 +140,9 @@ chore: establish modular folder structure
    the import if not needed.
 
 **Verify**
-
 - `pnpm typecheck` resolves `@/shared/...` without errors.
 
 **Commit**
-
 ```
 chore: verify @/* path alias resolution
 ```
@@ -178,4 +163,4 @@ chore: verify @/* path alias resolution
 
 > **Next:** R2 — Tooling & quality gates (Prettier, Husky, lint-staged, CI). R1 only
 > establishes the scaffold and structure; linters/hooks/CI come in R2.
-> </content>
+</content>

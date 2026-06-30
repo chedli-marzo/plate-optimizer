@@ -19,7 +19,6 @@ Feature Flag service abstraction. No hosted provider in the MVP.
 ## Options Considered
 
 ### Option A — Typed config-driven flags (chosen)
-
 - Pros: No extra infrastructure or vendor; flags are type-safe, version-controlled,
   and reviewable in PRs; hides experimental features during development; the service
   abstraction allows migrating to a hosted provider later without touching business
@@ -28,7 +27,6 @@ Feature Flag service abstraction. No hosted provider in the MVP.
   experimentation.
 
 ### Option B — Hosted flags provider (e.g. Vercel Flags / LaunchDarkly)
-
 - Pros: Runtime targeting, gradual rollouts, A/B experimentation, dashboards.
 - Cons: Added infrastructure, vendor, and cost for capability the MVP does not need.
 

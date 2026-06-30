@@ -20,19 +20,16 @@ application-authorized signed URLs.
 ## Options Considered
 
 ### Option A — Cloudflare R2 (chosen)
-
 - Pros: S3-compatible API (portability, broad tooling); no egress fees → predictable
   cost; clean fit with signed upload/download URLs; independent of DB and auth
   providers.
 - Cons: Separate vendor from the DB host; some S3 features lag AWS.
 
 ### Option B — AWS S3
-
 - Pros: Reference S3 implementation; deepest ecosystem.
 - Cons: Egress fees; cost less predictable for download-heavy report access.
 
 ### Option C — Supabase Storage
-
 - Pros: Bundled if Supabase were chosen for DB/auth.
 - Cons: Supabase was not chosen (ADR-005); would re-introduce platform coupling.
 

@@ -35,7 +35,6 @@ depend only on the internal `Part` model, never on DXF types.
 ## Options Considered
 
 ### Option A — `dxf-parser` + custom geometry layer (chosen)
-
 - Pros: Focused, well-used parser producing a clean entity AST; we own the
   closed-loop detection and tessellation (the actual product value); zero coupling
   of DXF types into the domain.
@@ -43,13 +42,11 @@ depend only on the internal `Part` model, never on DXF types.
   loop-closing ourselves.
 
 ### Option B — `dxf` (combined parser + SVG writer)
-
 - Pros: Parsing plus rendering helpers in one package.
 - Cons: Bundles rendering concerns we don't need server-side; less control over
   the geometry → polygon mapping.
 
 ### Option C — Write a bespoke DXF parser
-
 - Pros: Full control; no dependency.
 - Cons: DXF is a large, quirky format; high effort and bug risk for little MVP
   gain — reinventing a solved problem.
