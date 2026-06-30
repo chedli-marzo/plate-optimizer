@@ -20,6 +20,7 @@ Inngest workflows before GA.
 ## Options Considered
 
 ### Option A — Inngest (chosen)
+
 - Pros: Event-driven model fits the application's workflows; strong Next.js +
   TypeScript integration; excellent local dev (event replay, debugging, retries);
   durable execution for long tasks; lets the MVP stay synchronous with a clear
@@ -27,6 +28,7 @@ Inngest workflows before GA.
 - Cons: Another service to operate; event-driven model is a learning curve.
 
 ### Option B — Trigger.dev
+
 - Pros: Durable long-running tasks; good DX; TypeScript-first.
 - Cons: Less natural fit for the event/fan-out shape we expect for AI + notification
   workflows.

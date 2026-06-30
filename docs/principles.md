@@ -21,14 +21,15 @@ upward to tablet and desktop.
 tightest constraints; scaling up is easier than cramming down.
 
 **How to apply:**
+
 - Author Tailwind styles base-first (unprefixed = mobile), add `sm:`/`md:`/`lg:`
   as progressive enhancement.
 - Touch targets >= 44px; no hover-only interactions.
 - Verify every screen at 360px width before sign-off.
 
 > ⚠ **Tension with PRD §8** ("Desktop remains the primary experience"). Reconcile:
-> mobile-first is the *build methodology* (layout must work small-up); desktop
-> remains the *primary optimization target* for dense views (parts table, nesting
+> mobile-first is the _build methodology_ (layout must work small-up); desktop
+> remains the _primary optimization target_ for dense views (parts table, nesting
 > canvas). Mobile-first does not mean mobile-optimized-only.
 
 ---
@@ -42,6 +43,7 @@ not as a retrofit.
 accessible markup is also more testable and more robust.
 
 **How to apply:**
+
 - Semantic HTML; ARIA only to fill gaps, never to replace semantics.
 - Full keyboard navigation; visible focus states; logical tab order.
 - WCAG AA contrast in both themes; label every input and icon button.
@@ -58,6 +60,7 @@ key from day one.
 English + French with more languages on the roadmap (PRD §8).
 
 **How to apply:**
+
 - All copy via next-intl keys; lint/PR-reject string literals in JSX.
 - Keys live in `messages/{en,fr}/`; add new keys in the same PR as the UI.
 - Use logical CSS properties (`ms`/`me`, not `ml`/`mr`) to stay RTL-ready for
@@ -75,6 +78,7 @@ hardcoded values.
 styling makes light/dark a swap, not a rewrite (PRD §8 Theme).
 
 **How to apply:**
+
 - Use semantic Tailwind/shadcn tokens (`bg-background`, `text-foreground`); never
   raw hex or named colors in components.
 - Every component reviewed in both themes before sign-off.
@@ -91,6 +95,7 @@ browser, network, or real database.
 consequence of clean boundaries — if it's hard to test, the design is wrong.
 
 **How to apply:**
+
 - Business logic in pure services returning typed `Result` — unit-testable in
   isolation.
 - Repositories behind interfaces so services test against fakes (see Principle 6).
@@ -103,8 +108,8 @@ consequence of clean boundaries — if it's hard to test, the design is wrong.
 ## 6. Dependency Injection where appropriate
 
 **Principle:** Services receive their collaborators (repositories, storage, clients)
-rather than constructing or importing them directly — *where it adds testability or
-swappability*, not dogmatically everywhere.
+rather than constructing or importing them directly — _where it adds testability or
+swappability_, not dogmatically everywhere.
 
 **Why:** Injection decouples business logic from infrastructure, enabling the fakes
 that make Principle 5 possible and the storage abstraction in ADR/architecture §10.
@@ -112,7 +117,8 @@ that make Principle 5 possible and the storage abstraction in ADR/architecture �
 abstractions).
 
 **How to apply:**
-- A service depends on a repository *interface*, passed in — not on Prisma or a
+
+- A service depends on a repository _interface_, passed in — not on Prisma or a
   concrete class.
 - Infra clients (storage, Stripe, mailer) injected via constructor/factory args.
 - Skip DI for pure functions and trivial leaf utilities — direct import is fine.
@@ -129,8 +135,9 @@ modules later extract into services without touching the frontend (architecture
 §21).
 
 **How to apply:**
+
 - `modules/<domain>/` owns `api/ services/ repositories/ validators/ types/
-  components/ hooks/` (architecture-design §1).
+components/ hooks/` (architecture-design §1).
 - Cross-module access goes through a module's public surface (services/types),
   never by reaching into another module's repositories.
 - `shared/` holds reusable, business-logic-free code only.
@@ -146,6 +153,7 @@ route handlers for webhooks, file streaming, polling, and non-browser clients.
 plumbing — less surface area, fewer bugs (architecture-design §4).
 
 **How to apply:**
+
 - Project rename, part edits, settings, etc. -> Server Actions in the module `api/`.
 - Stripe webhook, PDF stream, nesting-job polling -> route handlers.
 - Either way: authenticate -> authorize -> Zod-validate -> call service. Same rule,
@@ -162,13 +170,14 @@ nesting, PDF generation) runs as a background job, not inline in a request.
 -design risks R2, R7). Job + status records keep the UX responsive (PRD §8).
 
 **How to apply:**
+
 - Persist a job record (`NestingJob.status`) and poll; never hold a request open
   for heavy compute.
 - Design every heavy operation behind a service interface so the executor (sync vs
   worker) is swappable without API/UI change.
 
 > ⚠ **Tension with architecture §18** ("MVP: long-running jobs execute
-> synchronously"). Reconcile: the *contract* (job record + polling + service
+> synchronously"). Reconcile: the _contract_ (job record + polling + service
 > boundary) ships in the MVP so synchronous execution can be swapped for a worker
 > (Inngest/Trigger.dev) with no API/UI change. Treat sync execution as the MVP
 > implementation of a background-job-shaped interface, not a violation. Promote the
@@ -185,6 +194,7 @@ rules, database access, or domain calculations.
 the opposite of Principles 5 and 7 (CLAUDE.md React + architecture rules).
 
 **How to apply:**
+
 - Components call Server Actions / services; they do not compute utilization,
   validate domain rules, or query data directly.
 - Derive/format for display only; all decisions happen server-side in services.

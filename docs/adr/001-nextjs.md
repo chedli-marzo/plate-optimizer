@@ -30,6 +30,7 @@ and delegate.
 ## Options Considered
 
 ### Option A — Next.js App Router (chosen)
+
 - Pros: One deploy unit; RSC keeps logic server-side; native route handlers and
   Server Actions; mature TS/Tailwind/shadcn ecosystem; streaming; trivial Vercel
   deploy; large hiring pool.
@@ -37,11 +38,13 @@ and delegate.
   curve; framework lock-in.
 
 ### Option B — Vite SPA + separate Node/Express API
+
 - Pros: Clear client/server split; flexible API layer.
 - Cons: Two deploy units contradicts the single-app constraint; no SSR by
   default; more glue code; duplicated auth/validation wiring.
 
 ### Option C — Remix
+
 - Pros: Strong web-standards/data-loading model; good SSR.
 - Cons: Smaller ecosystem for our stack; less alignment with the team's Next.js
   experience; fewer turnkey shadcn/next-intl integrations.
