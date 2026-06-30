@@ -21,14 +21,12 @@ adopting an all-in-one platform.
 ## Options Considered
 
 ### Option A — Neon (chosen)
-
 - Pros: Native PostgreSQL with excellent Prisma support; database branching
   simplifies feature dev, testing, and preview deployments; optimized for
   serverless on Vercel; minimal vendor lock-in.
 - Cons: Database only — auth and storage must be provisioned separately.
 
 ### Option B — Supabase (Postgres + auth + storage bundle)
-
 - Pros: One vendor, one bill; integrated auth and storage could close D2/D3 at once.
 - Cons: Heavier lock-in; couples the core data layer to a BaaS platform; less
   best-of-breed flexibility; conflicts with the modular, swappable architecture.

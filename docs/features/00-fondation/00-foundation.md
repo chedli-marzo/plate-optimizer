@@ -14,14 +14,12 @@
 ## Requirements
 
 ### R1 — Project scaffold & structure
-
 - Next.js 16 (App Router), React, TypeScript **strict** (ADR-001).
 - Folder structure per architecture-design §1: `src/{app,modules,shared,lib,config,types}`,
   `prisma/`, `messages/`, `tests/`.
 - Package manager: **pnpm 10+**. Node 22+ (dev machine: Node 24, pnpm 10).
 
 ### R2 — Tooling & quality gates
-
 - ESLint (flat config) + Prettier; no rule disabled without justification.
 - Husky + lint-staged pre-commit: typecheck + lint + format on staged files.
 - `git init` (Husky requires a repo). `.gitignore` covers `.env*`, `node_modules`,
@@ -29,7 +27,6 @@
 - CI pipeline: install → typecheck → lint → test → build, blocking on failure.
 
 ### R3 — Environment validation
-
 - `config/env.ts` parses `process.env` with Zod at boot; **fail fast** with a clear
   message listing missing/invalid vars (principles §5, architecture §16).
 - Typed `env` export — no raw `process.env` access anywhere else.
@@ -46,7 +43,6 @@
   schema until then so FT-000 boots without them.
 
 ### R4 — Data layer (Neon)
-
 - Prisma initialized; `lib/prisma.ts` singleton (no multiple clients in dev HMR).
 - `DATABASE_URL` points at **Neon** (ADR-005) — provided by user.
 - Minimal schema stub sufficient to prove `prisma migrate dev` and a live query
@@ -56,9 +52,7 @@
   UI or route handlers. (No repositories exist yet at FT-000.)
 
 ### R5 — App shell & providers
-
 Root layout wires all global providers:
-
 - **Theme** — dark-mode-first via semantic tokens; toggle + persistence (principles §4).
 - **i18n** — next-intl, `en` + `fr` catalogs, locale resolution (principles §3).
 - **TanStack Query** — configured with sensible defaults (`staleTime`, retry policy)
@@ -68,7 +62,6 @@ Root layout wires all global providers:
 - shadcn/ui initialized (Radix-based, accessible primitives).
 
 ### R6 — Platform routes & states
-
 - `app/error.tsx` — root error boundary; localized, themed fallback; logs to `logger`.
 - `app/not-found.tsx` — localized, themed 404.
 - `app/loading.tsx` + shared skeleton primitives.
@@ -84,7 +77,6 @@ Root layout wires all global providers:
   ```
 
 ### R7 — Feature flags (ADR-009)
-
 - `lib/flags.ts` — typed, config-driven flags accessed via a `FeatureFlagService`
   abstraction (so a hosted provider can replace it later without touching callers).
 - Seed flags (all default **off**), canonical list referenced by every later FT:
@@ -93,17 +85,14 @@ Root layout wires all global providers:
   - `dxfExport` — future DXF export (roadmap)
 
 ### R8 — Logging
-
 - `lib/logger.ts` — structured logger supporting **request-ID correlation** and
   **secret redaction**; never logs secrets (architecture §17).
 
 ### R9 — Testing harness
-
 - **Vitest** configured for unit/integration (services, utils, validators).
 - **Playwright** configured for e2e (smoke test only at this stage).
 
 ### Optional
-
 - **Command palette** (cmd-k) — scaffold the component + provider wiring; full
   actions deferred. Mark optional; drop if it adds scope.
 
@@ -160,27 +149,23 @@ Root layout wires all global providers:
 ## Tests
 
 ### Unit (Vitest)
-
 - `config/env` — valid env parses; missing/invalid var throws with the right message.
 - `FeatureFlagService` — returns configured values; unknown key is a type error
   (compile-time, asserted via type test).
 - `logger` — redacts configured secret fields.
 
 ### Integration (Vitest)
-
 - `/api/health` handler — 200 when DB reachable (mocked ok), 503 when the DB check
   throws.
 - Prisma singleton — repeated import yields one client instance.
 
 ### E2E (Playwright — smoke)
-
 - App boots; home route renders.
 - Theme toggle switches and persists across reload.
 - Locale switch changes visible copy (`en` ↔ `fr`).
 - Unknown route renders the custom not-found page.
 
 ### Manual / CI verification
-
 - Pre-commit hook blocks a deliberately-broken commit.
 - CI fails on an introduced type error.
 
@@ -230,7 +215,6 @@ no-UI-feature foundation:
 - [ ] Documentation updated — this file + any architecture-design deltas
 
 ### Architecture gates
-
 - [ ] No business logic in UI
 - [ ] No Prisma access outside `lib/` + repositories
 - [ ] Env validated before use; no raw `process.env` elsewhere
@@ -239,7 +223,6 @@ no-UI-feature foundation:
 ---
 
 ## Related
-
 - `docs/features/main.md` — FT-000
 - `docs/architecture-design.md` §1 (structure), §2 (schema)
 - `docs/tech-stack.md`, `docs/principles.md`, `docs/definition-of-done.md`

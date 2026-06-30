@@ -10,12 +10,12 @@ The goal is to produce production-ready, maintainable, scalable, secure and test
 
 # General Principles
 
-- Prioritize readability over cleverness.
-- Prefer simple solutions over complex ones.
-- Write code for future maintainers.
-- Keep functions and components focused on a single responsibility.
-- Avoid premature optimization.
-- Every change should improve or preserve code quality.
+* Prioritize readability over cleverness.
+* Prefer simple solutions over complex ones.
+* Write code for future maintainers.
+* Keep functions and components focused on a single responsibility.
+* Avoid premature optimization.
+* Every change should improve or preserve code quality.
 
 ---
 
@@ -39,11 +39,11 @@ const value: any
 
 Instead use:
 
-- `unknown`
-- Generics
-- Discriminated unions
-- Proper interfaces
-- Zod validation
+* `unknown`
+* Generics
+* Discriminated unions
+* Proper interfaces
+* Zod validation
 
 ---
 
@@ -51,16 +51,16 @@ Instead use:
 
 ```ts
 interface Project {
-  id: string
-  name: string
+  id: string;
+  name: string;
 }
 ```
 
 Use `type` for:
 
-- unions
-- utility types
-- mapped types
+* unions
+* utility types
+* mapped types
 
 ---
 
@@ -110,10 +110,10 @@ Only use Client Components when necessary.
 
 Examples:
 
-- forms
-- drag-and-drop
-- canvas interactions
-- browser APIs
+* forms
+* drag-and-drop
+* canvas interactions
+* browser APIs
 
 ---
 
@@ -131,11 +131,11 @@ One component should solve one problem.
 
 Avoid components that:
 
-- fetch data
-- validate
-- transform
-- render
-- manage complex state
+* fetch data
+* validate
+* transform
+* render
+* manage complex state
 
 all together.
 
@@ -169,13 +169,13 @@ Avoid global state unless necessary.
 
 All forms use:
 
-- React Hook Form
-- Zod
+* React Hook Form
+* Zod
 
 Validation occurs:
 
-- Client-side
-- Server-side
+* Client-side
+* Server-side
 
 Never trust client validation.
 
@@ -187,9 +187,9 @@ Use Tailwind CSS only.
 
 Do not use:
 
-- inline styles
-- CSS modules
-- styled-components
+* inline styles
+* CSS modules
+* styled-components
 
 unless explicitly justified.
 
@@ -199,7 +199,7 @@ unless explicitly justified.
 
 Use:
 
-- shadcn/ui
+* shadcn/ui
 
 Custom components should follow the same design language.
 
@@ -211,9 +211,9 @@ Always design mobile-first.
 
 Support:
 
-- Mobile
-- Tablet
-- Desktop
+* Mobile
+* Tablet
+* Desktop
 
 ---
 
@@ -221,8 +221,8 @@ Support:
 
 Every UI component must support:
 
-- Light
-- Dark
+* Light
+* Dark
 
 Never hardcode colors.
 
@@ -244,14 +244,14 @@ t("project.create")
 
 Supported languages:
 
-- English
-- French
+* English
+* French
 
 Future:
 
-- Portuguese
-- Spanish
-- Arabic
+* Portuguese
+* Spanish
+* Arabic
 
 ---
 
@@ -261,10 +261,10 @@ API routes should remain thin.
 
 Routes should:
 
-- authenticate
-- validate
-- call services
-- return responses
+* authenticate
+* validate
+* call services
+* return responses
 
 No business logic belongs inside routes.
 
@@ -276,9 +276,9 @@ Every request uses Zod.
 
 Validate:
 
-- body
-- query parameters
-- route parameters
+* body
+* query parameters
+* route parameters
 
 Never trust external input.
 
@@ -300,9 +300,9 @@ GenerateNestingService
 
 Services:
 
-- do not know about React
-- do not know about HTTP
-- do not access browser APIs
+* do not know about React
+* do not know about HTTP
+* do not access browser APIs
 
 ---
 
@@ -334,17 +334,17 @@ Log unexpected failures.
 
 Log:
 
-- uploads
-- parsing failures
-- payment events
-- authentication failures
+* uploads
+* parsing failures
+* payment events
+* authentication failures
 
 Do not log:
 
-- passwords
-- secrets
-- tokens
-- personal information
+* passwords
+* secrets
+* tokens
+* personal information
 
 ---
 
@@ -352,9 +352,9 @@ Do not log:
 
 Always validate:
 
-- MIME type
-- extension
-- size
+* MIME type
+* extension
+* size
 
 Reject invalid uploads immediately.
 
@@ -366,17 +366,17 @@ Sanitize filenames.
 
 Always:
 
-- use HTTPS
-- hash passwords
-- verify authorization
-- validate inputs
-- escape user-generated content
+* use HTTPS
+* hash passwords
+* verify authorization
+* validate inputs
+* escape user-generated content
 
 Never trust:
 
-- request bodies
-- query parameters
-- uploaded files
+* request bodies
+* query parameters
+* uploaded files
 
 ---
 
@@ -384,16 +384,16 @@ Never trust:
 
 Avoid unnecessary:
 
-- renders
-- database queries
-- network requests
+* renders
+* database queries
+* network requests
 
 Prefer:
 
-- pagination
-- lazy loading
-- streaming
-- memoization only when needed
+* pagination
+* lazy loading
+* streaming
+* memoization only when needed
 
 ---
 
@@ -463,11 +463,11 @@ Code should explain itself.
 
 Comments should explain:
 
-- why
+* why
 
 not
 
-- what
+* what
 
 Avoid obvious comments.
 
@@ -477,9 +477,9 @@ Avoid obvious comments.
 
 Write tests for:
 
-- services
-- utilities
-- validators
+* services
+* utilities
+* validators
 
 Prefer integration tests over excessive mocking.
 
@@ -509,16 +509,16 @@ refactor: simplify nesting service
 
 Before considering work complete, verify:
 
-- TypeScript passes
-- ESLint passes
-- Tests pass
-- No duplicated code
-- Error handling exists
-- Loading state exists
-- Empty state exists
-- Responsive layout works
-- Dark mode works
-- Translation keys added
+* TypeScript passes
+* ESLint passes
+* Tests pass
+* No duplicated code
+* Error handling exists
+* Loading state exists
+* Empty state exists
+* Responsive layout works
+* Dark mode works
+* Translation keys added
 
 ---
 
@@ -526,14 +526,14 @@ Before considering work complete, verify:
 
 Good code should:
 
-- be easy to understand
-- minimize duplication
-- hide implementation details
-- expose clear interfaces
-- follow SOLID principles where appropriate
-- be testable
-- be easy to extend
-- avoid unnecessary abstractions
+* be easy to understand
+* minimize duplication
+* hide implementation details
+* expose clear interfaces
+* follow SOLID principles where appropriate
+* be testable
+* be easy to extend
+* avoid unnecessary abstractions
 
 ---
 
@@ -554,14 +554,14 @@ When generating code:
 
 When requirements are unclear:
 
-- Do not make assumptions.
-- Ask for clarification before implementing.
+* Do not make assumptions.
+* Ask for clarification before implementing.
 
 When refactoring:
 
-- Preserve behavior.
-- Improve readability.
-- Reduce complexity.
-- Maintain backward compatibility unless explicitly instructed otherwise.
+* Preserve behavior.
+* Improve readability.
+* Reduce complexity.
+* Maintain backward compatibility unless explicitly instructed otherwise.
 
 The objective is to produce code that a senior engineering team would be comfortable maintaining in production.

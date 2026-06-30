@@ -26,13 +26,11 @@ application-level `EmailService` abstraction so the provider stays swappable.
 ## Options Considered
 
 ### Option A — Resend (chosen)
-
 - Pros: Excellent Next.js integration; simple API; good deliverability; generous
   free tier for an MVP; easy to migrate later since sending is behind `EmailService`.
 - Cons: Another vendor; deliverability tuning still our responsibility at scale.
 
 ### Option B — AWS SES
-
 - Pros: Cheap at scale; mature.
 - Cons: Heavier setup (domain/identity verification, sandbox exit); poorer DX for an
   MVP.
