@@ -11,7 +11,7 @@ import { PrismaClient } from "@/generated/prisma/client"
  * cached on `globalThis` outside production so HMR doesn't open a new pool on every
  * reload and exhaust Neon connections.
  *
- * `lib/prisma.ts` is the only place the client is constructed; features access it
+ * `lib/prisma.ts ` is the only place the client is constructed; features access it
  * via repositories (architecture §10), never importing Prisma into UI or routes.
  */
 const globalForPrisma = globalThis as unknown as {
