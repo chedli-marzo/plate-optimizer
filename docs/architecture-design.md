@@ -1,0 +1,366 @@
+# Architecture Design
+
+# Automated Sheet Nesting SaaS
+
+**Version:** 1.0
+**Status:** MVP — Design
+**Last Updated:** 2026-06-29
+
+> Detailed implementation design derived from `docs/PRD.md` and `docs/architecture.md`.
+> Stack decisions are recorded in `docs/adr/`: Next.js App Router (ADR-001),
+> Prisma + PostgreSQL (ADR-002), Stripe (ADR-003), `dxf-parser` (ADR-004).
+> Authentication: Better Auth; object storage: S3/R2/Supabase (abstracted).
+
+---
+
+## 1. Folder Structure
+
+Modular monolith. `app/` contains routing only. Each business domain owns a
+self-contained vertical slice under `modules/`.
+
+```text
+src/
+├── app/                          # routing ONLY, no logic
+│   ├── (marketing)/              # public: landing, pricing
+│   │   ├── page.tsx
+│   │   └── pricing/page.tsx
+│   ├── (auth)/                   # login, register, reset, verify
+│   │   ├── login/page.tsx
+│   │   ├── register/page.tsx
+│   │   └── reset-password/page.tsx
+│   ├── (dashboard)/              # auth-gated shell + nav
+│   │   ├── layout.tsx            # session guard, sidebar
+│   │   ├── projects/
+│   │   │   ├── page.tsx          # list
+│   │   │   └── [projectId]/
+│   │   │       ├── page.tsx      # overview
+│   │   │       ├── upload/page.tsx
+│   │   │       ├── parts/page.tsx
+│   │   │       ├── nesting/page.tsx
+│   │   │       └── report/page.tsx
+│   │   ├── settings/page.tsx
+│   │   └── billing/page.tsx
+│   ├── api/
+│   │   ├── auth/[...all]/route.ts        # Better Auth handler
+│   │   ├── projects/route.ts
+│   │   ├── projects/[id]/route.ts
+│   │   ├── uploads/route.ts              # presign / receive
+│   │   ├── parts/[id]/route.ts
+│   │   ├── nesting/route.ts
+│   │   ├── nesting/[id]/route.ts         # poll status
+│   │   ├── reports/route.ts
+│   │   ├── reports/[id]/route.ts
+│   │   ├── billing/checkout/route.ts
+│   │   ├── billing/portal/route.ts
+│   │   └── webhooks/stripe/route.ts
+│   ├── layout.tsx                # root: theme, i18n, query provider
+│   └── globals.css
+│
+├── modules/                      # business domains, self-contained
+│   ├── auth/
+│   │   ├── api/                  # controllers: request -> service -> response
+│   │   ├── services/             # AuthService, SessionService
+│   │   ├── repositories/         # UserRepository
+│   │   ├── validators/           # zod: credentials, profile
+│   │   ├── types/
+│   │   ├── components/           # LoginForm, RegisterForm (client)
+│   │   ├── hooks/
+│   │   └── utils/                # module-local helpers (optional)
+│   ├── projects/                 # same internal shape
+│   ├── uploads/                  # validation, storage, presign
+│   ├── parts/                    # DXF parse -> Part polygons
+│   ├── nesting/                  # packing engine, utilization
+│   ├── reports/                  # SVG layout -> PDF
+│   ├── billing/                  # Stripe, subscription, limits
+│   └── users/                    # profile, preferences
+│
+├── shared/                       # NO business logic
+│   ├── components/               # ui/ (shadcn), layout/, feedback/
+│   ├── hooks/
+│   ├── utils/                    # geometry/, format/, result/
+│   ├── constants/
+│   ├── types/                    # Result<T,E>, pagination, etc.
+│   └── validators/               # primitives: uuid, fileMeta
+│
+├── lib/                          # framework wiring (singletons)
+│   ├── prisma.ts
+│   ├── auth.ts                   # Better Auth config
+│   ├── stripe.ts
+│   ├── storage.ts                # S3/R2 client abstraction
+│   ├── rate-limit.ts
+│   └── logger.ts
+│
+├── config/                       # env (zod-validated), plans, limits
+├── types/                        # global ambient types
+prisma/
+│   ├── schema.prisma
+│   └── migrations/
+messages/                         # next-intl: en/ fr/ (es/ pt/ ar/ later)
+tests/                            # e2e (Playwright); unit colocated in modules
+```
+
+**Geometry note:** the `Part` polygon math (segment stitching, arc/spline
+tessellation, area, bounding box) is pure and reused by parts + nesting +
+reports. It lives in `shared/utils/geometry/`, not in any single module.
+
+---
+
+## 2. Database Schema
+
+PostgreSQL via Prisma. UUID primary keys, `createdAt`/`updatedAt` on every table,
+soft delete (`deletedAt`) on user-owned aggregates. Expressed as tables below;
+the authoritative definition lives in `prisma/schema.prisma`.
+
+### User
+| field | type | notes |
+|---|---|---|
+| id | uuid PK | |
+| email | citext unique | |
+| name | text? | |
+| emailVerified | bool | |
+| createdAt / updatedAt | timestamptz | |
+| deletedAt | timestamptz? | soft delete |
+
+*(Better Auth owns the adjacent account/session/verification tables — not hand-modeled.)*
+
+### Subscription — mirror of Stripe; Stripe is source of truth
+| field | type | notes |
+|---|---|---|
+| id | uuid PK | |
+| userId | uuid FK -> User, unique | one active subscription per user |
+| stripeCustomerId | text unique | |
+| stripeSubscriptionId | text? | |
+| plan | enum(FREE, PRO) | BUSINESS deferred post-MVP (P1) |
+| status | enum(active, trialing, past_due, canceled, incomplete) | |
+| currentPeriodEnd | timestamptz? | |
+
+### Project
+| field | type | notes |
+|---|---|---|
+| id | uuid PK | |
+| userId | uuid FK -> User | indexed; ownership boundary |
+| name | text | |
+| status | enum(DRAFT, PARTS_READY, NESTED, REPORTED) | workflow state |
+| deletedAt | timestamptz? | |
+
+### UploadedFile
+| field | type | notes |
+|---|---|---|
+| id | uuid PK | |
+| projectId | uuid FK -> Project | cascade delete |
+| storageKey | text | object-storage key, not a URL |
+| originalName | text | sanitized |
+| mimeType | text | validated |
+| sizeBytes | int | |
+| status | enum(UPLOADED, PARSING, PARSED, FAILED) | |
+| parseError | text? | |
+
+### Part — internal contract (architecture §13)
+| field | type | notes |
+|---|---|---|
+| id | uuid PK | |
+| projectId | uuid FK -> Project | indexed |
+| sourceFileId | uuid FK -> UploadedFile? | provenance |
+| status | enum(DETECTED, CONFIRMED) | DETECTED = parser output (read-only); CONFIRMED = user-approved. Nesting consumes CONFIRMED only |
+| polygon | jsonb | array of rings `[[x,y], ...]`, millimeters |
+| quantity | int | >= 1 |
+| material | text? | |
+| thickness | float? | mm |
+| rotationAllowed | bool | |
+| boundingBox | jsonb | cached w/h for FAST mode |
+
+### NestingJob
+| field | type | notes |
+|---|---|---|
+| id | uuid PK | |
+| projectId | uuid FK -> Project | |
+| mode | enum(FAST, ACCURATE) | |
+| params | jsonb | sheet w/h, kerf, spacing, margin, rotation rules |
+| status | enum(PENDING, RUNNING, DONE, FAILED) | |
+| utilization | float? | 0–1 |
+| wastePercent | float? | |
+| sheetsRequired | int? | |
+| estimatedWeight | float? | |
+| estimatedCost | float? | |
+| error | text? | |
+
+### Sheet — one row per produced sheet in a job
+| field | type | notes |
+|---|---|---|
+| id | uuid PK | |
+| nestingJobId | uuid FK -> NestingJob | cascade |
+| index | int | sheet number |
+| placements | jsonb | `[{partId, x, y, rotation}]` |
+| utilization | float | |
+
+### Report
+| field | type | notes |
+|---|---|---|
+| id | uuid PK | |
+| projectId | uuid FK -> Project, unique | one report per project (architecture §5) |
+| nestingJobId | uuid FK -> NestingJob | which result it rendered |
+| storageKey | text | generated PDF |
+| generatedAt | timestamptz | |
+
+### Settings — per-user defaults
+Keyed by `userId`. Holds default sheet size, kerf, units, locale, theme as
+jsonb defaults.
+
+**Relations:** `User 1—N Project 1—N UploadedFile`, `Project 1—N Part`,
+`Project 1—N NestingJob 1—N Sheet`, `Project 1—1 Report`. All foreign keys
+enforced; cascade on project delete.
+
+**Decision — placements as `jsonb` vs a `Placement` table:** chose jsonb.
+Placements are read/written as a whole result and never queried individually; a
+row-per-placement table adds N+1 risk and join cost for no query benefit.
+Revisit only if per-part analytics arrive (roadmap V4).
+
+---
+
+## 3. Services
+
+Each service returns a typed `Result<T, DomainError>` (no thrown generics —
+architecture §16). Services depend on repositories and other services, never on
+Prisma or React.
+
+| Service | Module | Responsibility |
+|---|---|---|
+| `AuthService` | auth | register, login, password reset (delegates to Better Auth) |
+| `SessionService` | auth | resolve current user, guard helpers |
+| `ProjectService` | projects | create / rename / list (paginated) / soft-delete; ownership checks |
+| `UploadService` | uploads | validate (MIME+ext+size), presign or receive, persist `UploadedFile`, enqueue parse |
+| `ParseDXFService` | parts | `dxf-parser` -> stitch -> tessellate -> closed-loop detect -> emit `Part[]` |
+| `PartService` | parts | edit quantity/material/thickness/rotation; recompute bounding box |
+| `NestingService` | nesting | orchestrate job: group compatible parts, run strategy, persist Sheets + metrics |
+| `RectanglePackingStrategy` | nesting | FAST mode (bbox shelf/skyline packing) |
+| `PolygonNestingStrategy` | nesting | ACCURATE / experimental (NFP-based) |
+| `MetricsService` | nesting | utilization, waste, weight, cost from material + thickness |
+| `ReportService` | reports | render SVG layouts -> server-side PDF -> store; one per project |
+| `CheckoutService` | billing | create Stripe Checkout session |
+| `BillingPortalService` | billing | customer-portal session |
+| `SubscriptionService` | billing | apply verified webhook events -> mirror `Subscription` |
+| `UsageLimitService` | billing | enforce plan limits (projects, parts, mode access) |
+
+**Nesting uses the Strategy pattern.** `NestingService` selects a `FAST | ACCURATE`
+strategy behind one interface. This lets ACCURATE evolve (or move to an async
+worker, architecture §18) without touching callers, and keeps the future
+AI-optimization path open (architecture §21).
+
+---
+
+## 4. API Routes
+
+Routes are thin: authenticate -> authorize -> Zod-validate -> call service ->
+map `Result` to HTTP. No business logic.
+
+**`app/api/` vs module `api/`:** Next.js requires route files at
+`app/api/.../route.ts` for routing — these stay minimal and immediately delegate
+to the owning module's `api/` controller (e.g. `modules/projects/api`). The
+controller does the authenticate/authorize/validate/call-service/map-result work;
+the `app/` route is just the framework entry point. Server Actions for a module
+live in that same module `api/` folder.
+
+| Method | Route | Service | Notes |
+|---|---|---|---|
+| `*` | `/api/auth/[...all]` | Better Auth | framework-owned |
+| GET / POST | `/api/projects` | ProjectService | list (paginated) / create |
+| GET / PATCH / DELETE | `/api/projects/[id]` | ProjectService | ownership-scoped; DELETE = soft |
+| POST | `/api/uploads` | UploadService | presign or multipart receive; rate-limited |
+| GET / PATCH / DELETE | `/api/parts/[id]` | PartService | edit metadata |
+| POST | `/api/nesting` | NestingService | body: projectId, mode, params; runs sync (MVP) |
+| GET | `/api/nesting/[id]` | NestingService | poll job status / result |
+| POST | `/api/reports` | ReportService | generate for project |
+| GET | `/api/reports/[id]` | ReportService | stream PDF (signed) |
+| POST | `/api/billing/checkout` | CheckoutService | returns Stripe redirect URL |
+| POST | `/api/billing/portal` | BillingPortalService | |
+| POST | `/api/webhooks/stripe` | SubscriptionService | signature-verified, idempotent, rate-limited |
+
+**Cross-cutting:** auth guard on `(dashboard)` and all non-webhook API; rate
+limits on auth / upload / webhook endpoints (architecture §15); every external
+input Zod-validated before the service line.
+
+**Mutations from Server Components prefer Server Actions** (project rename, part
+edits, settings) — colocated, typed, no manual fetch. Route handlers are reserved
+for webhooks, file streaming, polling, and non-browser clients.
+
+**Sync vs async nesting (MVP):** `/api/nesting` runs synchronously (PRD §8: <30s
+target; architecture §18). `NestingJob.status` plus the polling endpoint exist now
+so moving to a worker (Inngest / Trigger.dev) later is a backend swap with no API
+or UI change.
+
+---
+
+## 5. UI Structure
+
+Server Components by default; Client Components only for interactivity (forms,
+canvas, drag). TanStack Query for client-side job polling; React Hook Form + Zod
+for forms; shadcn/ui; next-intl for all strings; dark mode + responsive
+(desktop-primary).
+
+```text
+Root layout      -> ThemeProvider, IntlProvider, QueryProvider, Toaster
+Marketing        -> Hero, FeatureGrid, PricingTable           (server, static)
+Auth             -> AuthCard + {Login,Register,Reset}Form      (client forms)
+Dashboard shell  -> Sidebar, Breadcrumbs, UserMenu, ThemeToggle
+
+Project workflow (stepper mirrors PRD §6):
+  ProjectsList    -> DataTable + EmptyState + NewProjectDialog
+  ProjectOverview -> status stepper, summary cards
+  Upload          -> Dropzone(client) -> UploadProgress -> FileList
+  Parts           -> PartsTable(client, editable qty/material) + PartPreview(SVG)
+  Nesting         -> ConstraintsForm(client) -> RunButton -> NestingCanvas(SVG, polls job)
+  Report          -> ReportSummary + PdfPreview + DownloadButton
+Settings / Billing -> ProfileForm, PlanCard, ManageSubscription
+```
+
+Every async surface ships **loading**, **empty**, and **error** states (CLAUDE.md
+checklist). Nesting and part previews render the same `Part` polygons via a shared
+geometry -> SVG helper that the PDF generator also consumes (architecture §14: the
+PDF generator never reads DXF directly).
+
+---
+
+## 6. Risks
+
+| # | Risk | Impact | Mitigation |
+|---|---|---|---|
+| R1 | **DXF geometry correctness** — arc/spline tessellation, loop-closing tolerance, units (mm vs in). Wrong polygons -> wrong nesting -> wrong cut. | High (core value) | Isolate in tested `geometry/`; explicit closing tolerance + unit normalization; reject ambiguous geometry with typed errors; golden-file unit tests. |
+| R2 | **Synchronous nesting blocks request** — ACCURATE polygon nesting can exceed the 30s / function timeout on large jobs. | High | `NestingJob` + polling already in place; cap part count per plan (UsageLimitService); move ACCURATE to a worker before GA. Serverless function timeout is a hard ceiling — verify against the chosen runtime limits. |
+| R3 | **Polygon (NFP) nesting complexity** — true nesting is hard, slow, easy to get subtly wrong. PRD marks it experimental. | Med | Ship FAST (rectangle) as the reliable default; gate ACCURATE behind a flag + "experimental" label; Strategy pattern isolates it. |
+| R4 | **File-upload attack surface** — malicious / oversized / spoofed DXF. | High (security) | Validate MIME + ext + size pre-store; sanitize filenames; never execute; store by opaque key; rate-limit; size cap per plan. |
+| R5 | **Stripe webhook integrity** — replays, out-of-order, or missed events drift subscription state. | High (billing) | Signature verify; idempotency on event id; treat Stripe as source of truth; reconcile on receipt; never trust client-reported plan. |
+| R6 | **Authorization leakage** — cross-tenant project access. | High (security) | Ownership check in every service (not just the route); scope all queries by `userId`; integration tests asserting 403 on foreign resources. |
+| R7 | **PDF generation cost / timeout** — server-side render of many sheets. | Med | Render from precomputed SVG (no re-nesting); paginate sheets; stream; candidate for worker offload (architecture §18). |
+| R8 | **`jsonb` polygon / placement model has no DB-level validation** — bad shapes can persist. | Med | Zod-validate polygon structure at the service boundary on every write; version the jsonb shape for future migration. |
+| R9 | **i18n debt** — hardcoded strings creep in; RTL (Arabic, roadmap) breaks layout. | Low–Med | Lint against literals in JSX; design layouts with logical properties now even though `ar` ships later. |
+| R10 | **Object-storage coupling** — direct SDK calls leak into modules. | Low | `lib/storage.ts` abstraction (R2 / S3 / Supabase swappable per ADR); modules depend on the interface. |
+
+---
+
+## 7. Resolved Product Questions
+
+These were PRD gaps; resolved 2026-06-30 (see `DECISIONS-PENDING.md` P1–P3).
+
+1. **Plan tiers & limits (P1)** — Free + single Pro plan. Free: 3 projects, 10
+   nesting runs/month, DXF only. Pro: unlimited projects/nesting, PDF reports,
+   priority. `Subscription.plan` = `FREE | PRO` (BUSINESS deferred). Tier numbers
+   config-driven; `UsageLimitService` enforces.
+2. **Upload path (P2)** — server-mediated for MVP (`Browser → Next.js → R2`); validate
+   before store. Migrate to presigned later behind the `UploadService` abstraction.
+3. **Material cost (P3)** — user enters cost per sheet; cost = `sheets × costPerSheet`.
+   No external price/catalog table in MVP.
+4. **Material density / weight (P3b)** — weight stays in the MVP, computed as
+   `part area × thickness × density`. Density is **user-editable with sensible
+   per-material defaults** (seeded from a small in-app defaults map, not an external
+   catalog). A future material library can supply default densities.
+5. **Free trial (P4)** — none in the MVP. Free plan is the default; upgrade unlocks
+   Pro immediately. Trial can be added later without billing-architecture changes.
+
+---
+
+## 8. Related Documents
+
+- `docs/PRD.md` — product requirements
+- `docs/architecture.md` — high-level architecture and rules
+- `docs/adr/` — Architecture Decision Records (stack choices)
+</content>
