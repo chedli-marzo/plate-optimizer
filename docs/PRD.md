@@ -26,10 +26,10 @@ Fabrication companies spend significant time manually arranging steel parts onto
 
 Current challenges include:
 
-* Manual nesting is time-consuming.
-* Material waste directly impacts profitability.
-* Existing nesting software is expensive and overly complex for many small and medium-sized companies.
-* Engineers often repeat the same workflow for every project.
+- Manual nesting is time-consuming.
+- Material waste directly impacts profitability.
+- Existing nesting software is expensive and overly complex for many small and medium-sized companies.
+- Engineers often repeat the same workflow for every project.
 
 The product aims to simplify this process while remaining affordable and easy to use.
 
@@ -39,19 +39,19 @@ The product aims to simplify this process while remaining affordable and easy to
 
 Primary users include:
 
-* Mechanical engineers
-* Fabrication engineers
-* Steel detailers
-* Workshop planners
-* CAD technicians
+- Mechanical engineers
+- Fabrication engineers
+- Steel detailers
+- Workshop planners
+- CAD technicians
 
 Industries:
 
-* Steel fabrication
-* Pressure vessels
-* Structural steel
-* Industrial piping
-* General metal manufacturing
+- Steel fabrication
+- Pressure vessels
+- Structural steel
+- Industrial piping
+- General metal manufacturing
 
 ---
 
@@ -59,13 +59,13 @@ Industries:
 
 The MVP should allow users to:
 
-* Upload DXF files containing one or more parts.
-* Automatically detect closed part outlines.
-* Configure sheet dimensions and cutting constraints.
-* Generate an optimized nesting layout.
-* View material utilization.
-* Export a professional PDF report.
-* Save projects for future access.
+- Upload DXF files containing one or more parts.
+- Automatically detect closed part outlines.
+- Configure sheet dimensions and cutting constraints.
+- Generate an optimized nesting layout.
+- View material utilization.
+- Export a professional PDF report.
+- Save projects for future access.
 
 ---
 
@@ -73,18 +73,18 @@ The MVP should allow users to:
 
 The following features are intentionally excluded from the first release:
 
-* PDF drawing interpretation
-* AI-powered drawing recognition
-* Image recognition
-* DWG support
-* STEP support
-* CNC machine output
-* ERP integration
-* Inventory management
-* Offcut management
-* Team collaboration
-* Advanced analytics
-* Mobile application
+- PDF drawing interpretation
+- AI-powered drawing recognition
+- Image recognition
+- DWG support
+- STEP support
+- CNC machine output
+- ERP integration
+- Inventory management
+- Offcut management
+- Team collaboration
+- Advanced analytics
+- Mobile application
 
 These features are planned for future versions.
 
@@ -114,11 +114,11 @@ A typical workflow is:
 
 Users can:
 
-* Register
-* Log in
-* Log out
-* Reset password
-* Manage profile
+- Register
+- Log in
+- Log out
+- Reset password
+- Manage profile
 
 ---
 
@@ -126,19 +126,19 @@ Users can:
 
 Users can:
 
-* Create projects
-* Rename projects
-* Delete projects
-* View project history
-* Reopen completed projects
+- Create projects
+- Rename projects
+- Delete projects
+- View project history
+- Reopen completed projects
 
 Each project stores:
 
-* Uploaded files
-* Parts
-* Nesting settings
-* Generated layouts
-* Reports
+- Uploaded files
+- Parts
+- Nesting settings
+- Generated layouts
+- Reports
 
 ---
 
@@ -146,22 +146,22 @@ Each project stores:
 
 The MVP supports:
 
-* DXF
+- DXF
 
 Future support:
 
-* PDF
-* SVG
-* DWG
-* STEP
-* Images
+- PDF
+- SVG
+- DWG
+- STEP
+- Images
 
 Requirements:
 
-* Multiple file upload
-* Secure validation
-* Maximum file size limits
-* Unsupported file detection
+- Multiple file upload
+- Secure validation
+- Maximum file size limits
+- Unsupported file detection
 
 ---
 
@@ -169,16 +169,16 @@ Requirements:
 
 The application shall:
 
-* Parse DXF geometry.
-* Detect closed outlines.
-* Convert geometry into internal polygons.
-* Ignore non-part entities where possible.
+- Parse DXF geometry.
+- Detect closed outlines.
+- Convert geometry into internal polygons.
+- Ignore non-part entities where possible.
 
 Users can modify:
 
-* Quantity
-* Thickness
-* Material
+- Quantity
+- Thickness
+- Material
 
 ---
 
@@ -186,11 +186,11 @@ Users can modify:
 
 Users manually enter:
 
-* Width
-* Height
-* Material (optional)
-* Thickness
-* Material price (optional)
+- Width
+- Height
+- Material (optional)
+- Thickness
+- Material price (optional)
 
 Future versions will provide reusable stock libraries.
 
@@ -200,10 +200,10 @@ Future versions will provide reusable stock libraries.
 
 Users may configure:
 
-* Kerf
-* Minimum spacing
-* Edge margin
-* Rotation rules
+- Kerf
+- Minimum spacing
+- Edge margin
+- Rotation rules
 
 ---
 
@@ -211,20 +211,20 @@ Users may configure:
 
 The application shall:
 
-* Group compatible parts.
-* Optimize placement.
-* Generate multiple sheets if required.
-* Calculate utilization.
+- Group compatible parts.
+- Optimize placement.
+- Generate multiple sheets if required.
+- Calculate utilization.
 
 Two modes:
 
 Fast
 
-* Rectangle approximation
+- Rectangle approximation
 
 Accurate (Experimental)
 
-* True polygon nesting
+- True polygon nesting
 
 ---
 
@@ -232,11 +232,11 @@ Accurate (Experimental)
 
 The application shall calculate:
 
-* Required sheets
-* Material utilization
-* Waste percentage
-* Estimated weight
-* Estimated material cost
+- Required sheets
+- Material utilization
+- Waste percentage
+- Estimated weight
+- Estimated material cost
 
 Each generated sheet includes a visual layout.
 
@@ -246,16 +246,16 @@ Each generated sheet includes a visual layout.
 
 Users can export:
 
-* PDF report
+- PDF report
 
 The report includes:
 
-* Project information
-* Sheet layouts
-* Utilization
-* Waste
-* Material summary
-* Cost summary
+- Project information
+- Sheet layouts
+- Utilization
+- Waste
+- Material summary
+- Cost summary
 
 ---
 
@@ -263,31 +263,31 @@ The report includes:
 
 ## Performance
 
-* Upload completes within reasonable time.
-* Typical nesting completes in under 30 seconds.
-* UI remains responsive during processing.
+- Upload completes within reasonable time.
+- Typical nesting completes in under 30 seconds.
+- UI remains responsive during processing.
 
 ---
 
 ## Security
 
-* HTTPS
-* Password hashing
-* Secure authentication
-* Authorization
-* File validation
-* Rate limiting
-* Encrypted storage
-* Audit logging
-* Secure payment handling
+- HTTPS
+- Password hashing
+- Secure authentication
+- Authorization
+- File validation
+- Rate limiting
+- Encrypted storage
+- Audit logging
+- Secure payment handling
 
 ---
 
 ## Accessibility
 
-* Keyboard navigation
-* Screen reader support
-* Sufficient color contrast
+- Keyboard navigation
+- Screen reader support
+- Sufficient color contrast
 
 ---
 
@@ -295,14 +295,14 @@ The report includes:
 
 MVP:
 
-* English
-* French
+- English
+- French
 
 Future:
 
-* Portuguese
-* Spanish
-* Arabic
+- Portuguese
+- Spanish
+- Arabic
 
 ---
 
@@ -310,9 +310,9 @@ Future:
 
 Support:
 
-* Desktop
-* Tablet
-* Mobile
+- Desktop
+- Tablet
+- Mobile
 
 Desktop remains the primary experience.
 
@@ -322,8 +322,8 @@ Desktop remains the primary experience.
 
 Support:
 
-* Light mode
-* Dark mode
+- Light mode
+- Dark mode
 
 ---
 
@@ -331,19 +331,19 @@ Support:
 
 The MVP is considered successful if users can:
 
-* Create an account.
-* Upload DXF files.
-* Generate valid nesting layouts.
-* Download reports.
-* Complete the workflow without assistance.
+- Create an account.
+- Upload DXF files.
+- Generate valid nesting layouts.
+- Download reports.
+- Complete the workflow without assistance.
 
 Business metrics:
 
-* Active users
-* Projects created
-* Reports generated
-* Subscription conversions
-* Customer retention
+- Active users
+- Projects created
+- Reports generated
+- Subscription conversions
+- Customer retention
 
 ---
 
@@ -351,31 +351,31 @@ Business metrics:
 
 ## Version 2
 
-* Stock Library
-* Saved material profiles
-* Offcut management
-* Better cost estimation
-* CSV export
+- Stock Library
+- Saved material profiles
+- Offcut management
+- Better cost estimation
+- CSV export
 
 ---
 
 ## Version 3
 
-* PDF parsing
-* AI-assisted drawing reading
-* OCR
-* Image upload
-* Automatic quantity recognition
+- PDF parsing
+- AI-assisted drawing reading
+- OCR
+- Image upload
+- Automatic quantity recognition
 
 ---
 
 ## Version 4
 
-* CNC export
-* ERP integration
-* Team workspaces
-* Analytics dashboard
-* Inventory synchronization
+- CNC export
+- ERP integration
+- Team workspaces
+- Analytics dashboard
+- Inventory synchronization
 
 ---
 
@@ -383,10 +383,10 @@ Business metrics:
 
 The MVP should:
 
-* Be implemented as a single Next.js application.
-* Use PostgreSQL for persistence.
-* Be cloud deployable.
-* Be modular enough to support future AI services without major refactoring.
+- Be implemented as a single Next.js application.
+- Use PostgreSQL for persistence.
+- Be cloud deployable.
+- Be modular enough to support future AI services without major refactoring.
 
 ---
 
@@ -394,16 +394,16 @@ The MVP should:
 
 A feature is complete when:
 
-* Requirements are implemented.
-* TypeScript passes.
-* Tests pass.
-* Responsive UI is implemented.
-* Dark mode is supported.
-* Translations are included.
-* Error handling is implemented.
-* Loading and empty states exist.
-* Documentation is updated.
-* Code follows project standards.
+- Requirements are implemented.
+- TypeScript passes.
+- Tests pass.
+- Responsive UI is implemented.
+- Dark mode is supported.
+- Translations are included.
+- Error handling is implemented.
+- Loading and empty states exist.
+- Documentation is updated.
+- Code follows project standards.
 
 ---
 
@@ -411,14 +411,14 @@ A feature is complete when:
 
 The project should prioritize:
 
-* Simplicity over complexity.
-* Production-ready code.
-* Modular architecture.
-* Maintainability.
-* Security by default.
-* Performance.
-* Accessibility.
-* Scalability.
-* Extensibility for future AI capabilities.
+- Simplicity over complexity.
+- Production-ready code.
+- Modular architecture.
+- Maintainability.
+- Security by default.
+- Performance.
+- Accessibility.
+- Scalability.
+- Extensibility for future AI capabilities.
 
 Every architectural decision should support long-term evolution without increasing unnecessary complexity in the MVP.

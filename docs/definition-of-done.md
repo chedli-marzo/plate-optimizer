@@ -19,28 +19,28 @@
 A feature is complete only when **all** of the following hold:
 
 - [ ] ✅ **TypeScript compiles** — `tsc` passes under strict mode; no `any`, no
-  `@ts-ignore` without a justified comment.
+      `@ts-ignore` without a justified comment.
 - [ ] ✅ **ESLint passes** — zero errors and zero warnings; no disabled rules
-  without justification.
+      without justification.
 - [ ] ✅ **No duplicated code** — shared logic extracted to `shared/` or the owning
-  module; no copy-paste across modules.
+      module; no copy-paste across modules.
 - [ ] ✅ **Responsive UI** — works mobile-first from 360px up through tablet and
-  desktop; no horizontal overflow; touch targets >= 44px (principles §1).
+      desktop; no horizontal overflow; touch targets >= 44px (principles §1).
 - [ ] ✅ **Dark mode support** — built from semantic design tokens; verified in both
-  light and dark themes; no hardcoded colors (principles §4).
+      light and dark themes; no hardcoded colors (principles §4).
 - [ ] ✅ **i18n support** — no hardcoded user-facing strings; all copy via next-intl
-  keys present in `messages/en` and `messages/fr` (principles §3).
+      keys present in `messages/en` and `messages/fr` (principles §3).
 - [ ] ✅ **Error handling** — services return typed errors; UI surfaces
-  user-friendly messages; unexpected exceptions logged, never swallowed
-  (architecture §16).
+      user-friendly messages; unexpected exceptions logged, never swallowed
+      (architecture §16).
 - [ ] ✅ **Loading states** — every async surface shows a loading indicator;
-  skeletons or spinners; no blank flashes.
+      skeletons or spinners; no blank flashes.
 - [ ] ✅ **Empty states** — every list/collection has a meaningful empty state with
-  a next action.
+      a next action.
 - [ ] ✅ **Unit tests (where appropriate)** — services, validators, and pure
-  utilities covered; critical workflows have integration/e2e per architecture §20.
+      utilities covered; critical workflows have integration/e2e per architecture §20.
 - [ ] ✅ **Documentation updated** — PRD / architecture / architecture-design / ADRs
-  and the feature's own checklist file updated to match what shipped.
+      and the feature's own checklist file updated to match what shipped.
 
 ---
 
@@ -52,11 +52,11 @@ that passes the list above but violates these is **not done**:
 - [ ] No business logic in UI components (principles §10).
 - [ ] No Prisma access outside repositories; services never import Prisma directly.
 - [ ] API routes / Server Actions stay thin: authenticate → authorize → validate →
-  call service → map result (architecture-design §4).
+      call service → map result (architecture-design §4).
 - [ ] Every external input validated with Zod before the service line.
 - [ ] Ownership/authorization enforced in the service, scoped to the current user.
 - [ ] Accessibility baseline met: keyboard navigable, labeled controls, AA contrast
-  in both themes (principles §2).
+      in both themes (principles §2).
 
 ---
 

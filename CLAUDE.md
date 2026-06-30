@@ -32,11 +32,11 @@ Every implementation should support future expansion without adding unnecessary 
 
 Always optimize for:
 
-* maintainability
-* readability
-* extensibility
-* security
-* performance
+- maintainability
+- readability
+- extensibility
+- security
+- performance
 
 Avoid optimizing for premature scalability.
 
@@ -46,19 +46,19 @@ Avoid optimizing for premature scalability.
 
 Prefer:
 
-* simple solutions
-* modular design
-* composition
-* strong typing
-* explicit code
+- simple solutions
+- modular design
+- composition
+- strong typing
+- explicit code
 
 Avoid:
 
-* over-engineering
-* unnecessary abstractions
-* duplicated code
-* hidden side effects
-* magic values
+- over-engineering
+- unnecessary abstractions
+- duplicated code
+- hidden side effects
+- magic values
 
 ---
 
@@ -66,12 +66,12 @@ Avoid:
 
 Always understand:
 
-* the feature requirements
-* existing architecture
-* module boundaries
-* database impact
-* API impact
-* security implications
+- the feature requirements
+- existing architecture
+- module boundaries
+- database impact
+- API impact
+- security implications
 
 If requirements are unclear:
 
@@ -123,23 +123,23 @@ Always follow the modular architecture.
 
 Business logic belongs in:
 
-* services
+- services
 
 Database access belongs in:
 
-* repositories
+- repositories
 
 UI belongs in:
 
-* components
+- components
 
 Validation belongs in:
 
-* validators
+- validators
 
 Reusable utilities belong in:
 
-* shared
+- shared
 
 Never violate these boundaries.
 
@@ -163,11 +163,11 @@ Extract reusable UI.
 
 Routes should only:
 
-* authenticate
-* authorize
-* validate
-* call services
-* return responses
+- authenticate
+- authorize
+- validate
+- call services
+- return responses
 
 Routes should never contain business logic.
 
@@ -195,10 +195,10 @@ Always use Zod.
 
 Validate:
 
-* body
-* params
-* query
-* uploaded files
+- body
+- params
+- query
+- uploaded files
 
 Never trust client input.
 
@@ -208,13 +208,13 @@ Never trust client input.
 
 Always consider:
 
-* authentication
-* authorization
-* SQL injection
-* XSS
-* CSRF
-* file upload attacks
-* rate limiting
+- authentication
+- authorization
+- SQL injection
+- XSS
+- CSRF
+- file upload attacks
+- rate limiting
 
 Never expose internal implementation details.
 
@@ -238,9 +238,9 @@ Avoid generic error messages.
 
 Validate:
 
-* MIME type
-* extension
-* file size
+- MIME type
+- extension
+- file size
 
 Reject invalid files immediately.
 
@@ -252,15 +252,15 @@ Never assume uploaded files are safe.
 
 Avoid:
 
-* unnecessary rendering
-* duplicated queries
-* N+1 database queries
+- unnecessary rendering
+- duplicated queries
+- N+1 database queries
 
 Prefer:
 
-* pagination
-* streaming
-* lazy loading
+- pagination
+- streaming
+- lazy loading
 
 Optimize only when needed.
 
@@ -278,10 +278,10 @@ any
 
 Prefer:
 
-* interfaces
-* generics
-* unions
-* unknown
+- interfaces
+- generics
+- unions
+- unknown
 
 Always define return types for exported functions.
 
@@ -291,13 +291,13 @@ Always define return types for exported functions.
 
 Use:
 
-* Tailwind CSS
-* shadcn/ui
+- Tailwind CSS
+- shadcn/ui
 
 Support:
 
-* dark mode
-* responsive layouts
+- dark mode
+- responsive layouts
 
 Never hardcode colors.
 
@@ -345,16 +345,16 @@ Avoid unnecessary rewrites.
 
 Before considering a task complete verify:
 
-* TypeScript compiles.
-* ESLint passes.
-* No duplicated code.
-* Error handling exists.
-* Loading states exist.
-* Empty states exist.
-* Dark mode works.
-* Responsive layout works.
-* Translation keys exist.
-* Architecture rules are respected.
+- TypeScript compiles.
+- ESLint passes.
+- No duplicated code.
+- Error handling exists.
+- Loading states exist.
+- Empty states exist.
+- Dark mode works.
+- Responsive layout works.
+- Translation keys exist.
+- Architecture rules are respected.
 
 ---
 
@@ -364,8 +364,8 @@ Whenever appropriate:
 
 Write:
 
-* unit tests
-* integration tests
+- unit tests
+- integration tests
 
 Critical workflows should include end-to-end tests.
 
@@ -377,9 +377,9 @@ Whenever architecture changes:
 
 Update:
 
-* PRD
-* Architecture
-* Documentation
+- PRD
+- Architecture
+- Documentation
 
 Do not allow documentation to become outdated.
 
@@ -401,9 +401,9 @@ When multiple solutions exist:
 
 Explain:
 
-* advantages
-* disadvantages
-* recommendation
+- advantages
+- disadvantages
+- recommendation
 
 Prefer maintainable solutions over clever ones.
 
@@ -443,12 +443,12 @@ In order of importance:
 
 A task is complete only when:
 
-* Requirements are satisfied.
-* Architecture rules are respected.
-* Code quality checks pass.
-* Documentation is updated.
-* Tests are added when appropriate.
-* No known issues remain.
+- Requirements are satisfied.
+- Architecture rules are respected.
+- Code quality checks pass.
+- Documentation is updated.
+- Tests are added when appropriate.
+- No known issues remain.
 
 Do not consider partially implemented features complete.
 
