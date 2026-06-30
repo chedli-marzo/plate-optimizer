@@ -37,12 +37,15 @@ config fails fast with a clear message — never a runtime crash deep in a reque
    ```bash
    pnpm add zod
    ```
-2. Create `src/config/env.ts`:
-   - Define a **server** schema and a **client** schema.
-   - Parse `process.env`; on failure, format the Zod error and `throw`.
-   - Export a typed, frozen `env` (server) and `clientEnv` (NEXT_PUBLIC_*).
-   - Guard the server module with `import "server-only"` so it can't be bundled
-     into client code.
+2. Create two modules (a `server-only` module cannot also export client values, so
+   the server/client schemas live in separate files):
+   - `src/config/env.ts` — **server** schema; `import "server-only"` guard; parses
+     `process.env`; throws on failure; exports a frozen typed `env`.
+   - `src/config/env.client.ts` — **client** schema for `NEXT_PUBLIC_*`; no guard
+     (isomorphic); references each `process.env.NEXT_PUBLIC_…` literal so Next inlines
+     it; exports a frozen typed `clientEnv`.
+   - Requires the `server-only` package (`pnpm add server-only`).
+   - Zod 4: use `z.url()` / `z.enum()` (not the deprecated `z.string().url()`).
 3. Schema for R3 (later FTs extend):
 
    ```text
