@@ -15,7 +15,7 @@
 
 | Layer | Choice | Status | Reference |
 |---|---|---|---|
-| Framework | **Next.js 15 (App Router)** | Locked | ADR-001 |
+| Framework | **Next.js 16 (App Router)** | Locked | ADR-001 |
 | Language | **TypeScript** (strict mode) | Locked | CLAUDE.md |
 | ORM | **Prisma** | Locked | ADR-002 |
 | Database | **PostgreSQL** | Locked | ADR-002 |
@@ -39,7 +39,7 @@
 
 ## Notes & Rationale
 
-- **Next.js 15** — App Router, React Server Components default; pin the major
+- **Next.js 16** — App Router, React Server Components default (React 19.2); pin the major
   version and review caching behavior per data path (architecture-design R note).
 - **DXF parsing** is not in the generic stack list but is the product's core input
   path; `dxf-parser` produces an entity AST and we own the geometry → polygon layer

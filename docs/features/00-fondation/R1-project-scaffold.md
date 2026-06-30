@@ -1,7 +1,7 @@
 # FT-000 · R1 — Project Scaffold & Structure
 
 **Parent:** [00-foundation.md](00-foundation.md) → Requirement R1
-**Goal:** a booting Next.js 15 + TypeScript-strict app with the modular folder
+**Goal:** a booting Next.js 16 + TypeScript-strict app with the modular folder
 structure, pinned toolchain, and clean git history.
 
 > Each section below is **one commit** — self-contained, reviewable, leaves the repo
@@ -11,7 +11,7 @@ structure, pinned toolchain, and clean git history.
 
 ---
 
-## Commit 1 — Scaffold Next.js 15 app
+## Commit 1 — Scaffold Next.js 16 app
 
 **Steps**
 1. Scaffold into the current directory (preserves existing `docs/`, `CLAUDE.md`,
@@ -37,7 +37,7 @@ structure, pinned toolchain, and clean git history.
 
 **Commit**
 ```
-chore: scaffold Next.js 15 app (App Router, TS, Tailwind, pnpm)
+chore: scaffold Next.js 16 app (App Router, TS, Tailwind, pnpm)
 ```
 
 ---

@@ -173,7 +173,7 @@ Root layout wires all global providers:
 
 ## Build Order (execution sequence)
 
-1. `create-next-app` (Next 15, TS, Tailwind, App Router, ESLint) — preserve docs;
+1. `create-next-app` (Next 16, TS, Tailwind, App Router, ESLint) — preserve docs;
    `git init`.
 2. Prettier + Husky + lint-staged + `.gitignore`.
 3. Folder structure (`modules/`, `shared/`, `lib/`, `config/`, `messages/`, `tests/`).
