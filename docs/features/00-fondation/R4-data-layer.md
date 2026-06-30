@@ -160,51 +160,57 @@ feat: add HMR-safe Prisma client singleton
 
 ---
 
-## Commit 3 — Initial migration against Neon
+## Commit 3 — Verify Neon connectivity
 
 > Needs network + the real Neon `DATABASE_URL` in your local `.env`. Run by the
-> developer.
+> developer. **Done 2026-06-30.**
+
+**Outcome:** with an empty schema (no models yet) there is **nothing to migrate**, so
+no migration files are created. Connectivity is what we verify here; the **first real
+migration lands at FT-010** (the `User` model), which starts the migration history.
 
 **Steps**
 
-1. Ensure local `.env` has the Neon `DATABASE_URL` (and `DIRECT_URL` if required).
-2. Create + apply the initial migration:
+1. Ensure local `.env` has the Neon `DATABASE_URL`.
+2. Verify the database is reachable:
    ```bash
-   pnpm db:migrate --name init
+   pnpm dlx prisma migrate status
+   # → "Database schema is up to date!" (no migrations yet — expected)
    ```
-   With no models this creates the `_prisma_migrations` table and an empty migration
-   — establishing the migration history.
-3. Confirm a live query works (temporary smoke, then revert): a server file calling
-   `await prisma.$queryRaw\`SELECT 1\``returns without error. (R6's`/api/health`
-   makes this permanent.)
+   (`pnpm db:migrate --name init` is a no-op while the schema has no models — Prisma
+   reports nothing to migrate and creates no folder. Don't force an empty migration.)
 
 **Verify**
 
-- `prisma/migrations/<timestamp>_init/` is committed.
-- `pnpm dev` connects; `SELECT 1` succeeds against Neon.
+- `prisma migrate status` connects to Neon and reports up to date. ✅
 
 **Commit**
 
-```
-feat: add initial Prisma migration
-```
+No artifact to commit (empty schema). First migration commit happens in FT-010.
+
+> ⚠ **Pooled vs direct (unresolved, matters at FT-010).** The current `DATABASE_URL`
+> is the Neon **pooled** (`-pooler`) endpoint. Pooled connections are right for the
+> app **runtime**, but Neon's pooler can reject DDL during `prisma migrate`. Before
+> FT-010's first real migration, add a **direct (unpooled)** Neon URL as `DIRECT_URL`
+> and point `prisma.config.ts`/Migrate at it (runtime keeps pooled). Decide & wire
+> this when FT-010 introduces the first model.
 
 ---
 
 ## Definition of Done for R4
 
-- [ ] `prisma/schema.prisma` has the Postgres datasource + generator; no stray models.
-- [ ] `src/lib/prisma.ts` exports a singleton using `env.DATABASE_URL`; HMR-safe.
-- [ ] `pnpm db:generate` works; client is generated.
-- [ ] Initial migration created and applied to Neon; migration folder committed.
-- [ ] A live `SELECT 1` against Neon succeeds (proves connectivity).
-- [ ] `pnpm typecheck`, `pnpm lint`, `pnpm build` pass; no `process.env` outside config.
-- [ ] **Env boot-throw (R3) now exercised** — importing `prisma` pulls in `env`, so a
-      missing `DATABASE_URL` fails fast. Flip R3's `[~]` to `[x]`.
+- [x] `prisma/schema.prisma` has the Postgres datasource + generator; no stray models.
+- [x] `src/lib/prisma.ts` exports a singleton using `env.DATABASE_URL`; HMR-safe.
+- [x] `pnpm db:generate` works; client is generated to `src/generated/prisma`.
+- [~] Migration: none yet — empty schema, nothing to migrate. First migration at FT-010.
+- [x] Neon connectivity verified (`prisma migrate status` → up to date).
+- [x] `pnpm typecheck`, `pnpm lint`, `pnpm build` pass; no `process.env` outside config.
+- [~] **Env boot-throw (R3)** — not yet exercised. Migrate uses `prisma.config.ts`
+  (`process.env`), not `env.ts`. First triggered when the app imports `prisma`
+  at runtime (R6 `/api/health`). Flip R3's `[~]` then.
 
-> **Decision to confirm:** does the Neon setup need a separate `DIRECT_URL` for
-> migrations (pooled vs direct connection)? Add it to the env schema + `.env.example`
-> if so. Record the answer.
+> **Decision deferred to FT-010:** add a direct (unpooled) `DIRECT_URL` for Migrate
+> (pooled `DATABASE_URL` is fine for runtime). See the Commit 3 warning above.
 
 > **Next:** R5 — App shell & providers (theme, i18n, query, toaster, modal).
 > </content>
