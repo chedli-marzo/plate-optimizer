@@ -139,12 +139,15 @@ chore: forbid raw process.env outside config/env
 
 ## Definition of Done for R3
 
-- [ ] `src/config/env.ts` validates server + client env with Zod and exports typed `env`.
-- [ ] Missing/invalid var → descriptive boot-time throw (not a runtime crash).
-- [ ] Server secrets cannot be imported into client code (`server-only` guard).
-- [ ] `.env.example` documents every var; real `.env` is gitignored and untracked.
-- [ ] `process.env` is lint-forbidden outside `config/env.ts`.
-- [ ] `pnpm typecheck`, `pnpm lint`, `pnpm build` pass.
+- [x] `src/config/env.ts` (+ `env.client.ts`) validate env with Zod and export typed `env`/`clientEnv`.
+- [~] Missing/invalid var → descriptive boot-time throw. _Logic in place; first exercised at R4 when `env` is actually imported (nothing imports it yet)._
+- [x] Server secrets cannot be imported into client code (`server-only` guard on `env.ts`).
+- [x] `.env.example` documents every var; real `.env` is gitignored (`!.env.example` negation) and untracked.
+- [x] `process.env` is lint-forbidden outside `config/env*` (verified with a probe).
+- [x] `pnpm typecheck`, `pnpm lint` pass. `pnpm build` unaffected (env not yet imported).
+
+> Local `.env` with the real Neon `DATABASE_URL` is created by the developer (not
+> committed) — needed before R4.
 
 > **Next:** R4 — Data layer (Prisma singleton + Neon connection + stub migration).
 > R4 consumes `env.DATABASE_URL` from this module.

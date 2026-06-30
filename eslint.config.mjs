@@ -14,6 +14,25 @@ const eslintConfig = defineConfig([
     "build/**",
     "next-env.d.ts",
   ]),
+  // Forbid raw process.env — env must go through the validated config (R3).
+  {
+    rules: {
+      "no-restricted-properties": [
+        "error",
+        {
+          object: "process",
+          property: "env",
+          message:
+            "Import the typed `env` from @/config/env (server) or `clientEnv` from @/config/env.client instead of process.env.",
+        },
+      ],
+    },
+  },
+  // The env config is the single source of truth — it is allowed to read process.env.
+  {
+    files: ["src/config/env.ts", "src/config/env.client.ts"],
+    rules: { "no-restricted-properties": "off" },
+  },
   // 2. ALWAYS APPEND THIS LAST: It turns off all rules that might conflict with Prettier
   eslintConfigPrettier,
 ])
