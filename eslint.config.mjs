@@ -13,6 +13,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Prisma-generated client (regenerated on install; never hand-edited)
+    "src/generated/**",
   ]),
   // Forbid raw process.env — env must go through the validated config (R3).
   {
@@ -29,8 +31,9 @@ const eslintConfig = defineConfig([
     },
   },
   // The env config is the single source of truth — it is allowed to read process.env.
+  // prisma.config.ts runs in the Prisma CLI (outside Next), so it must read it directly too.
   {
-    files: ["src/config/env.ts", "src/config/env.client.ts"],
+    files: ["src/config/env.ts", "src/config/env.client.ts", "prisma.config.ts"],
     rules: { "no-restricted-properties": "off" },
   },
   // 2. ALWAYS APPEND THIS LAST: It turns off all rules that might conflict with Prettier
