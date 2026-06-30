@@ -6,7 +6,7 @@
 working end-to-end. No domain models yet — just enough to prove connect + migrate +
 live query. Per-feature models arrive with their features.
 
-> **Branch:** `chore/ft-000-r4-data` (off `develop`; per `CONTRIBUTING.md`).
+> **Branch:** `chore/ft-000-r4-data` (off `develop `; per `CONTRIBUTING.md`).
 > Each section is **one commit** — self-contained, leaves the repo working.
 
 ---
