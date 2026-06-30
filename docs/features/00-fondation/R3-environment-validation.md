@@ -85,8 +85,13 @@ feat: add Zod-validated environment config
    # BETTER_AUTH_SECRET=                # set in FT-010
    # BETTER_AUTH_URL=                   # set in FT-010
    ```
-2. Confirm `.gitignore` covers `.env*` (scaffold already does); `.env.example` is the
-   only env file committed.
+2. `.gitignore`: the scaffold's `.env*` rule **also ignores `.env.example`** — add a
+   negation so the example is tracked while real env files stay ignored:
+   ```text
+   .env*
+   !.env.example
+   ```
+   `.env.example` is the only env file committed.
 3. Create a local `.env` (gitignored) with the real Neon `DATABASE_URL` and
    `NEXT_PUBLIC_APP_URL=http://localhost:3000`.
 
