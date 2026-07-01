@@ -33,6 +33,24 @@ adopting an all-in-one platform.
 - Cons: Heavier lock-in; couples the core data layer to a BaaS platform; less
   best-of-breed flexibility; conflicts with the modular, swappable architecture.
 
+## Connection URLs — pooled vs direct (FT-010+)
+
+Neon exposes two endpoints for the same database; the project uses **both**:
+
+| Var            | Endpoint               | Used by                                                          | Why                                                                    |
+| -------------- | ---------------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `DATABASE_URL` | **pooled** (`-pooler`) | **app runtime** (pg adapter, `src/server/db/prisma.ts`)          | Serverless needs pooled connections; safe for short queries.           |
+| `DIRECT_URL`   | **direct** (unpooled)  | **Prisma CLI** (migrate/generate/studio, via `prisma.config.ts`) | Pooled PgBouncer (transaction mode) can't reliably run DDL/migrations. |
+
+- Both **must point at the same Neon database.** Neon's pooled host is the direct host
+  with **`-pooler`** inserted before the first dot (e.g. `ep-x-y.…` ↔ `ep-x-y-pooler.…`).
+  A mismatch means migrations and runtime hit different databases (see
+  `docs/gotchas.md` G-002).
+- `DIRECT_URL` is **not** read at runtime and is **not** in the runtime `env.ts` schema;
+  it's a migration-time var. `prisma.config.ts` uses `DIRECT_URL ?? DATABASE_URL`.
+- **Deployment:** CI/Vercel need `DIRECT_URL` too (migrations run there); keep both
+  secrets in sync with the same DB.
+
 ## Consequences
 
 - Authentication remains handled by Better Auth (ADR-006).
