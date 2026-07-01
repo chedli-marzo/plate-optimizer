@@ -79,15 +79,19 @@ feat: require auth env vars and add DIRECT_URL for migrations
 
 **Steps**
 
-1. `pnpm add better-auth` (pin the version).
-2. `src/server/auth/auth.ts` (**`server-only`**) — **minimal** instance for generation:
-   Better Auth with the **Prisma adapter** over the `src/server/db` client, provider
-   `postgresql`, `emailAndPassword` enabled, `secret`/`baseURL` from `env`. (Full
-   config — verification required, session/cookie, hooks, rate limit — is R2.)
-3. Generate the Prisma models from the auth config (Better Auth CLI, e.g.
-   `pnpm dlx @better-auth/cli generate` — confirm the exact command for the installed
-   version). Land `user` / `session` / `account` / `verification` in
-   `prisma/schema.prisma`; review types/indexes; keep naming consistent with the repo.
+1. `pnpm add better-auth` (installed `better-auth@1.6.23`).
+2. `src/server/auth/auth.ts` (**`server-only`**) — **minimal** instance: Better Auth
+   with the **Prisma adapter** over the `src/server/db` client (imported from the
+   `@/server/db` barrel, not the ESLint-banned `/prisma` path), provider `postgresql`,
+   `emailAndPassword` enabled, `secret`/`baseURL` from `env`. (Full config —
+   verification required, session/cookie, hooks, rate limit — is R2.)
+3. **Hand-author** the `User` / `Session` / `Account` / `Verification` models in
+   `prisma/schema.prisma` from Better Auth's documented core schema (email/password),
+   with FK cascades + indexes. **Not the CLI:** `npx auth generate` _executes_ the auth
+   config, which imports our `server-only` Prisma singleton — `server-only` throws in
+   the CLI's plain-Node context. Also the CLI only auto-detects `auth.ts` in `./`,
+   `./lib`, `./utils`, `src/…` (not `src/server/auth`). Hand-authoring is deterministic
+   and avoids both. Field names must match Better Auth exactly (don't rename).
 4. `pnpm db:generate` (Prisma client) so `@/generated/prisma` has the new models.
 
 **Verify**
@@ -107,16 +111,23 @@ feat: install Better Auth and generate auth schema
 
 **Time:** half-day · **Complexity:** 2/5
 
-**Blocked on:** the real **`DIRECT_URL`** (Neon unpooled) in `.env`.
-
 **Steps**
 
-1. Run `pnpm db:migrate --name init_auth` (uses `DIRECT_URL`). Commit the generated
-   `prisma/migrations/**`.
-2. Confirm the tables exist and a live query returns (e.g. reuse
-   `checkDatabaseConnection` / a throwaway `prisma.user.count()` in a scratch script,
-   removed after).
-3. Ensure `/api/health` still returns `200` against the migrated DB.
+0. (Housekeeping) Split the schema into a **multi-file** folder: `prisma/schema/`
+   holds `schema.prisma` (generator+datasource, `output = "../../src/generated/prisma"`)
+   and `auth.prisma` (models). Point `prisma.config.ts` at `schema: "prisma/schema"`.
+1. Run `NODE_ENV=development pnpm db:migrate --name init_auth` (CLI connects via
+   `DIRECT_URL`). Commit the generated `prisma/migrations/**` (tracked, not ignored).
+2. Confirm the tables exist + a live query returns.
+3. Ensure `/api/health` returns `200` ("connected") against the migrated DB.
+
+> **⚠️ Gotcha found & fixed:** the runtime pooled `DATABASE_URL` and the migration
+> `DIRECT_URL` **must be the same Neon database**. Here `DATABASE_URL` initially pointed
+> at a **stale endpoint** (`ep-super-butterfly`) whose password no longer matched, while
+> `DIRECT_URL` was the live DB (`ep-polished-cell`) — so migrations succeeded but
+> runtime auth failed. Fixed by setting `DATABASE_URL` to the **pooled** host of the
+> same DB (direct host + `-pooler`). Neon: pooled host = direct host with `-pooler`
+> inserted before the first dot.
 
 **Verify**
 
@@ -159,13 +170,18 @@ _No e2e at R1 (no auth flows yet) — those arrive R5–R8._
 - [x] Vitest `test.env` + CI env (build + e2e) updated so boot/tests/build don't break
       on the new required vars. _(Commit 1)_
 - [x] `env.test.ts` covers the new required var (`BETTER_AUTH_SECRET`). _(Commit 1)_
-- [ ] Better Auth installed; minimal server-only instance exists. _(Commit 2)_
-- [ ] `user`/`session`/`account`/`verification` in `schema.prisma`; generated client
-      updated. _(Commit 2)_
-- [ ] `init_auth` migration applied to Neon via `DIRECT_URL`; live query succeeds.
-      _(Commit 3 — blocked on real `DIRECT_URL`)_
+- [x] Better Auth installed (`better-auth@1.6.23`); minimal server-only instance
+      exists. _(Commit 2)_
+- [x] `User`/`Session`/`Account`/`Verification` in `schema.prisma`; generated client
+      updated. _(Commit 2 — hand-authored, not CLI; see step 3)_
+- [x] `init_auth` migration applied to Neon via `DIRECT_URL`; live query succeeds
+      (`User` table reachable, `/api/health` → 200 connected). _(Commit 3)_
+- [x] Schema split into multi-file `prisma/schema/`; runtime + migration point at the
+      same Neon DB (stale `DATABASE_URL` endpoint fixed). _(Commit 3)_
 - [x] `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm build`, `pnpm test` pass.
-      _(Commit 1: 35 tests green)_
+      _(35 tests green)_
+
+**Status: R1 COMPLETE (2026-07-01).** Pending user commits.
 
 > **Next:** R2 — expand the Better Auth instance (verification required, session/cookie
 > config, hooks) + mount the `[...all]` route handler.
