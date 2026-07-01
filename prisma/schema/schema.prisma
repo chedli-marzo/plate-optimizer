@@ -1,0 +1,12 @@
+// This is your Prisma schema (multi-file — see prisma.config.ts `schema: "prisma/schema"`).
+// Base config lives here; domain models live in sibling `*.prisma` files (e.g. auth.prisma).
+// learn more: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client"
+  output   = "../../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}

@@ -25,4 +25,11 @@ describe("server env validation", () => {
 
     await expect(import("./env")).rejects.toThrow(/DATABASE_URL/)
   })
+
+  it("requires BETTER_AUTH_SECRET (FT-010)", async () => {
+    vi.stubEnv("BETTER_AUTH_SECRET", "")
+    vi.resetModules()
+
+    await expect(import("./env")).rejects.toThrow(/BETTER_AUTH_SECRET/)
+  })
 })

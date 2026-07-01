@@ -16,11 +16,15 @@ import { z } from "zod"
  */
 const serverSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
-  // Required — Neon connection string (ADR-005).
+  // Required — Neon pooled connection string, runtime (ADR-005). Migrations use
+  // DIRECT_URL (unpooled), which is a Prisma-CLI-only var — see prisma.config.ts.
   DATABASE_URL: z.string().min(1, "DATABASE_URL is required"),
-  // Reserved for FT-010 (Better Auth); optional until then so FT-000 boots.
-  BETTER_AUTH_SECRET: z.string().min(1).optional(),
-  BETTER_AUTH_URL: z.url().optional(),
+  // Better Auth (FT-010) — required from FT-010 onward.
+  BETTER_AUTH_SECRET: z.string().min(1, "BETTER_AUTH_SECRET is required"),
+  BETTER_AUTH_URL: z.url(),
+  // Resend (FT-010 · R4) — optional until R4 wires transactional email.
+  RESEND_API_KEY: z.string().min(1).optional(),
+  EMAIL_FROM: z.email().optional(),
 })
 
 const parsed = serverSchema.safeParse(process.env)
