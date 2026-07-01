@@ -83,15 +83,16 @@ Root layout wires all global providers (built to `docs/design-system.md`):
 - `app/error.tsx` — root error boundary; localized, themed fallback; logs to `logger`.
 - `app/not-found.tsx` — localized, themed 404.
 - `app/loading.tsx` + shared skeleton primitives.
-- `GET /api/health` — app status + DB connectivity; no auth; used by uptime checks
-  and deploy gating. Defined response shapes:
+- `GET /api/health` — app status + DB connectivity (raw `SELECT 1`, **never a domain
+  model** — survives all future migrations); no auth; used by uptime checks and
+  deploy gating. Defined response shapes:
 
   ```jsonc
   // 200 OK
-  { "status": "ok", "database": "connected", "timestamp": "<ISO-8601>" }
+  { "status": "ok", "database": "connected", "version": "<x.y.z>", "timestamp": "<ISO-8601>" }
 
   // 503 Service Unavailable
-  { "status": "degraded", "database": "unreachable", "timestamp": "<ISO-8601>" }
+  { "status": "degraded", "database": "unreachable", "version": "<x.y.z>", "timestamp": "<ISO-8601>" }
   ```
 
 ### R7 — Feature flags (ADR-009)
