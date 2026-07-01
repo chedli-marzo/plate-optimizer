@@ -36,3 +36,5 @@ jobs:
           # This provides a dummy URL to pass environment validation during the build.
           # It uses GitHub Secret if it exists, otherwise it falls back to a dummy string.
           DATABASE_URL: ${{ secrets.DATABASE_URL || 'postgresql://user:password@localhost:5432/dummy_db' }}
+          # A dummy URL so the build doesn't crash
+          NEXT_PUBLIC_APP_URL: ${{ vars.NEXT_PUBLIC_APP_URL || 'http://localhost:3000' }}
