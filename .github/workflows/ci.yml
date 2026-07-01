@@ -31,3 +31,8 @@ jobs:
       # Tests are wired in R9 (Vitest + Playwright); add `pnpm test` here then.
 
       - run: pnpm build
+
+        env:
+          # This provides a dummy URL to pass environment validation during the build.
+          # It uses GitHub Secret if it exists, otherwise it falls back to a dummy string.
+          DATABASE_URL: ${{ secrets.DATABASE_URL || 'postgresql://user:password@localhost:5432/dummy_db' }}

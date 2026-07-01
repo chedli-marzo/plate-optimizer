@@ -55,9 +55,20 @@
   database through repositories/services rather than importing Prisma directly into
   UI or route handlers. (No repositories exist yet at FT-000.)
 
+### R4.5 — UI Foundation (design system)
+
+- Document the application's design language **before** initializing shadcn/ui:
+  colors (semantic roles), typography, spacing scale, radius, elevation, component
+  rules, icons, breakpoints, motion, accessibility.
+- Lives in [`docs/design-system.md`](../../design-system.md) — the reference for all
+  future UI (humans and AI assistants), keeping spacing/color/typography/interaction
+  consistent without a full design-system overhead.
+- Workflow: **define UI foundation → init shadcn/ui to those conventions → build
+  shared components → implement features.**
+
 ### R5 — App shell & providers
 
-Root layout wires all global providers:
+Root layout wires all global providers (built to `docs/design-system.md`):
 
 - **Theme** — dark-mode-first via semantic tokens; toggle + persistence (principles §4).
 - **i18n** — next-intl, `en` + `fr` catalogs, locale resolution (principles §3).

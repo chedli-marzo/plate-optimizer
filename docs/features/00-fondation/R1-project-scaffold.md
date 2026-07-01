@@ -13,6 +13,8 @@ structure, pinned toolchain, and clean git history.
 
 ## Commit 1 — Scaffold Next.js 16 app
 
+**Time:** half-day · **Complexity:** 1/5
+
 **Steps**
 
 1. Scaffold into the current directory (preserves existing `docs/`, `CLAUDE.md`,
@@ -47,6 +49,8 @@ chore: scaffold Next.js 16 app (App Router, TS, Tailwind, pnpm)
 
 ## Commit 2 — Harden TypeScript to strict
 
+**Time:** half-day · **Complexity:** 1/5
+
 **Steps**
 
 1. In `tsconfig.json` ensure under `compilerOptions`:
@@ -77,6 +81,8 @@ chore: enable strict TypeScript compiler options
 ---
 
 ## Commit 3 — Pin the toolchain
+
+**Time:** half-day · **Complexity:** 1/5
 
 **Steps**
 
@@ -114,6 +120,8 @@ chore: pin Node and pnpm versions
 
 ## Commit 4 — Establish modular folder structure
 
+**Time:** half-day · **Complexity:** 1/5
+
 **Steps**
 
 1. Create the architecture-design §1 structure under `src/` (and siblings):
@@ -140,6 +148,8 @@ chore: establish modular folder structure
 ---
 
 ## Commit 5 — Confirm path aliases & barrel conventions
+
+**Time:** half-day · **Complexity:** 1/5
 
 **Steps**
 

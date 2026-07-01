@@ -31,6 +31,8 @@ config fails fast with a clear message — never a runtime crash deep in a reque
 
 ## Commit 1 — Install Zod + env schema
 
+**Time:** one day · **Complexity:** 2/5
+
 **Steps**
 
 1. Install Zod (also used later by every validator — architecture §11):
@@ -75,6 +77,8 @@ feat: add Zod-validated environment config
 
 ## Commit 2 — `.env.example` and local `.env`
 
+**Time:** half-day · **Complexity:** 1/5
+
 **Steps**
 
 1. Add `.env.example` documenting every var (no secrets), mirroring the schema:
@@ -109,6 +113,8 @@ chore: add .env.example and document env vars
 ---
 
 ## Commit 3 — Forbid raw `process.env` (lint guard)
+
+**Time:** half-day · **Complexity:** 2/5
 
 **Steps**
 
