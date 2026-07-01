@@ -9,6 +9,18 @@ mobile-first, i18n-first, accessible (principles §1–4).
 > **Branch:** `chore/ft-000-r5-shell` (off `develop`; per `CONTRIBUTING.md`).
 > Each section is **one commit** — self-contained, leaves the repo working.
 
+> **Progress (2026-07-01):**
+>
+> - [x] Commit 1 — shadcn/ui init + tokens + **blue primary** applied
+> - [x] Commit 2 — next-themes dark-first + ThemeToggle
+> - [x] Commit 3 — next-intl en/fr (cookie-based) + LocaleSwitcher (locale set via Server Action)
+> - [x] Bonus — local-only `/dev` component gallery (`src/app/dev/`) for testing components + theme + i18n
+> - [ ] Commit 4 — TanStack Query provider
+> - [ ] Commit 5 — global Sonner Toaster + modal provider (fold in the gallery's local Toaster)
+> - [ ] Commit 6 — compose root layout
+>
+> All done work verified via `pnpm typecheck && pnpm lint && pnpm format:check && pnpm build`.
+
 ---
 
 ## Design
