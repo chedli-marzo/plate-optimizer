@@ -35,9 +35,46 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { Toaster } from "@/components/ui/sonner"
+import { useModal } from "@/hooks/use-modal"
 
 type Entry = { id: string; label: string; render: () => ReactNode }
+
+function ModalDemo() {
+  const { showConfirm, showDialog } = useModal()
+
+  return (
+    <div className="space-y-6">
+      <Row label="Confirm (via useModal)">
+        <Button
+          variant="destructive"
+          onClick={async () => {
+            const ok = await showConfirm({
+              title: "Delete project?",
+              description: "This action cannot be undone.",
+              destructive: true,
+            })
+            toast(ok ? "Confirmed" : "Cancelled")
+          }}
+        >
+          Delete…
+        </Button>
+      </Row>
+      <Row label="Dialog (via useModal)">
+        <Button
+          variant="outline"
+          onClick={() =>
+            showDialog({
+              title: "Example dialog",
+              description: "Opened imperatively through the global modal provider.",
+            })
+          }
+        >
+          Open dialog
+        </Button>
+      </Row>
+    </div>
+  )
+}
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -161,6 +198,11 @@ const ENTRIES: Entry[] = [
     ),
   },
   {
+    id: "modal",
+    label: "Modal (useModal)",
+    render: () => <ModalDemo />,
+  },
+  {
     id: "toast",
     label: "Toast (Sonner)",
     render: () => (
@@ -212,8 +254,6 @@ export function ComponentGallery() {
         <h2 className="mb-6 text-xl font-semibold">{active?.label}</h2>
         {active?.render()}
       </main>
-
-      <Toaster />
     </div>
   )
 }

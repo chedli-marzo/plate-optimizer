@@ -33,8 +33,13 @@ const Toaster = ({ ...props }: ToasterProps) => {
         } as React.CSSProperties
       }
       toastOptions={{
+        // Subtle, professional status toasts: neutral by default; success/error/
+        // warning use a faint tinted background with a colored border + icon/text.
         classNames: {
           toast: "cn-toast",
+          success: "bg-[var(--toast-success-bg)]! border-success! text-success!",
+          error: "bg-[var(--toast-error-bg)]! border-destructive! text-destructive!",
+          warning: "bg-[var(--toast-warning-bg)]! border-warning! text-warning!",
         },
       }}
       {...props}

@@ -72,6 +72,10 @@
   --success-foreground: oklch(0.985 0 0);
   --warning: oklch(0.78 0.15 80);
   --warning-foreground: oklch(0.205 0 0);
+  /* Subtle toast backgrounds (light) — colored border/icon come from the status tokens */
+  --toast-success-bg: oklch(0.97 0.02 150);
+  --toast-error-bg: oklch(0.97 0.02 25);
+  --toast-warning-bg: oklch(0.97 0.02 80);
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
   --ring: oklch(0.55 0.19 256);
@@ -111,6 +115,10 @@
   --success-foreground: oklch(0.205 0 0);
   --warning: oklch(0.8 0.15 80);
   --warning-foreground: oklch(0.205 0 0);
+  /* Subtle toast backgrounds (dark) — dark muted tints */
+  --toast-success-bg: oklch(0.28 0.03 150);
+  --toast-error-bg: oklch(0.28 0.03 25);
+  --toast-warning-bg: oklch(0.28 0.03 80);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.62 0.19 256);

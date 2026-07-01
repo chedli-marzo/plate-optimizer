@@ -222,6 +222,10 @@ The app uses a workspace shell, not a marketing layout:
 - **Charts are simple & labeled** (utilization, waste %, cost breakdown) — clarity
   over flashy visualization.
 - **Numbers** use `font-mono` + `tabular-nums` so measurements align for comparison.
+- **Toasts are subtle, not loud.** Neutral background by default (`--popover`);
+  success/error/warning use a **faint tinted background** (`--toast-*-bg`) with a
+  **colored border + icon/text** (status token) — never full-saturated backgrounds or
+  white-on-color. Communicates status without stealing attention.
 
 ---
 

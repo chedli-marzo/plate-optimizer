@@ -4,8 +4,10 @@ import { getLocale } from "next-intl/server"
 import { Geist, Geist_Mono } from "next/font/google"
 import "./globals.css"
 
+import { ModalProvider } from "@/components/providers/modal-provider"
 import { QueryProvider } from "@/components/providers/query-provider"
 import { ThemeProvider } from "@/components/providers/theme-provider"
+import { Toaster } from "@/components/ui/sonner"
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -43,8 +45,11 @@ export default async function RootLayout({
             enableSystem
             disableTransitionOnChange
           >
-            <QueryProvider>{children}</QueryProvider>
+            <QueryProvider>
+              <ModalProvider>{children}</ModalProvider>
+            </QueryProvider>
           </ThemeProvider>
+          <Toaster />
         </NextIntlClientProvider>
       </body>
     </html>
