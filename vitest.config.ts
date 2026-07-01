@@ -23,6 +23,12 @@ export default defineConfig({
     globals: true,
     environment: "node",
     include: ["src/**/*.test.ts", "src/**/*.test.tsx"],
+    // Baseline env so modules that validate `process.env` at import (env.ts,
+    // env.client.ts) load under test. Individual tests override via `vi.stubEnv`.
+    env: {
+      NEXT_PUBLIC_APP_URL: "http://localhost:3000",
+      DATABASE_URL: "postgresql://test:test@localhost:5432/test",
+    },
     coverage: {
       provider: "v8",
       reporter: ["text", "html"],
