@@ -1,7 +1,8 @@
 {
   "common": {
     "cancel": "Annuler",
-    "confirm": "Confirmer"
+    "confirm": "Confirmer",
+    "loading": "Chargement"
   },
   "app": {
     "name": "Plate Optimizer"
