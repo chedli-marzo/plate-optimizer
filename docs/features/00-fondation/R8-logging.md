@@ -68,9 +68,10 @@ else. Secret keys live in a shared client-safe constant.
 - `AsyncLocalStorage<{ requestId }>` in `src/server/observability/request-context.ts`
   (`runWithRequestId`, `getRequestId`). ALS is used (not `next/headers`) because the
   logger API is synchronous — ALS gives a sync `getRequestId()` in request scope.
-- `middleware.ts` assigns `x-request-id` when absent (Edge-safe `crypto.randomUUID()`),
-  so the id spans the request and appears in responses. Middleware itself, if it logs,
-  uses the **base** logger (Edge — no Pino).
+- `src/proxy.ts` (**Next 16 renames `middleware.ts` → `proxy.ts`**, function
+  `middleware` → `proxy`; runs on the Node.js runtime — **no `runtime` key allowed in
+  its `config`**) assigns `x-request-id` when absent (`crypto.randomUUID()`), so the id
+  spans the request and appears in responses.
 - A `withRequestContext(handler)` wrapper reads `x-request-id` and runs the handler
   inside `runWithRequestId`; the server logger injects `requestId` via a Pino `mixin`.
   `/api/health` is the first consumer.
@@ -152,8 +153,9 @@ feat: add Pino-backed server logger (server-only)
    `getRequestId(): string | undefined`.
 2. Server logger: add a Pino `mixin` (or `child`) that injects `getRequestId()` on each
    record.
-3. `middleware.ts` — set `x-request-id` (`crypto.randomUUID()` if missing) on
-   request + response; matcher excludes static assets.
+3. `src/proxy.ts` (Next 16 `proxy`, Node runtime) — set `x-request-id`
+   (`crypto.randomUUID()` if missing) on request + response; `config.matcher` excludes
+   Next internals + static assets; **no `runtime` key** (proxy is always Node).
 4. `withRequestContext(handler)` — reads `x-request-id`, runs handler inside
    `runWithRequestId`. Apply to `/api/health`; its logs now carry `requestId`.
 
@@ -208,8 +210,9 @@ implemented. R8 ships the code; tests are authored in R9.
       prod emits stdout JSON.
 - [ ] **One** `redact()` used by both (Pino via `formatters.log`); secrets never
       logged, including nested.
-- [ ] Server-only request context (`AsyncLocalStorage`) + `x-request-id` middleware;
-      server logs carry a `requestId` correlated with the response header.
+- [ ] Server-only request context (`AsyncLocalStorage`) + `x-request-id` proxy
+      (`src/proxy.ts`); server logs carry a `requestId` correlated with the response
+      header.
 - [ ] No `pino` / `node:async_hooks` in any client or Edge bundle (build green).
 - [ ] Logging routes through the two logger modules only (`no-console` enforced).
 - [ ] `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm build` pass.

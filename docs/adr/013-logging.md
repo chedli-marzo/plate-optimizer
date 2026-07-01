@@ -14,7 +14,8 @@ and **request-ID correlation**.
 The complication is Next.js runtimes. Our code runs in three places:
 
 - **Browser** — Client Components (`error.tsx`, `global-error.tsx`) import the logger.
-- **Edge** — `middleware.ts` (request-id generation).
+- **Proxy** — `src/proxy.ts` (Next 16's renamed `middleware`, Node runtime) generates
+  the request-id.
 - **Node** — route handlers, Server Components/Actions.
 
 A mature Node logger (Pino) gives levels, serializers, performance, and a transport

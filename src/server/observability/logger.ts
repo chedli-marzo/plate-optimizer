@@ -8,6 +8,8 @@ import { parseLogArgs } from "@/lib/log-args"
 import type { Logger, LogFields } from "@/lib/logger-types"
 import { redact } from "@/lib/secret-keys"
 
+import { getRequestId } from "./request-context"
+
 /**
  * Server logger (FT-000 · R8, ADR-013) — Node only.
  *
@@ -20,6 +22,11 @@ import { redact } from "@/lib/secret-keys"
 const pinoRoot: PinoLogger = pino(
   {
     level: isDevelopment ? "debug" : "info",
+    // Stamp every record with the active request id (undefined outside a request).
+    mixin: () => {
+      const requestId = getRequestId()
+      return requestId ? { requestId } : {}
+    },
     formatters: {
       log: (object) => redact(object) as Record<string, unknown>,
     },
