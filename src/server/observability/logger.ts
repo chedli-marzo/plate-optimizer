@@ -1,0 +1,48 @@
+import "server-only"
+
+import pino, { type Logger as PinoLogger } from "pino"
+import pretty from "pino-pretty"
+
+import { isDevelopment } from "@/config/env.client"
+import { parseLogArgs } from "@/lib/log-args"
+import type { Logger, LogFields } from "@/lib/logger-types"
+import { redact } from "@/lib/secret-keys"
+
+/**
+ * Server logger (FT-000 · R8, ADR-013) — Node only.
+ *
+ * Wraps Pino (levels, serializers, performance, transport ecosystem) behind the
+ * shared `Logger` interface, so server call sites match client/edge ones. Secret
+ * redaction reuses the single `redact()` via `formatters.log` (Pino's native `redact`
+ * only matches shallow paths). Dev uses a synchronous pretty destination — never a
+ * `transport` worker, which breaks under Next's server bundling.
+ */
+const pinoRoot: PinoLogger = pino(
+  {
+    level: isDevelopment ? "debug" : "info",
+    formatters: {
+      log: (object) => redact(object) as Record<string, unknown>,
+    },
+  },
+  isDevelopment ? pretty({ sync: true }) : undefined,
+)
+
+const emit = (
+  pinoLogger: PinoLogger,
+  level: "debug" | "info" | "warn" | "error",
+  args: readonly unknown[],
+): void => {
+  const { msg, fields, err } = parseLogArgs(args)
+  const merged: LogFields = err ? { ...fields, err } : fields
+  pinoLogger[level](merged, msg)
+}
+
+const wrap = (pinoLogger: PinoLogger): Logger => ({
+  debug: (...args) => emit(pinoLogger, "debug", args),
+  info: (...args) => emit(pinoLogger, "info", args),
+  warn: (...args) => emit(pinoLogger, "warn", args),
+  error: (...args) => emit(pinoLogger, "error", args),
+  child: (fields) => wrap(pinoLogger.child(fields)),
+})
+
+export const logger: Logger = wrap(pinoRoot)

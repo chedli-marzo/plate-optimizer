@@ -1,5 +1,6 @@
 import { isDevelopment } from "@/config/env.client"
 
+import { parseLogArgs } from "./log-args"
 import type { Logger, LogFields, LogLevel } from "./logger-types"
 import { redact } from "./secret-keys"
 
@@ -30,12 +31,6 @@ interface LogRecord extends LogFields {
   msg: string
 }
 
-const serializeError = (error: Error): LogFields => ({
-  name: error.name,
-  message: error.message,
-  stack: error.stack,
-})
-
 const emit = (level: LogLevel, record: LogRecord): void => {
   const line = isDevelopment ? prettyLine(record) : JSON.stringify(record)
   if (level === "error") console.error(line)
@@ -54,26 +49,11 @@ const createLogger = (bound: LogFields = {}): Logger => {
   const write = (level: LogLevel, args: readonly unknown[]): void => {
     if (LEVEL_ORDER[level] < MIN_LEVEL) return
 
-    const msgParts: string[] = []
-    let fields: LogFields = { ...bound }
-    let err: LogFields | undefined
-
-    for (const arg of args) {
-      if (typeof arg === "string") msgParts.push(arg)
-      else if (arg instanceof Error) {
-        err = serializeError(arg)
-        msgParts.push(arg.message)
-      } else if (arg !== null && typeof arg === "object") {
-        fields = { ...fields, ...(arg as LogFields) }
-      } else {
-        msgParts.push(String(arg))
-      }
-    }
-
+    const { msg, fields, err } = parseLogArgs(args, bound)
     const record: LogRecord = {
       level,
       time: new Date().toISOString(),
-      msg: msgParts.join(" "),
+      msg,
       ...(redact(fields) as LogFields),
       ...(err ? { err: redact(err) } : {}),
     }
