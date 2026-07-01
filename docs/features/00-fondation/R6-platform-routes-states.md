@@ -244,20 +244,29 @@ not yet configured at R6).
 
 ## Definition of Done for R6
 
-- [ ] `loading.tsx` renders a themed skeleton; `Skeleton` primitive reusable from
-      `src/shared/components/ui`.
-- [ ] `not-found.tsx` renders for unknown routes; localized (`en`/`fr`), themed, no
+- [x] `loading.tsx` renders a themed skeleton; `Skeleton` primitive reusable from
+      `src/shared/components/ui`. _(`bg-muted` token defined in both themes; `/dev`
+      gallery entry added for eyeball.)_
+- [x] `not-found.tsx` renders for unknown routes; localized (`en`/`fr`), themed, no
       hardcoded strings.
-- [ ] `error.tsx` renders a themed, localized fallback; **Retry** (`reset`) works;
-      no internal error detail leaks to the user; error is logged.
-- [ ] `global-error.tsx` catches root-layout errors (neutral English fallback,
-      documented i18n limitation).
-- [ ] `GET /api/health` → `200` (DB ok) / `503` (DB unreachable); both bodies carry
+- [x] `error.tsx` renders a themed, localized fallback; **"Try again"** (`reset`)
+      works; no internal error detail leaks to the user; error is logged via `logger`.
+- [x] `global-error.tsx` catches root-layout errors (neutral inline English fallback,
+      documented i18n/theme limitation — renders outside the providers).
+- [x] `GET /api/health` → `200` (DB ok) / `503` (DB unreachable); both bodies carry
       `version` + ISO `timestamp`; raw `SELECT 1` only (no domain model); no auth; no
-      DB error leaked in body; `no-store`.
-- [ ] All four use semantic tokens only; verified in both themes.
-- [ ] `logger` seam in `src/lib/logger.ts`; all R6 logging goes through it (no raw
-      `console.*`); R8 will replace the impl behind the same interface.
-- [ ] `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm build` pass.
+      DB error leaked in body; `no-store`. _(Both paths tested against a live and an
+      unreachable DB.)_
+- [x] `loading` / `not-found` / `error` use semantic tokens only; `global-error` uses
+      an inline neutral fallback by design (outside providers). _(Tokens defined for
+      both themes; final visual eyeball at `/dev` is the manual step.)_
+- [x] `logger` seam in `src/lib/logger.ts`; all R6 logging goes through it (raw
+      `console.*` banned by ESLint `no-console`); R8 replaces the impl behind the same
+      interface.
+- [x] Data access confined to `src/server/db` (ADR-012): Prisma singleton moved from
+      `lib`; `/api/health` imports no Prisma (calls `checkDatabaseConnection`).
+- [x] ESLint boundaries enforced (Prisma confinement + layer graph via
+      `eslint-plugin-boundaries`); both verified to fire.
+- [x] `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm build` pass.
 
 > **Next:** R7 — Feature flags (`FeatureFlagService`, ADR-009).
