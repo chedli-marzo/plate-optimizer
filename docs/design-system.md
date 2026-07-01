@@ -66,21 +66,33 @@ shadcn CSS variables (defined in `globals.css`, light + dark):
 
 ## 3. Typography
 
-- **Font:** Geist Sans (UI), **Geist Mono** for numbers/dimensions/IDs (engineering
-  data reads better monospaced). Both ship with the Next scaffold via `next/font`.
-- **Scale** (Tailwind):
+**Two fonts only** (both via `next/font`):
 
-| Level   | Class                 | Weight          |
-| ------- | --------------------- | --------------- |
-| H1      | `text-3xl`/`text-4xl` | 600             |
-| H2      | `text-2xl`            | 600             |
-| H3      | `text-xl`             | 600             |
-| Body    | `text-base`           | 400             |
-| Small   | `text-sm`             | 400             |
-| Caption | `text-xs`             | 400/500 (muted) |
+- **Geist Sans (`font-sans`)** — ALL UI: navigation, buttons, forms, tables, dialogs,
+  menus, and **headings**. No serif anywhere — a consistent sans UI reads modern and
+  cohesive for this audience.
+- **Geist Mono (`font-mono`)** — technical values where aligned digits aid scanning:
+  dimensions (`1250 mm`), sheet sizes (`3000 × 1500`), coordinates, IDs, file names,
+  and percentages in reports (`92.47%`). Pair with `tabular-nums`.
 
-- Use the scale only; no arbitrary `text-[…]`. Numeric/measurement values use
-  `font-mono` + `tabular-nums`.
+  ```text
+  Sheet size     3000 × 1500 mm     ← label Geist, value Geist Mono
+  Utilization    92.47%             ← label Geist, value Geist Mono
+  ```
+
+**Scale** (Tailwind):
+
+| Level | Size (approx) | Class                 | Weight       |
+| ----- | ------------- | --------------------- | ------------ |
+| H1    | 32px          | `text-3xl`            | 600 Semibold |
+| H2    | 24px          | `text-2xl`            | 600 Semibold |
+| H3    | 20px          | `text-xl`             | 500 Medium   |
+| Body  | 14–16px       | `text-sm`/`text-base` | 400 Regular  |
+| Small | 12–13px       | `text-xs`/`text-sm`   | 400 Regular  |
+
+- Use the scale only; no arbitrary `text-[…]`.
+- The heading font is wired via `--font-sans` → Geist (`globals.css` `@theme`); do not
+  introduce a serif/display face without an explicit branding decision.
 
 ---
 

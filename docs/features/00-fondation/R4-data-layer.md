@@ -63,6 +63,8 @@ output = "../src/generated/prisma" }`.Import PrismaClient from the generated out
 
 ## Commit 1 — Install Prisma + initialize
 
+**Time:** one day · **Complexity:** 3/5
+
 **Steps**
 
 1. Install runtime + adapter + CLI deps:
@@ -122,6 +124,8 @@ feat: add Prisma with PostgreSQL datasource
 
 ## Commit 2 — Prisma client singleton
 
+**Time:** half-day · **Complexity:** 2/5
+
 **Steps**
 
 1. Create `src/lib/prisma.ts` — adapter-based client, routed through validated `env`:
@@ -161,6 +165,8 @@ feat: add HMR-safe Prisma client singleton
 ---
 
 ## Commit 3 — Verify Neon connectivity
+
+**Time:** half-day · **Complexity:** 2/5
 
 > Needs network + the real Neon `DATABASE_URL` in your local `.env`. Run by the
 > developer. **Done 2026-06-30.**

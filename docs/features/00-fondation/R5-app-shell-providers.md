@@ -9,17 +9,19 @@ mobile-first, i18n-first, accessible (principles §1–4).
 > **Branch:** `chore/ft-000-r5-shell` (off `develop`; per `CONTRIBUTING.md`).
 > Each section is **one commit** — self-contained, leaves the repo working.
 
-> **Progress (2026-07-01):**
+> **Progress (2026-07-01) — R5 COMPLETE:**
 >
-> - [x] Commit 1 — shadcn/ui init + tokens + **blue primary** applied
+> - [x] Commit 1 — shadcn/ui init + tokens + **blue primary**
 > - [x] Commit 2 — next-themes dark-first + ThemeToggle
-> - [x] Commit 3 — next-intl en/fr (cookie-based) + LocaleSwitcher (locale set via Server Action)
-> - [x] Bonus — local-only `/dev` component gallery (`src/app/dev/`) for testing components + theme + i18n
-> - [ ] Commit 4 — TanStack Query provider
-> - [ ] Commit 5 — global Sonner Toaster + modal provider (fold in the gallery's local Toaster)
-> - [ ] Commit 6 — compose root layout
+> - [x] Commit 3 — next-intl en/fr (cookie-based) + LocaleSwitcher (Server Action)
+> - [x] Commit 4 — TanStack Query provider (client-safe `isDevelopment` for Devtools)
+> - [x] Commit 5 — global Sonner Toaster (subtle semantic colors) + modal provider (`useModal`)
+> - [x] Commit 6 — composed root layout (metadata, body classes, full provider stack)
+> - [x] Bonus — local-only `/dev` component gallery (`src/app/dev/`)
+> - [x] Fixes — Geist font var bug (was serif), cursor-pointer on interactive elements (Tailwind v4)
 >
-> All done work verified via `pnpm typecheck && pnpm lint && pnpm format:check && pnpm build`.
+> Provider stack: `NextIntlClientProvider → ThemeProvider → QueryProvider → ModalProvider → {children}` + `<Toaster/>`.
+> All verified via `pnpm typecheck && pnpm lint && pnpm format:check && pnpm build`.
 
 ---
 
@@ -59,6 +61,8 @@ mobile-first, i18n-first, accessible (principles §1–4).
 
 ## Commit 1 — Initialize shadcn/ui
 
+**Time:** half-day · **Complexity:** 2/5
+
 **Steps**
 
 1. Init shadcn (writes `components.json`, token CSS vars, `cn` util):
@@ -90,6 +94,8 @@ feat: initialize shadcn/ui with design tokens
 
 ## Commit 2 — Theme provider (dark-first)
 
+**Time:** one day · **Complexity:** 2/5
+
 **Steps**
 
 1. `pnpm add next-themes`.
@@ -116,6 +122,8 @@ feat: add dark-first theme provider and toggle
 
 ## Commit 3 — Internationalization (next-intl, en + fr)
 
+**Time:** 2 days · **Complexity:** 4/5
+
 **Steps**
 
 1. `pnpm add next-intl`.
@@ -141,6 +149,8 @@ feat: add next-intl with en and fr locales
 
 ## Commit 4 — TanStack Query provider
 
+**Time:** half-day · **Complexity:** 2/5
+
 **Steps**
 
 1. `pnpm add @tanstack/react-query` and `-D @tanstack/react-query-devtools`.
@@ -162,6 +172,8 @@ feat: add TanStack Query provider
 ---
 
 ## Commit 5 — Toaster + Global modal provider
+
+**Time:** one day · **Complexity:** 3/5
 
 **Steps**
 
@@ -187,6 +199,8 @@ feat: add Sonner toaster and global modal provider
 ---
 
 ## Commit 6 — Compose the root layout
+
+**Time:** half-day · **Complexity:** 2/5
 
 **Steps**
 

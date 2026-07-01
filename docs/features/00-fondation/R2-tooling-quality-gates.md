@@ -15,6 +15,8 @@ pipeline that blocks merges on typecheck/lint/build failures.
 
 ## Commit 1 — Prettier
 
+**Time:** half-day · **Complexity:** 1/5
+
 **Steps**
 
 1. Install Prettier and the ESLint-compat config (prevents rule conflicts):
@@ -64,6 +66,8 @@ chore: add Prettier and format the codebase
 
 ## Commit 2 — Husky + lint-staged pre-commit hook
 
+**Time:** half-day · **Complexity:** 2/5
+
 **Steps**
 
 1. Install:
@@ -101,6 +105,8 @@ chore: add Husky + lint-staged pre-commit gate
 
 ## Commit 3 — Harden .gitignore
 
+**Time:** half-day · **Complexity:** 1/5
+
 **Steps**
 
 1. Confirm the scaffold `.gitignore` already covers `node_modules`, `.next`,
@@ -131,6 +137,8 @@ chore: harden .gitignore (coverage, .DS_Store)
 ---
 
 ## Commit 4 — CI pipeline (verify only)
+
+**Time:** one day · **Complexity:** 2/5
 
 CI **verifies**; it never deploys (deployment is Vercel-native — see the Deployment
 section below and ADR-011). Runs on PRs and pushes to both `develop` and `main`
