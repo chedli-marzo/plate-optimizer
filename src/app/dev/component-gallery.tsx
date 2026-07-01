@@ -37,6 +37,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { useModal } from "@/hooks/use-modal"
+import { featureFlags } from "@/lib/flags"
 
 type Entry = { id: string; label: string; render: () => ReactNode }
 
@@ -227,6 +228,36 @@ const ENTRIES: Entry[] = [
         </Row>
       </div>
     ),
+  },
+  {
+    id: "flags",
+    label: "Feature Flags",
+    render: () => {
+      const flags = featureFlags.all()
+      return (
+        <Row label="Current states (static per deployment — ADR-009)">
+          <div className="w-full max-w-md space-y-2">
+            {Object.entries(flags).map(([name, enabled]) => (
+              <div
+                key={name}
+                className="flex items-center justify-between rounded-md border px-3 py-2"
+              >
+                <span className="font-mono text-sm">{name}</span>
+                <span
+                  className={
+                    enabled
+                      ? "text-success text-xs font-medium"
+                      : "text-muted-foreground text-xs font-medium"
+                  }
+                >
+                  {enabled ? "on" : "off"}
+                </span>
+              </div>
+            ))}
+          </div>
+        </Row>
+      )
+    },
   },
   {
     id: "toast",
