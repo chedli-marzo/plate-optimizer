@@ -79,9 +79,12 @@ API Route / Server Action → Feature Service → Repository / dbService → Pri
   server-safe (`server-only`).
 - **Harder / accepted:** more indirection and boilerplate; every DB call flows through
   a repository + service even when trivial. Accepted for consistency and scale.
-- **Follow-up:** enforce boundaries with `eslint-plugin-boundaries` /
-  `import/no-restricted-paths` (e.g. `app/**` may not import repositories;
-  `modules/billing/**` may not import `modules/users/**` directly). Not yet wired.
+- **Boundaries enforced in ESLint (R6):** `no-restricted-imports` confines the Prisma
+  client/singleton to `server/db`; `eslint-plugin-boundaries` (`boundaries/dependencies`)
+  enforces the layer graph — `app ↛ repository`, repositories stay dumb, `shared`
+  depends on no domain/server layer, and **no cross-module imports** (`modules/billing`
+  ↛ `modules/users`). Both were verified to fire. Rules for module sub-layers activate
+  as feature modules land.
 - **Migration done in FT-000 · R6:** Prisma singleton moved `src/lib/prisma.ts` →
   `src/server/db/prisma.ts`; the `/api/health` route now calls
   `checkDatabaseConnection()` and imports no Prisma. Feature repositories/services,

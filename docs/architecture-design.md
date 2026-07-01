@@ -136,7 +136,9 @@ API Route / Server Action
       → Prisma
 ```
 
-Rules (enforceable later via `eslint-plugin-boundaries` / `import/no-restricted-paths`):
+Rules (**enforced in ESLint** — `no-restricted-imports` for Prisma confinement +
+`eslint-plugin-boundaries` `boundaries/dependencies` for the layer graph; see
+`eslint.config.mjs`):
 
 - **Repositories are "dumb."** Pure data access, no business rules. Written in a
   functional style: **curried on `Db`** — `(db) => (args) => Promise<Result<…>>` —
