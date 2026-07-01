@@ -102,7 +102,7 @@
   --card-foreground: oklch(0.985 0 0);
   --popover: oklch(0.205 0 0);
   --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.62 0.19 256);
+  --primary: oklch(0.56 0.19 256);
   --primary-foreground: oklch(0.985 0 0);
   --secondary: oklch(0.269 0 0);
   --secondary-foreground: oklch(0.985 0 0);
@@ -121,7 +121,7 @@
   --toast-warning-bg: oklch(0.28 0.03 80);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.62 0.19 256);
+  --ring: oklch(0.56 0.19 256);
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
@@ -159,4 +159,16 @@
   [role="option"]:not([aria-disabled="true"]) {
     cursor: pointer;
   }
+}
+
+/* Toast status color lives on the icon + border (colored text on the faint tint is
+   low-contrast for small text); the message text stays neutral for readability. */
+[data-sonner-toast][data-type="success"] [data-icon] {
+  color: var(--success);
+}
+[data-sonner-toast][data-type="error"] [data-icon] {
+  color: var(--destructive);
+}
+[data-sonner-toast][data-type="warning"] [data-icon] {
+  color: var(--warning);
 }

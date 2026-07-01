@@ -37,9 +37,9 @@ const Toaster = ({ ...props }: ToasterProps) => {
         // warning use a faint tinted background with a colored border + icon/text.
         classNames: {
           toast: "cn-toast",
-          success: "bg-[var(--toast-success-bg)]! border-success! text-success!",
-          error: "bg-[var(--toast-error-bg)]! border-destructive! text-destructive!",
-          warning: "bg-[var(--toast-warning-bg)]! border-warning! text-warning!",
+          success: "bg-[var(--toast-success-bg)]! border-success!",
+          error: "bg-[var(--toast-error-bg)]! border-destructive!",
+          warning: "bg-[var(--toast-warning-bg)]! border-warning!",
         },
       }}
       {...props}

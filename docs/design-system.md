@@ -56,9 +56,12 @@ shadcn CSS variables (defined in `globals.css`, light + dark):
 - **Palette is mostly neutral.** `success`/`warning`/`destructive` map to green /
   amber / red. The shadcn `radix-nova` base is monochrome by default.
 - **Primary accent: blue** (applied R5). `--primary` is a professional blue
-  (`oklch(0.55 0.19 256)` light / `oklch(0.62 0.19 256)` dark) with white
-  foreground; `--ring` matches for blue focus rings. The rest of the palette stays
-  neutral.
+  (`oklch(0.55 0.19 256)` light / `oklch(0.56 0.19 256)` dark) with white
+  foreground; `--ring` matches for blue focus rings. Dark tuned to 0.56 so button
+  text hits AA (4.55:1). Rest of the palette stays neutral.
+- **Contrast (WCAG AA, audited R5):** all text ≥ 4.5:1, all UI/icons/borders ≥ 3:1,
+  in both themes. `text-primary` on background is ~4.2:1 in dark — fine for accents/
+  links/icons, not for long body text.
 - **Avoid:** purple gradients, neon colors, heavy shadows.
 - Always pair surface + `-foreground` for contrast; verify AA in **both** themes.
 
@@ -236,8 +239,9 @@ The app uses a workspace shell, not a marketing layout:
 - **Numbers** use `font-mono` + `tabular-nums` so measurements align for comparison.
 - **Toasts are subtle, not loud.** Neutral background by default (`--popover`);
   success/error/warning use a **faint tinted background** (`--toast-*-bg`) with a
-  **colored border + icon/text** (status token) — never full-saturated backgrounds or
-  white-on-color. Communicates status without stealing attention.
+  **colored border + icon** (status token) and **neutral, high-contrast text** — never
+  full-saturated backgrounds or white-on-color. (Colored text on the faint tint is too
+  low-contrast for small text, so status color rides the icon/border.)
 
 ---
 

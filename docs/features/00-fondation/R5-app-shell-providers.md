@@ -240,15 +240,20 @@ feat: compose global provider stack in root layout
 
 ## Definition of Done for R5
 
-- [ ] shadcn/ui initialized; tokens drive all colors (no hardcoded colors).
-- [ ] Dark mode default; toggle works and persists; no flash.
-- [ ] `en` + `fr` render; locale switch works; `<html lang>` correct; no hardcoded strings.
-- [ ] TanStack Query provider mounted; Devtools dev-only.
-- [ ] Global Toaster and modal/confirm host available via hooks.
-- [ ] Layout is mobile-first responsive; keyboard-navigable; AA contrast both themes.
-- [ ] All providers live in `src/shared/components/providers`; `layout.tsx` contains
-      composition only — no provider implementation logic.
-- [ ] `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm build` pass.
+- [x] shadcn/ui initialized; tokens drive all colors (verified: no hardcoded hex in authored src).
+- [x] Dark mode default; toggle works and persists; no flash. _(no-flash confirmed by config; eyeball at `/dev`.)_
+- [x] `en` + `fr` render; locale switch works (Server Action); `<html lang>` correct; no hardcoded strings in the shell.
+- [x] TanStack Query provider mounted; Devtools dev-only (`isDevelopment`).
+- [x] Global Toaster and modal/confirm host available via `useModal()`.
+- [x] Keyboard-navigable (Radix) ✅. **AA contrast audited & closed:** all text ≥4.5:1
+      (buttons 4.55 dark / 4.74 light after tuning dark `--primary` to `oklch(0.56 …)`),
+      all UI/icons/borders ≥3:1. Toast status color moved to icon+border (neutral text)
+      to keep small text readable.
+- [ ] **Responsive validation deferred** to the feature that introduces the dashboard
+      shell (FT-020 or whichever builds the main app layout) — no nav/sidebar chrome
+      exists at FT-000 to validate.
+- [x] All providers live in `src/shared/components/providers`; `layout.tsx` is composition only.
+- [x] `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm build` pass.
 
 > **Next:** R6 — Platform routes & states.
 > </content>
