@@ -17,6 +17,7 @@ const eslintConfig = defineConfig([
     "src/generated/**",
   ]),
   // Forbid raw process.env — env must go through the validated config (R3).
+  // Forbid raw console.* — logging must go through the `logger` seam (R6; R8 impl).
   {
     rules: {
       "no-restricted-properties": [
@@ -28,6 +29,7 @@ const eslintConfig = defineConfig([
             "Import the typed `env` from @/config/env (server) or `clientEnv` from @/config/env.client instead of process.env.",
         },
       ],
+      "no-console": "error",
     },
   },
   // The env config is the single source of truth — it is allowed to read process.env.
@@ -35,6 +37,11 @@ const eslintConfig = defineConfig([
   {
     files: ["src/config/env.ts", "src/config/env.client.ts", "prisma.config.ts"],
     rules: { "no-restricted-properties": "off" },
+  },
+  // The logger seam is the single wrapper over console — it is allowed to use it.
+  {
+    files: ["src/lib/logger.ts"],
+    rules: { "no-console": "off" },
   },
   // 2. ALWAYS APPEND THIS LAST: It turns off all rules that might conflict with Prettier
   eslintConfigPrettier,
