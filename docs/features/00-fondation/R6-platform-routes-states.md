@@ -1,7 +1,7 @@
 # FT-000 · R6 — Platform Routes & States
 
 **Parent:** [00-foundation.md](00-foundation.md) → Requirement R6
-**Depends on:** R4 (Prisma singleton — health DB check), R5 (providers, tokens, i18n)
+**Depends on:** R4 (Prisma — health DB check, now via `src/server/db`), R5 (providers, tokens, i18n)
 **Goal:** the platform's baseline route states — error boundary, 404, loading, and a
 health endpoint — so every later feature inherits themed, localized, accessible
 fallbacks and an uptime monitoring and deployment verification endpoint for free.
@@ -42,15 +42,18 @@ console.info }`. All R6 boundaries/handlers call `logger.error(...)` from day on
   **R8 replaces the implementation** (structured logs, request-ID correlation, secret
   redaction) **behind the same interface** — no caller changes. Avoids spreading raw
   `console.*` across the codebase and a later multi-file refactor.
-- **Health endpoint (`GET /api/health`):** a Route Handler that pings the DB via the
-  Prisma singleton with a **raw `SELECT 1`** — **never a domain model**
-  (`prisma.user.findFirst()` etc.). A raw ping stays valid across every future schema
-  migration; coupling health to a model makes the probe fail whenever that model
-  changes. **Node runtime** (Prisma needs it) and **`force-dynamic`** (never cached —
-  must reflect live DB state). Returns `200` when reachable, `503` when the check
-  throws. Both bodies carry a **`version`** (app version, for debugging / deploy
-  tracking / uptime tooling / support) and an ISO **`timestamp`**. No auth (uptime
-  checks + deploy gating). Never leaks the underlying DB error to the body.
+- **Health endpoint (`GET /api/health`):** the route delegates the DB check to the
+  **infra data-access layer** — `checkDatabaseConnection()` from `src/server/db`
+  (a curried `checkConnection(db)` running a **raw `SELECT 1`** — **never a domain
+  model** like `prisma.user.findFirst()`; a raw ping stays valid across every future
+  schema migration). It returns a `Result<void, DbError>`; the route maps `ok → 200`,
+  `error → 503` and logs `error.cause`. **The route imports no Prisma** — DB access
+  stays inside `src/server/db` (architecture §10; see [ADR-012](../../adr/012-data-access-layer.md)).
+  **Node runtime** (Prisma needs it) and **`force-dynamic`** (never cached — must
+  reflect live DB state). Both bodies carry a **`version`** (app version, for
+  debugging / deploy tracking / uptime tooling / support) and an ISO **`timestamp`**.
+  No auth (uptime checks + deploy gating). Never leaks the underlying DB error to the
+  body.
 
 ---
 
@@ -181,18 +184,24 @@ feat: add root and global error boundaries
 
 **Steps**
 
-1. `src/app/api/health/route.ts` — `export const runtime = "nodejs"` and
-   `export const dynamic = "force-dynamic"`.
-2. Source `version` from `package.json` `version` (build-time import — not env, not a
+1. Stand up the infra data-access layer `src/server/db/` (see
+   [ADR-012](../../adr/012-data-access-layer.md)): `prisma.ts` (singleton, moved from
+   `lib`, `server-only`), `result.ts` (`Result` + helpers), `errors.ts` (`DbError` +
+   `fromPrismaError`), `types.ts` (`Db`), `transaction.ts` (`withTransaction`),
+   `health.ts` (`checkConnection(db)` → `Result<void>`, raw `SELECT 1`), and
+   `index.ts` exposing a bound `checkDatabaseConnection = checkConnection(prisma)`.
+2. `src/app/api/health/route.ts` — `export const runtime = "nodejs"` and
+   `export const dynamic = "force-dynamic"`. Imports `checkDatabaseConnection` from
+   `@/server/db` — **no Prisma import**.
+3. Source `version` from `package.json` `version` (build-time import — not env, not a
    domain concern). Compute `timestamp` per request (`new Date().toISOString()`).
-3. `GET` handler: `await prisma.$queryRaw\`SELECT 1\``inside`try/catch` — **raw
-   only, never a domain model** (survives all future migrations).
-   - success → `200`
-     `{ status: "ok", database: "connected", version, timestamp }`
-   - failure → `logger.error(...)`, return `503`
+4. `GET` handler: `const result = await checkDatabaseConnection()` — **raw ping only,
+   never a domain model** (survives all future migrations).
+   - `result.ok` → `200` `{ status: "ok", database: "connected", version, timestamp }`
+   - otherwise → `logger.error(result.error.cause)`, `503`
      `{ status: "degraded", database: "unreachable", version, timestamp }`. Do **not**
      include the DB error in the body.
-4. Set `Cache-Control: no-store` on both responses.
+5. Set `Cache-Control: no-store` on both responses.
 
 **Verify**
 

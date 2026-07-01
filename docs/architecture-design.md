@@ -74,21 +74,34 @@ src/
 │   ├── billing/                  # Stripe, subscription, limits
 │   └── users/                    # profile, preferences
 │
-├── shared/                       # NO business logic
+├── server/                       # SERVER-ONLY infrastructure (ADR-012)
+│   ├── db/                       # data-access infra — the ONLY place Prisma lives
+│   │   ├── prisma.ts             # singleton (server-only)
+│   │   ├── types.ts              # Db = PrismaClient | Prisma.TransactionClient
+│   │   ├── result.ts             # Result<T,E> + ok/err/match/map (FP, no throw)
+│   │   ├── errors.ts             # DbError union + fromPrismaError() normalization
+│   │   ├── transaction.ts        # withTransaction — same repos run atomically
+│   │   ├── health.ts             # checkConnection(db) — infra liveness, not domain
+│   │   └── index.ts
+│   ├── data-service/             # OPTIONAL facade: cross-module use-cases ONLY
+│   │   ├── index.ts              # createDataService(db) → { checkout, ... }
+│   │   └── checkout/             # e.g. process(): cart + payment + order in one tx
+│   └── di.ts                     # wires prisma → feature services (no manual deps)
+│
+├── shared/                       # NO business logic; client-safe
 │   ├── components/               # ui/ (shadcn), layout/, feedback/
 │   ├── hooks/
-│   ├── utils/                    # geometry/, format/, result/
+│   ├── utils/                    # geometry/, format/
 │   ├── constants/
-│   ├── types/                    # Result<T,E>, pagination, etc.
+│   ├── types/                    # pagination, etc. (Result now lives in server/db)
 │   └── validators/               # primitives: uuid, fileMeta
 │
-├── lib/                          # framework wiring (singletons)
-│   ├── prisma.ts
+├── lib/                          # framework wiring; client-safe singletons/seams
 │   ├── auth.ts                   # Better Auth config
 │   ├── stripe.ts
 │   ├── storage.ts                # S3/R2 client abstraction
 │   ├── rate-limit.ts
-│   └── logger.ts
+│   └── logger.ts                 # logging seam (client-safe; used by error.tsx)
 │
 ├── config/                       # env (zod-validated), plans, limits
 ├── types/                        # global ambient types
@@ -102,6 +115,50 @@ tests/                            # e2e (Playwright); unit colocated in modules
 **Geometry note:** the `Part` polygon math (segment stitching, arc/spline
 tessellation, area, bounding box) is pure and reused by parts + nesting +
 reports. It lives in `shared/utils/geometry/`, not in any single module.
+
+### 1.1 Layering & data access (ADR-012)
+
+Strict one-directional layering. The mental model:
+
+```text
+modules/<feature>/     → domain logic, feature-owned (bounded context)
+server/db/             → infrastructure: Prisma, Result, errors, transactions, health
+server/data-service/   → OPTIONAL facade: cross-module use-cases only
+app/ (routes, actions) → call feature services only
+```
+
+**Call flow — always:**
+
+```text
+API Route / Server Action
+  → Feature Service         (business brain: rules, validation, orchestration)
+    → Repository / dbService (dumb data access: pure Prisma queries)
+      → Prisma
+```
+
+Rules (enforceable later via `eslint-plugin-boundaries` / `import/no-restricted-paths`):
+
+- **Repositories are "dumb."** Pure data access, no business rules. Written in a
+  functional style: **curried on `Db`** — `(db) => (args) => Promise<Result<…>>` —
+  and **return `Result`, never throw** across their boundary (Prisma errors are
+  mapped via `fromPrismaError`). Currying lets the _same_ function run inside or
+  outside a transaction.
+- **Services are the "brain."** Business rules, validation, calculations,
+  transaction orchestration. Assembled with a DI **factory** (`createXService(deps)`)
+  so tests inject a mock `db`. `server/di.ts` wires the real client once.
+- **Routes and Server Actions hold no logic** — a Server Action is just an RPC
+  endpoint; it calls `xService.create()`, never a repository/`dbService` directly.
+- **`server/data-service` is not a per-entity dumping ground.** It contains _only_
+  cross-module use-cases that span features in one transaction (e.g.
+  `dataService.checkout.process()` calling cart + payment + order). Per-entity access
+  (`product.findById`) belongs in that feature's repository/service.
+- **Prisma lives only in `server/db`.** UI, routes, and Server Actions never import
+  the client. `server-only` makes an accidental client-bundle import a build error.
+- **Health is infra, not domain** — `server/db/health.ts`, never a domain service.
+
+**FT-000 status:** only `server/db/` infra exists so far (no feature schemas yet).
+Feature `repositories`/`services`, `server/data-service`, and `server/di.ts` are
+built as their owning features land.
 
 ---
 
