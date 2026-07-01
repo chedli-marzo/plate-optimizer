@@ -7,6 +7,11 @@
   "app": {
     "name": "Plate Optimizer"
   },
+  "notFound": {
+    "title": "Page introuvable",
+    "description": "La page que vous recherchez n'existe pas ou a peut-être été déplacée.",
+    "backHome": "Retour à l'accueil"
+  },
   "theme": {
     "toggle": "Changer de thème",
     "light": "Clair",
