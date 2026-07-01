@@ -28,6 +28,8 @@ export default defineConfig({
     env: {
       NEXT_PUBLIC_APP_URL: "http://localhost:3000",
       DATABASE_URL: "postgresql://test:test@localhost:5432/test",
+      BETTER_AUTH_SECRET: "test-secret-not-real",
+      BETTER_AUTH_URL: "http://localhost:3000",
     },
     coverage: {
       provider: "v8",
