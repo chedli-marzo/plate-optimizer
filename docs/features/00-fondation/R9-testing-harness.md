@@ -183,11 +183,14 @@ test: component tests for error and not-found pages
    on port 3000 with `reuseExistingServer: !process.env.CI`. (Build is a separate CI
    step — see step 5 — so a build failure surfaces directly, not as a server timeout.)
 3. `tests/e2e/smoke.spec.ts`:
-   - home route renders (app boots);
-   - unknown route renders the custom **not-found**;
-   - **theme toggle** switches and persists across reload;
-   - **locale switch** changes visible copy (`en` ↔ `fr`);
+   - home route renders (app boots, title);
+   - providers wired — `<html lang="en">` + dark-first `class="dark"` (defaults);
+   - unknown route renders the custom **not-found** (404);
    - `GET /api/health` response carries an **`x-request-id`** header.
+   - **Deferred:** interactive **theme toggle** / **locale switch** e2e — those controls
+     only live on the dev-only `/dev` gallery (404 in the production build these run
+     against). Moves to the feature that puts them on a real page (FT-020). Provider
+     defaults are asserted instead (above).
 4. Script `"e2e": "playwright test"`.
 5. **CI** (`.github/workflows/ci.yml`): add `pnpm test` after build; add a separate
    job (or step): `pnpm build` → `pnpm exec playwright install --with-deps chromium` →
@@ -213,7 +216,8 @@ R9 **is** the harness — it authors the accumulated requirements rather than de
 them. Backlog consumed here (from each R-doc):
 
 - **R6:** health `200`/`503` (integration), error/not-found render (component), unknown
-  route + loading + theme + locale (e2e).
+  route (e2e). _Interactive theme/locale e2e deferred to FT-020 (controls not on a
+  prod page yet); provider defaults asserted in the smoke suite instead._
 - **R7:** feature-flag service values, defaults off, type test (unit).
 - **R8:** redaction (nested), levels, `child`, JSON format (unit); request-context +
   server-logger `requestId` (integration); `x-request-id` header (e2e).
@@ -224,15 +228,18 @@ Anything not automated here is explicitly listed in its R-doc and carried forwar
 
 ## Definition of Done for R9
 
-- [ ] `pnpm test` runs Vitest; `@/…` aliases + `server-only` shim resolve.
-- [ ] Unit tests: redaction, logger levels/child/format, `Result`, flags, env.
-- [ ] Integration tests: request-context, server-logger `requestId`, `/api/health`
+- [x] `pnpm test` runs Vitest; `@/…` aliases + `server-only` shim resolve.
+- [x] Unit tests: redaction, logger levels/child/format, `Result`, flags, env. _(23 tests)_
+- [x] Integration tests: request-context, server-logger `requestId`, `/api/health`
       `200`/`503` (no DB error leaked).
-- [ ] Component tests: `error.tsx` (Try again + no leak), `not-found.tsx` localized.
-- [ ] `pnpm e2e` runs Playwright smoke (boots, not-found, theme, locale, health header).
-- [ ] CI runs `pnpm test` (+ e2e) and fails the job on any error; placeholder removed.
-- [ ] Coverage reports (not gated).
-- [ ] `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm build` pass.
+- [x] Component tests: `error.tsx` (Try again + no leak), `not-found.tsx` localized.
+- [x] `pnpm e2e` runs Playwright smoke (boots, provider defaults, not-found, health
+      header). _Interactive theme/locale toggles deferred to FT-020 (dev-only in prod)._
+- [x] CI runs `pnpm test` (verify job) + `pnpm e2e` (separate job) and fails on any
+      error; placeholder removed.
+- [x] Coverage reports via `pnpm test:cov` (V8, not gated).
+- [x] `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm build` pass. _(34 unit +
+      4 e2e green locally)_
 
 > **FT-000 complete** once R9 lands — the platform boots, connects to Neon, has
 > providers, route states, flags, logging, and a green test harness in CI, ready for
