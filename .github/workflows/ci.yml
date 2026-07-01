@@ -28,7 +28,7 @@ jobs:
 
       - run: pnpm format:check
 
-      # Tests are wired in R9 (Vitest + Playwright); add `pnpm test` here then.
+      - run: pnpm test
 
       - run: pnpm build
 
@@ -37,4 +37,32 @@ jobs:
           # It uses GitHub Secret if it exists, otherwise it falls back to a dummy string.
           DATABASE_URL: ${{ secrets.DATABASE_URL || 'postgresql://user:password@localhost:5432/dummy_db' }}
           # A dummy URL so the build doesn't crash
+          NEXT_PUBLIC_APP_URL: ${{ vars.NEXT_PUBLIC_APP_URL || 'http://localhost:3000' }}
+
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm exec playwright install --with-deps chromium
+
+      # Build as its OWN step so a build failure reports as a build error,
+      # not a Playwright "web server didn't start" timeout.
+      - run: pnpm build
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL || 'postgresql://user:password@localhost:5432/dummy_db' }}
+          NEXT_PUBLIC_APP_URL: ${{ vars.NEXT_PUBLIC_APP_URL || 'http://localhost:3000' }}
+
+      - run: pnpm e2e
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL || 'postgresql://user:password@localhost:5432/dummy_db' }}
           NEXT_PUBLIC_APP_URL: ${{ vars.NEXT_PUBLIC_APP_URL || 'http://localhost:3000' }}

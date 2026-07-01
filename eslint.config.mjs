@@ -54,7 +54,13 @@ const eslintConfig = defineConfig([
   // The env config is the single source of truth — it is allowed to read process.env.
   // prisma.config.ts runs in the Prisma CLI (outside Next), so it must read it directly too.
   {
-    files: ["src/config/env.ts", "src/config/env.client.ts", "prisma.config.ts"],
+    files: [
+      "src/config/env.ts",
+      "src/config/env.client.ts",
+      "prisma.config.ts",
+      // Playwright config toggles the web server on process.env.CI (outside Next).
+      "playwright.config.ts",
+    ],
     rules: { "no-restricted-properties": "off" },
   },
   // The logger seam is the single wrapper over console — it is allowed to use it.
