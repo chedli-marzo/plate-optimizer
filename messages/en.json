@@ -1,10 +1,21 @@
 {
   "common": {
     "cancel": "Cancel",
-    "confirm": "Confirm"
+    "confirm": "Confirm",
+    "loading": "Loading"
   },
   "app": {
     "name": "Plate Optimizer"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "description": "The page you're looking for doesn't exist or may have been moved.",
+    "backHome": "Back to home"
+  },
+  "error": {
+    "title": "Something went wrong",
+    "description": "An unexpected error occurred. You can try again, or come back later.",
+    "tryAgain": "Try again"
   },
   "theme": {
     "toggle": "Toggle theme",

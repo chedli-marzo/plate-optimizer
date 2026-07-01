@@ -1,10 +1,21 @@
 {
   "common": {
     "cancel": "Annuler",
-    "confirm": "Confirmer"
+    "confirm": "Confirmer",
+    "loading": "Chargement"
   },
   "app": {
     "name": "Plate Optimizer"
+  },
+  "notFound": {
+    "title": "Page introuvable",
+    "description": "La page que vous recherchez n'existe pas ou a peut-être été déplacée.",
+    "backHome": "Retour à l'accueil"
+  },
+  "error": {
+    "title": "Une erreur est survenue",
+    "description": "Une erreur inattendue s'est produite. Vous pouvez réessayer ou revenir plus tard.",
+    "tryAgain": "Réessayer"
   },
   "theme": {
     "toggle": "Changer de thème",

@@ -18,6 +18,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
+import { Skeleton } from "@/components/ui/skeleton"
 import {
   Dialog,
   DialogContent,
@@ -201,6 +202,31 @@ const ENTRIES: Entry[] = [
     id: "modal",
     label: "Modal (useModal)",
     render: () => <ModalDemo />,
+  },
+  {
+    id: "skeleton",
+    label: "Skeleton",
+    render: () => (
+      <div className="space-y-6">
+        <Row label="Primitives">
+          <Skeleton className="h-8 w-48" />
+          <Skeleton className="size-12 rounded-full" />
+        </Row>
+        <Row label="loading.tsx layout (approximation)">
+          <div className="w-full max-w-lg space-y-6">
+            <div className="space-y-2">
+              <Skeleton className="h-8 w-48" />
+              <Skeleton className="h-4 w-64" />
+            </div>
+            <div className="space-y-3">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <Skeleton key={i} className="h-12 w-full" />
+              ))}
+            </div>
+          </div>
+        </Row>
+      </div>
+    ),
   },
   {
     id: "toast",
