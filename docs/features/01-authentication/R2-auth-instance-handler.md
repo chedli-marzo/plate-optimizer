@@ -151,17 +151,19 @@ _No e2e at R2 (no UI yet) — the full journey lands with R5+ per R11._
 
 ## Definition of Done for R2
 
-- [ ] `auth.ts` sets DB-backed session (7-day expiry, ~1-day rolling refresh).
-- [ ] Cookies are `HttpOnly` + `SameSite=Lax`; `Secure` gated on production (dev over
+- [x] `auth.ts` sets DB-backed session (7-day expiry, ~1-day rolling refresh).
+- [x] Cookies are `HttpOnly` + `SameSite=Lax`; `Secure` gated on production (dev over
       http still works).
-- [ ] `trustedOrigins` set from `env.BETTER_AUTH_URL`.
-- [ ] `requireEmailVerification` deliberately **OFF** with a comment pointing to R4.
-- [ ] `app/api/auth/[...all]/route.ts` mounts the handler on the **Node runtime**;
+- [x] `trustedOrigins` set from `env.BETTER_AUTH_URL`.
+- [x] `requireEmailVerification` deliberately **OFF** with a comment pointing to R4.
+- [x] `app/api/auth/[...all]/route.ts` mounts the handler on the **Node runtime**;
       `GET /api/auth/get-session` responds correctly; auth is **not** enforced in `proxy.ts`.
-- [ ] `auth.ts` stays `server-only`; no client bundle import.
-- [ ] `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm build`, `pnpm test` pass.
+- [x] `auth.ts` stays `server-only`; no client bundle import.
+- [x] `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm build`, `pnpm test` pass.
 
-**Status: PLANNED.**
+**Status: R2 COMPLETE (2026-07-02).** Pending user commits.
+Smoke-verified live: `GET /api/auth/get-session` (no cookie) → `200 null`; unknown
+`/api/auth/*` → `404` via Better Auth; `x-request-id` echoed (proxy intact).
 
 > **Next:** R3 — auth client (`src/lib/auth-client.ts`) + server session helpers
 > (`getServerSession`, `requireUser`); route protection stays server-side, never in
