@@ -1,0 +1,90 @@
+"use client"
+
+import { useState } from "react"
+import { zodResolver } from "@hookform/resolvers/zod"
+import Link from "next/link"
+import { useRouter } from "next/navigation"
+import { useTranslations } from "next-intl"
+import { useForm } from "react-hook-form"
+import { toast } from "sonner"
+
+import { Form } from "@/components/ui/form"
+import { signIn } from "@/lib/auth-client"
+import { mapAuthError } from "@/modules/auth/map-auth-error"
+import { authValidators, type LoginInput } from "@/modules/auth/validators"
+
+import { AuthFormFooter } from "./auth-form-footer"
+import { PasswordField } from "./password-field"
+import { SubmitButton } from "./submit-button"
+import { TextField } from "./text-field"
+
+export function LoginForm() {
+  const t = useTranslations("auth")
+  const router = useRouter()
+  const [serverError, setServerError] = useState<string | null>(null)
+
+  const form = useForm<LoginInput>({
+    resolver: zodResolver(authValidators.login),
+    defaultValues: { email: "", password: "" },
+  })
+
+  const onSubmit = async (values: LoginInput) => {
+    setServerError(null)
+    try {
+      const { error } = await signIn.email({
+        email: values.email,
+        password: values.password,
+      })
+      if (error) {
+        setServerError(t(mapAuthError(error)))
+        return
+      }
+      // Re-fetch session-aware Server Components, then leave the auth page behind.
+      router.refresh()
+      router.replace("/")
+    } catch {
+      toast.error(t("errors.generic"))
+    }
+  }
+
+  return (
+    <>
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4" noValidate>
+          {serverError ? (
+            <p role="alert" className="text-destructive text-sm">
+              {serverError}
+            </p>
+          ) : null}
+          <TextField
+            control={form.control}
+            name="email"
+            type="email"
+            label={t("fields.email")}
+            autoComplete="email"
+          />
+          <PasswordField
+            control={form.control}
+            name="password"
+            label={t("fields.password")}
+            autoComplete="current-password"
+          />
+          <div className="text-right">
+            <Link
+              href="/forgot-password"
+              className="text-muted-foreground text-sm underline-offset-4 hover:underline"
+            >
+              {t("login.forgot")}
+            </Link>
+          </div>
+          <SubmitButton pending={form.formState.isSubmitting}>{t("login.submit")}</SubmitButton>
+        </form>
+      </Form>
+      <AuthFormFooter
+        prompt={t("login.noAccount")}
+        linkLabel={t("login.signUp")}
+        href="/register"
+      />
+    </>
+  )
+}

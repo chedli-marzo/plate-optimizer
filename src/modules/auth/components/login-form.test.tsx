@@ -1,0 +1,70 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from "vitest"
+import { cleanup, render, screen, waitFor } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
+import { NextIntlClientProvider } from "next-intl"
+
+import messages from "../../../../messages/en.json"
+
+const signInEmail = vi.fn()
+vi.mock("@/lib/auth-client", () => ({
+  signIn: { email: (...args: unknown[]) => signInEmail(...args) },
+}))
+
+const refresh = vi.fn()
+const replace = vi.fn()
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh, replace }) }))
+
+const { LoginForm } = await import("./login-form")
+
+afterEach(() => {
+  cleanup()
+  vi.clearAllMocks()
+})
+
+const renderForm = () =>
+  render(
+    <NextIntlClientProvider locale="en" messages={messages}>
+      <LoginForm />
+    </NextIntlClientProvider>,
+  )
+
+const fill = async (user: ReturnType<typeof userEvent.setup>) => {
+  await user.type(screen.getByLabelText("Email"), "ada@example.com")
+  await user.type(screen.getByLabelText("Password"), "correct horse battery")
+}
+
+describe("LoginForm", () => {
+  it("renders fields, submit, and the forgot-password link", () => {
+    renderForm()
+    expect(screen.getByLabelText("Email")).toBeTruthy()
+    expect(screen.getByLabelText("Password")).toBeTruthy()
+    expect(screen.getByRole("button", { name: "Sign in" })).toBeTruthy()
+    expect(screen.getByRole("link", { name: "Forgot your password?" })).toBeTruthy()
+  })
+
+  it("shows the same non-enumerating message for unknown email and wrong password", async () => {
+    signInEmail.mockResolvedValue({ error: { code: "INVALID_EMAIL_OR_PASSWORD" } })
+    const user = userEvent.setup()
+    renderForm()
+
+    await fill(user)
+    await user.click(screen.getByRole("button", { name: "Sign in" }))
+
+    const alert = await screen.findByRole("alert")
+    expect(alert.textContent).toBe("Incorrect email or password.")
+    expect(replace).not.toHaveBeenCalled()
+  })
+
+  it("refreshes and navigates home on success", async () => {
+    signInEmail.mockResolvedValue({ error: null })
+    const user = userEvent.setup()
+    renderForm()
+
+    await fill(user)
+    await user.click(screen.getByRole("button", { name: "Sign in" }))
+
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/"))
+    expect(refresh).toHaveBeenCalled()
+  })
+})
