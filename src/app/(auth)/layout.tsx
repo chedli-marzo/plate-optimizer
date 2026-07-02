@@ -1,6 +1,7 @@
 import type { ReactNode } from "react"
 import { redirect } from "next/navigation"
 
+import { AUTH_ROUTES } from "@/modules/auth/constants/auth-routes"
 import { getServerSession } from "@/server/auth/session"
 
 /**
@@ -10,7 +11,7 @@ import { getServerSession } from "@/server/auth/session"
  */
 export default async function AuthLayout({ children }: { children: ReactNode }) {
   const session = await getServerSession()
-  if (session) redirect("/")
+  if (session) redirect(AUTH_ROUTES.home)
 
   return <main className="flex min-h-svh items-center justify-center p-4">{children}</main>
 }
