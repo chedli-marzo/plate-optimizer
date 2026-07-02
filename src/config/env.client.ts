@@ -34,3 +34,6 @@ export type ClientEnv = typeof clientEnv
  * `process.env` directly.
  */
 export const isDevelopment = process.env.NODE_ENV !== "production"
+
+/** Client-safe production flag — the inverse of {@link isDevelopment}. */
+export const isProduction = process.env.NODE_ENV === "production"
