@@ -200,26 +200,31 @@ Authored under R11 / the R9 harness. For R6:
 
 ## Definition of Done for R6
 
-- [ ] `authValidators.forgotPassword` + `resetPassword` (match refine, reused password
+- [x] `authValidators.forgotPassword` + `resetPassword` (match refine, reused password
       policy); inferred types; unit tests.
-- [ ] `AUTH_ROUTES` constants replace hardcoded auth paths (incl. R5 links).
-- [ ] `/forgot-password` — request page, **non-enumerating + idempotent** confirmation,
+- [x] `AUTH_ROUTES` constants replace hardcoded auth paths (incl. R5 links).
+- [x] `/forgot-password` — request page, **non-enumerating + idempotent** confirmation,
       i18n, states.
-- [ ] `/reset-password` — reads token/error from the URL (token opaque, read once, never
+- [x] `/reset-password` — reads token/error from the URL (token opaque, read once, never
       persisted); invalid/expired state with a "request new link" action; reset form →
-      explicit success message → `/login`; passwords preserved on network failure; i18n.
-- [ ] Tokens opaque, supplied/consumed only by Better Auth (single-use + expiry).
-- [ ] **Session invalidation on reset confirmed by an integration test.**
-- [ ] No open redirect (`redirectTo` is a fixed internal path).
-- [ ] Reuses `(auth)` layout + shared components + `mapAuthError`; client uses only
+      explicit success message → `/login`; passwords preserved on network failure (RHF); i18n.
+- [x] Tokens opaque, supplied/consumed only by Better Auth (single-use + expiry).
+- [ ] **Session invalidation on reset confirmed by an integration test.** — **DEFERRED to
+      R11**: needs a live/adapter-backed session (not a pure unit mock). Behavior is Better
+      Auth's default; pinning it belongs with the R11 integration pass.
+- [x] No open redirect (`redirectTo` is a fixed internal path).
+- [x] Reuses `(auth)` layout + shared components + `mapAuthError`; client uses only
       `auth-client`.
-- [ ] Accessibility — labels, `aria-invalid`/`aria-describedby`, `role="alert"`, focus,
+- [x] Accessibility — labels, `aria-invalid`/`aria-describedby`, `role="alert"`, focus,
       `autocomplete="new-password"`, keyboard-operable reveal button; dark-mode; responsive.
-- [ ] Double-submit guarded (one `resetPassword` request).
-- [ ] i18n `auth` keys added in en + fr; no hardcoded strings.
-- [ ] `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm build`, `pnpm test` pass.
+- [x] Double-submit guarded (one `resetPassword` request).
+- [x] i18n `auth` keys added in en + fr; no hardcoded strings.
+- [x] `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm build`, `pnpm test` pass.
 
-**Status: PLANNED.**
+**Status: R6 COMPLETE (2026-07-02).** Pending user commits.
+Verified: 74 tests green; all four auth routes build. **One DoD item (session-invalidation
+integration test) deferred to R11** — see above. Live reset flow not manually exercised
+(needs real Resend creds + writes to Neon — your smoke run).
 
 > **Next:** R8 — route protection (dashboard guard via `requireUser`, validated `next`
 > redirect) and the `(auth)`-group redirect for logged-in users; R7 (verification flow) if
