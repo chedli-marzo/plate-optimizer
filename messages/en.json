@@ -88,7 +88,8 @@
       "invalidCredentials": "Incorrect email or password.",
       "emailNotVerified": "Please verify your email before signing in.",
       "emailInvalid": "Enter a valid email address.",
-      "passwordPolicy": "Password must be between 12 and 128 characters."
+      "passwordPolicy": "Password must be between 12 and 128 characters.",
+      "logoutFailed": "Couldn't sign you out. Please try again."
     }
   }
 }

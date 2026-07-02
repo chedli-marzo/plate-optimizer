@@ -88,7 +88,8 @@
       "invalidCredentials": "E-mail ou mot de passe incorrect.",
       "emailNotVerified": "Veuillez vérifier votre e-mail avant de vous connecter.",
       "emailInvalid": "Saisissez une adresse e-mail valide.",
-      "passwordPolicy": "Le mot de passe doit comporter entre 12 et 128 caractères."
+      "passwordPolicy": "Le mot de passe doit comporter entre 12 et 128 caractères.",
+      "logoutFailed": "La déconnexion a échoué. Veuillez réessayer."
     }
   }
 }

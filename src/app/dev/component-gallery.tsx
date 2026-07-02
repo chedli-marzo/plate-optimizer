@@ -38,6 +38,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { useModal } from "@/hooks/use-modal"
 import { featureFlags } from "@/lib/flags"
+import { LogoutButton } from "@/modules/auth/components/logout-button"
 
 type Entry = { id: string; label: string; render: () => ReactNode }
 
@@ -88,6 +89,15 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 }
 
 const ENTRIES: Entry[] = [
+  {
+    id: "logout",
+    label: "Logout",
+    render: () => (
+      <Row label="Sign out">
+        <LogoutButton />
+      </Row>
+    ),
+  },
   {
     id: "button",
     label: "Button",
