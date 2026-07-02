@@ -5,9 +5,14 @@ import { prismaAdapter } from "better-auth/adapters/prisma"
 
 import { env } from "@/config/env"
 import { isProduction } from "@/config/env.client"
+import { normalizeEmail } from "@/modules/auth/validators"
 import { prisma } from "@/server/db"
 import { emailService } from "@/server/email"
 import { logger } from "@/server/observability/logger"
+
+// Password policy (Security Model) — mirrored client-side by the shared validators.
+const MIN_PASSWORD_LENGTH = 12
+const MAX_PASSWORD_LENGTH = 128
 
 const SESSION_EXPIRES_IN = 60 * 60 * 24 * 7 // 7 days
 const SESSION_UPDATE_AGE = 60 * 60 * 24 // ~1 day — rolling refresh on activity
@@ -36,6 +41,8 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
     requireEmailVerification: true,
+    minPasswordLength: MIN_PASSWORD_LENGTH,
+    maxPasswordLength: MAX_PASSWORD_LENGTH,
     sendResetPassword: async ({ user, url }) => {
       const result = await emailService.sendPasswordResetEmail({ to: user.email, url })
       if (!result.ok) {
@@ -82,4 +89,15 @@ export const auth = betterAuth({
   },
   // Protocol-qualified origin (z.url() guarantees it) for CSRF/origin checks.
   trustedOrigins: [env.BETTER_AUTH_URL],
+  databaseHooks: {
+    user: {
+      create: {
+        // Server-side email normalization (Security Model) — the authoritative pass, since
+        // a raw API call bypasses client-side normalization. Same helper as the validators.
+        before: async (user) => ({
+          data: { ...user, email: normalizeEmail(user.email) },
+        }),
+      },
+    },
+  },
 })
