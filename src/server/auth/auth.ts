@@ -6,6 +6,8 @@ import { prismaAdapter } from "better-auth/adapters/prisma"
 import { env } from "@/config/env"
 import { isProduction } from "@/config/env.client"
 import { prisma } from "@/server/db"
+import { emailService } from "@/server/email"
+import { logger } from "@/server/observability/logger"
 
 const SESSION_EXPIRES_IN = 60 * 60 * 24 * 7 // 7 days
 const SESSION_UPDATE_AGE = 60 * 60 * 24 // ~1 day — rolling refresh on activity
@@ -13,9 +15,14 @@ const SESSION_UPDATE_AGE = 60 * 60 * 24 // ~1 day — rolling refresh on activit
 /**
  * Better Auth server instance (FT-010, ADR-006) — Node/server only.
  *
- * R2 config: DB-backed sessions (7-day expiry, ~1-day rolling refresh), secure cookie
- * attributes, and trusted origins. **Verification email hooks + `requireEmailVerification`
- * land in R4** (need the Resend send path first); **rate limiting is R10**.
+ * R2: DB-backed sessions, secure cookies, trusted origins.
+ * R4: verification + reset email via `EmailService`; email verification **required**.
+ * Rate limiting is R10.
+ *
+ * **Hooks are orchestration only** — they call `EmailService` and audit-log, nothing
+ * more. A failed send is **logged and swallowed** (non-fatal): registration still
+ * creates the user; the missing email is recoverable via resend (R7). Never log tokens,
+ * URLs, or addresses (Security Model).
  *
  * The Prisma client comes from the `@/server/db` barrel (never the raw
  * `@/server/db/prisma` singleton path — ESLint-enforced). `server-only` keeps this out
@@ -28,8 +35,38 @@ export const auth = betterAuth({
   baseURL: env.BETTER_AUTH_URL,
   emailAndPassword: {
     enabled: true,
-    // requireEmailVerification: enabled in R4 when the Resend send hook exists —
-    // turning it on now would lock users out (no verification email path yet).
+    requireEmailVerification: true,
+    sendResetPassword: async ({ user, url }) => {
+      const result = await emailService.sendPasswordResetEmail({ to: user.email, url })
+      if (!result.ok) {
+        logger.error("password reset email failed", {
+          event: "password_reset_email_failed",
+          userId: user.id,
+        })
+        return
+      }
+      logger.info("password reset requested", {
+        event: "password_reset_requested",
+        userId: user.id,
+      })
+    },
+  },
+  emailVerification: {
+    sendOnSignUp: true,
+    sendVerificationEmail: async ({ user, url }) => {
+      const result = await emailService.sendVerificationEmail({ to: user.email, url })
+      if (!result.ok) {
+        logger.error("verification email failed", {
+          event: "verification_email_failed",
+          userId: user.id,
+        })
+        return
+      }
+      logger.info("verification email sent", {
+        event: "verification_email_sent",
+        userId: user.id,
+      })
+    },
   },
   session: {
     expiresIn: SESSION_EXPIRES_IN,

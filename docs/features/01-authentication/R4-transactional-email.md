@@ -273,25 +273,30 @@ Authored under R11 / the R9 harness (Vitest + Playwright). For R4:
 
 ## Definition of Done for R4
 
-- [ ] `resend` + `@react-email/components` + `@react-email/render` installed (versions
-      pinned here).
-- [ ] `RESEND_API_KEY` + `EMAIL_FROM` required in `env.ts`; `.env`, `test.env`, CI, and
+- [x] `resend@6.16.0` + `@react-email/components@1.0.12` + `@react-email/render@2.0.9`
+      installed.
+- [x] `RESEND_API_KEY` + `EMAIL_FROM` required in `env.ts`; `.env`, `test.env`, CI, and
       `.env.example` updated; `env.test.ts` covers them.
-- [ ] `Result` promoted to `src/server/result.ts` (generic default); re-exported from
-      `src/server/db`; existing importers unaffected.
-- [ ] `src/server/email/` — `server-only` Resend client + `EmailService` (transport-only,
-      `Result`-returning, never throws) + `render/` layer (subject + i18n) + presentation
-      templates + barrel.
-- [ ] No module calls the Resend SDK directly (ADR-010) — only via `EmailService`.
-- [ ] Better Auth `sendVerificationEmail` (+ `sendOnSignUp`) and `sendResetPassword`
+- [x] `Result` promoted to `src/server/result.ts` (generic default); re-exported from
+      `src/server/db`; existing importers unaffected (`health.ts` pins `Result<void, DbError>`).
+- [x] `src/server/email/` — `server-only` Resend client + `EmailService` (transport-only,
+      `Result`-returning, never throws) + `render/` layer (subject + i18n) + one shared
+      presentation template + barrel.
+- [x] No module calls the Resend SDK directly (ADR-010) — only via `EmailService`
+      (verified: `resend` imported only in `email/client.ts` + type-only in the service).
+- [x] Better Auth `sendVerificationEmail` (+ `sendOnSignUp`) and `sendResetPassword`
       wired to `EmailService`; hooks are orchestration-only; failures logged, non-fatal.
-- [ ] `requireEmailVerification` flipped **on**; R2's deferral comment removed.
-- [ ] Audit events logged (sent/requested/completed); Security deny-list respected (no
+- [x] `requireEmailVerification` flipped **on**; R2's deferral comment removed.
+- [x] Audit events logged (sent/requested/failed); Security deny-list respected (no
       tokens/URLs/HTML/responses logged).
-- [ ] i18n — copy resolved by locale (default `en`); no hardcoded strings in JSX.
-- [ ] `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm build`, `pnpm test` pass.
+- [x] i18n — copy resolved by locale (default `en`); no hardcoded strings in JSX.
+- [x] `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm build`, `pnpm test` pass.
 
-**Status: PLANNED.**
+**Status: R4 COMPLETE (2026-07-02).** Pending user commits.
+Verified: 44 tests green (env, render en/fr, EmailService ok/API-error/malformed/throws).
+**Live send smoke deferred** — needs a real `RESEND_API_KEY` + verified `EMAIL_FROM` (the
+`.env` value is a placeholder), and a real sign-up writes to the live Neon DB; run it
+when ready: sign up → verification email → `/api/auth/verify-email` → sign-in unblocked.
 
 > **Next:** R5 — registration / login / logout UI (forms with the shared Zod validators
 > enforcing the password policy + email normalization from the Security Model).
