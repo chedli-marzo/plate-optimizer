@@ -119,7 +119,10 @@ function FormDescription({ className, ...props }: React.ComponentProps<"p">) {
 
 function FormMessage({ className, ...props }: React.ComponentProps<"p">) {
   const { error, formMessageId } = useFormField()
-  const body = error ? String(error?.message ?? "") : props.children
+  // Prefer explicit children when provided (e.g. an i18n-translated message); fall back
+  // to the raw resolver message only when no children are passed.
+  const body =
+    props.children !== undefined ? props.children : error ? String(error?.message ?? "") : null
 
   if (!body) {
     return null
