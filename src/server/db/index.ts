@@ -7,7 +7,9 @@ import { prisma } from "./prisma"
 export type { Db } from "./types"
 export type { DbError, DbErrorCode } from "./errors"
 export { dbError, fromPrismaError } from "./errors"
-export { type Result, ok, err, isOk, match, map } from "./result"
+// Result is shared server infra (also used by the email layer); re-exported here so
+// existing `@/server/db` importers keep working.
+export { type Result, ok, err, isOk, match, map } from "../result"
 export { prisma } from "./prisma"
 export { withTransaction } from "./transaction"
 

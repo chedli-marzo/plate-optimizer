@@ -1,6 +1,6 @@
+import { type Result, err, ok } from "../result"
 import type { Db } from "./types"
-import { fromPrismaError } from "./errors"
-import { type Result, err, ok } from "./result"
+import { type DbError, fromPrismaError } from "./errors"
 
 /**
  * Liveness ping for the database connection (infrastructure, not domain).
@@ -10,7 +10,7 @@ import { type Result, err, ok } from "./result"
  * `CONNECTION`/`UNKNOWN` `DbError` otherwise. Curried on `db` like every data-access
  * function, so it also works against a transaction client.
  */
-export const checkConnection = (db: Db) => async (): Promise<Result<void>> => {
+export const checkConnection = (db: Db) => async (): Promise<Result<void, DbError>> => {
   try {
     await db.$queryRaw`SELECT 1`
     return ok(undefined)

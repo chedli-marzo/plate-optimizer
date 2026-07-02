@@ -109,13 +109,22 @@ src/server/
     errors.ts            # EmailError
     email-service.ts     # createEmailService + emailService singleton (transport only)
     templates/
-      verification.tsx    # presentation only (props in)
-      reset-password.tsx
+      auth-action-email.tsx  # ONE shared presentational template (props in) — DRY:
+                             # verification + reset are structurally identical
     render/
-      verification.ts     # (locale, url) -> { subject, html }
-      reset-password.ts
+      render-auth-email.tsx  # shared (locale, namespace, url) -> { subject, html }
+      verification.ts        # thin: fills the "email.verification" namespace
+      reset-password.ts      # thin: fills the "email.resetPassword" namespace
     index.ts             # barrel
+src/i18n/
+  messages.ts            # loadMessages(locale) — context-free catalog loader for email
+messages/{en,fr}.json    # + "email" namespace (verification / resetPassword copy)
 ```
+
+> **Deviation from a per-email file split (intentional, DRY):** verification and reset
+> share one template + one render base; only subject/copy differ (a namespace arg). i18n
+> uses `createTranslator` + a `loadMessages` loader (request-context `getTranslations`
+> can't render for an explicit locale — it resolves locale from a cookie).
 
 ---
 

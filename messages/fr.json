@@ -27,5 +27,21 @@
     "label": "Langue",
     "en": "English",
     "fr": "Français"
+  },
+  "email": {
+    "verification": {
+      "subject": "Vérifiez votre adresse e-mail",
+      "heading": "Confirmez votre e-mail",
+      "body": "Merci de votre inscription à Plate Optimizer. Veuillez confirmer votre adresse e-mail pour activer votre compte.",
+      "cta": "Vérifier l'e-mail",
+      "ignore": "Si vous n'avez pas créé de compte, vous pouvez ignorer cet e-mail en toute sécurité."
+    },
+    "resetPassword": {
+      "subject": "Réinitialisez votre mot de passe",
+      "heading": "Réinitialisez votre mot de passe",
+      "body": "Nous avons reçu une demande de réinitialisation de votre mot de passe Plate Optimizer. Cliquez sur le bouton ci-dessous pour en choisir un nouveau.",
+      "cta": "Réinitialiser le mot de passe",
+      "ignore": "Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail — votre mot de passe ne changera pas."
+    }
   }
 }

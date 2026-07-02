@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { err, isOk, map, match, ok, type Result } from "./result"
+import { err, isOk, map, match, ok, type Result } from "@/server/result"
 
 describe("Result", () => {
   it("ok/err build the right shape", () => {

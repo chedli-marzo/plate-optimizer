@@ -27,5 +27,21 @@
     "label": "Language",
     "en": "English",
     "fr": "Français"
+  },
+  "email": {
+    "verification": {
+      "subject": "Verify your email address",
+      "heading": "Confirm your email",
+      "body": "Thanks for signing up for Plate Optimizer. Please confirm your email address to activate your account.",
+      "cta": "Verify email",
+      "ignore": "If you didn't create an account, you can safely ignore this email."
+    },
+    "resetPassword": {
+      "subject": "Reset your password",
+      "heading": "Reset your password",
+      "body": "We received a request to reset your Plate Optimizer password. Click the button below to choose a new one.",
+      "cta": "Reset password",
+      "ignore": "If you didn't request this, you can safely ignore this email — your password won't change."
+    }
   }
 }
