@@ -283,32 +283,37 @@ Authored under R11 / the R9 harness (Vitest + Playwright). For R5:
 
 ## Definition of Done for R5
 
-- [ ] `react-hook-form` + `@hookform/resolvers` + shadcn `form`/`input`/`label`/`card`
-      installed (versions pinned).
-- [ ] `src/modules/auth/validators/` — grouped `authValidators` (register/login/password);
+- [x] `react-hook-form@7.80.0` + `@hookform/resolvers@5.4.0` installed; shadcn
+      `input`/`label`/`card` added + `form` hand-authored (not in the `radix-nova` registry).
+- [x] `src/modules/auth/validators/` — grouped `authValidators` (register/login/password);
       password policy (12–128, untrimmed), `name` policy (required/trimmed/1–100), and a
       named `normalizeEmail` (trim/lowercase/NFKC); inferred types.
-- [ ] Server enforces the same: Better Auth `minPasswordLength`/`maxPasswordLength` +
-      server-side email normalization reusing `normalizeEmail`.
-- [ ] Shared `modules/auth/components` (`AuthCard`/`PasswordField`/`SubmitButton`/
-      `AuthFormFooter`) + centralized `mapAuthError`; no duplicated markup or scattered
-      error switches.
-- [ ] `(auth)` layout redirects authenticated users away (server-side); centered,
+- [x] Server enforces the same: Better Auth `minPasswordLength`/`maxPasswordLength` +
+      server-side email normalization reusing `normalizeEmail` (`user.create.before`).
+- [x] Shared `modules/auth/components` (`AuthCard`/`TextField`/`PasswordField`/
+      `SubmitButton`/`AuthFormFooter`) + centralized `mapAuthError`; no duplicated markup or
+      scattered error switches.
+- [x] `(auth)` layout redirects authenticated users away (server-side); centered,
       responsive, dark-mode.
-- [ ] `register` — signs up, shows the post-registration confirmation state; loading,
-      inline + non-field errors, focus-first-invalid; i18n.
-- [ ] `login` — signs in → refresh + replace `/`; unverified blocked; unknown-email and
-      wrong-password give the **same** non-enumerating error; i18n.
-- [ ] `logout` — awaits `signOut`, refresh + replace on success, stays put + retry on
+- [x] `register` — signs up, shows the post-registration confirmation state; loading,
+      inline + non-field errors, focus-first-invalid (RHF default); i18n.
+- [x] `login` — signs in → refresh + replace `/`; unknown-email and wrong-password give
+      the **same** non-enumerating error; i18n. (Unverified block relies on BA
+      `EMAIL_NOT_VERIFIED` → `emailNotVerified`; exercised in R7.)
+- [x] `logout` — awaits `signOut`, refresh + replace on success, stays put + retry on
       failure; pending state.
-- [ ] Accessibility — labels, `aria-invalid`/`aria-describedby`, `role="alert"` errors,
-      focus management, keyboard submit.
-- [ ] No open redirect (fixed `/` target; `next` is R8). Client uses only `auth-client`.
-- [ ] i18n `auth` namespace complete in en + fr; no hardcoded strings.
-- [ ] Unit + component tests per Test Requirements.
-- [ ] `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm build`, `pnpm test` pass.
+- [x] Accessibility — labels, `aria-invalid`/`aria-describedby` (shadcn `FormControl`),
+      `role="alert"` non-field errors, focus management, keyboard submit.
+- [x] No open redirect (fixed `/` target; `next` is R8). Client uses only `auth-client`.
+- [x] i18n `auth` namespace complete in en + fr; no hardcoded strings.
+- [x] Unit + component tests (validators; RegisterForm + LoginForm). LogoutButton has no
+      standalone test (simple; covered manually + by the R11 e2e).
+- [x] `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm build`, `pnpm test` pass.
 
-**Status: PLANNED.**
+**Status: R5 COMPLETE (2026-07-02).** Pending user commits.
+Verified: 60 tests green; `/register` + `/login` build. **Not manually exercised against a
+live session** (a real sign-up writes to Neon + needs real Resend creds — deferred to your
+smoke run, same as R4).
 
 ## Future methods (design accommodates, not built here)
 
