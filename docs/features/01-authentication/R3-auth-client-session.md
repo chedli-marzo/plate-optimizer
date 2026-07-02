@@ -193,17 +193,19 @@ _No e2e at R3 (no UI/protected routes yet) — those land with R5 (forms) and R8
 
 ## Definition of Done for R3
 
-- [ ] `src/lib/auth-client.ts` — client-safe Better Auth React client; `baseURL` from
+- [x] `src/lib/auth-client.ts` — client-safe Better Auth React client; `baseURL` from
       `NEXT_PUBLIC_APP_URL`; exports `signIn`/`signUp`/`signOut`/`useSession`; no
       `server-only` / no `@/server/*` import.
-- [ ] `src/server/auth/session.ts` — `server-only`; `getServerSession()` (session|null)
+- [x] `src/server/auth/session.ts` — `server-only`; `getServerSession()` (session|null)
       and `requireUser()` (redirects to `/login` when absent) with explicit return types.
-- [ ] Auth-infra errors bubble (no `catch → return null`); helpers are request-scoped
+- [x] Auth-infra errors bubble (no `catch → return null`); helpers are request-scoped
       (no `unstable_cache`). Preserving `next` is deferred to R8, documented here.
-- [ ] Route protection stays server-side; **nothing** added to `proxy.ts`.
-- [ ] `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm build`, `pnpm test` pass.
+- [x] Route protection stays server-side; **nothing** added to `proxy.ts`.
+- [x] `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm build`, `pnpm test` pass.
 
-**Status: PLANNED.**
+**Status: R3 COMPLETE (2026-07-02).** Pending user commits.
+Verified: 35 tests green; `auth-client.ts` client-safe (no `server-only`),
+`session.ts` server-only. Unit tests for the helpers land under R11.
 
 > **Next:** R4 — transactional email (Resend): verification/reset templates + wire Better
 > Auth `sendVerificationEmail`/`sendResetPassword` hooks, and **flip
