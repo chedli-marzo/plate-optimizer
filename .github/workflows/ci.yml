@@ -41,6 +41,9 @@ jobs:
           # Better Auth (FT-010) — required by env validation; dummy fallbacks for CI.
           BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET || 'ci-dummy-secret-not-real' }}
           BETTER_AUTH_URL: ${{ vars.BETTER_AUTH_URL || 'http://localhost:3000' }}
+          # Resend (FT-010 · R4) — required by env validation; dummy fallbacks for CI.
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY || 'ci-dummy-resend-key' }}
+          EMAIL_FROM: ${{ vars.EMAIL_FROM || 'no-reply@example.com' }}
 
   e2e:
     runs-on: ubuntu-latest
@@ -66,6 +69,8 @@ jobs:
           NEXT_PUBLIC_APP_URL: ${{ vars.NEXT_PUBLIC_APP_URL || 'http://localhost:3000' }}
           BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET || 'ci-dummy-secret-not-real' }}
           BETTER_AUTH_URL: ${{ vars.BETTER_AUTH_URL || 'http://localhost:3000' }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY || 'ci-dummy-resend-key' }}
+          EMAIL_FROM: ${{ vars.EMAIL_FROM || 'no-reply@example.com' }}
 
       - run: pnpm e2e
         env:
@@ -73,3 +78,5 @@ jobs:
           NEXT_PUBLIC_APP_URL: ${{ vars.NEXT_PUBLIC_APP_URL || 'http://localhost:3000' }}
           BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET || 'ci-dummy-secret-not-real' }}
           BETTER_AUTH_URL: ${{ vars.BETTER_AUTH_URL || 'http://localhost:3000' }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY || 'ci-dummy-resend-key' }}
+          EMAIL_FROM: ${{ vars.EMAIL_FROM || 'no-reply@example.com' }}

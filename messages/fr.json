@@ -27,5 +27,69 @@
     "label": "Langue",
     "en": "English",
     "fr": "Français"
+  },
+  "email": {
+    "verification": {
+      "subject": "Vérifiez votre adresse e-mail",
+      "heading": "Confirmez votre e-mail",
+      "body": "Merci de votre inscription à Plate Optimizer. Veuillez confirmer votre adresse e-mail pour activer votre compte.",
+      "cta": "Vérifier l'e-mail",
+      "ignore": "Si vous n'avez pas créé de compte, vous pouvez ignorer cet e-mail en toute sécurité."
+    },
+    "resetPassword": {
+      "subject": "Réinitialisez votre mot de passe",
+      "heading": "Réinitialisez votre mot de passe",
+      "body": "Nous avons reçu une demande de réinitialisation de votre mot de passe Plate Optimizer. Cliquez sur le bouton ci-dessous pour en choisir un nouveau.",
+      "cta": "Réinitialiser le mot de passe",
+      "ignore": "Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail — votre mot de passe ne changera pas."
+    }
+  },
+  "auth": {
+    "register": {
+      "title": "Créez votre compte",
+      "description": "Commencez à optimiser vos plans de découpe.",
+      "submit": "Créer un compte",
+      "haveAccount": "Vous avez déjà un compte ?",
+      "signIn": "Se connecter"
+    },
+    "login": {
+      "title": "Bon retour",
+      "description": "Connectez-vous à votre compte.",
+      "submit": "Se connecter",
+      "noAccount": "Vous n'avez pas de compte ?",
+      "signUp": "Créez-en un",
+      "forgot": "Mot de passe oublié ?"
+    },
+    "fields": {
+      "name": "Nom",
+      "email": "E-mail",
+      "password": "Mot de passe"
+    },
+    "actions": {
+      "logout": "Se déconnecter",
+      "showPassword": "Afficher le mot de passe",
+      "hidePassword": "Masquer le mot de passe"
+    },
+    "verifyNotice": {
+      "title": "Vérifiez votre e-mail",
+      "description": "Nous vous avons envoyé un lien de vérification. Confirmez votre e-mail pour finaliser la création de votre compte."
+    },
+    "validation": {
+      "emailInvalid": "Saisissez une adresse e-mail valide.",
+      "passwordMin": "Le mot de passe doit comporter au moins 12 caractères.",
+      "passwordMax": "Le mot de passe doit comporter au plus 128 caractères.",
+      "passwordRequired": "Saisissez votre mot de passe.",
+      "nameRequired": "Saisissez votre nom.",
+      "nameMax": "Le nom doit comporter au plus 100 caractères."
+    },
+    "errors": {
+      "generic": "Une erreur s'est produite. Veuillez réessayer.",
+      "emailExists": "Un compte existe déjà avec cet e-mail.",
+      "invalidCredentials": "E-mail ou mot de passe incorrect.",
+      "emailNotVerified": "Veuillez vérifier votre e-mail avant de vous connecter.",
+      "emailInvalid": "Saisissez une adresse e-mail valide.",
+      "passwordPolicy": "Le mot de passe doit comporter entre 12 et 128 caractères.",
+      "logoutFailed": "La déconnexion a échoué. Veuillez réessayer."
+    }
   }
 }

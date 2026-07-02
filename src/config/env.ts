@@ -22,9 +22,9 @@ const serverSchema = z.object({
   // Better Auth (FT-010) — required from FT-010 onward.
   BETTER_AUTH_SECRET: z.string().min(1, "BETTER_AUTH_SECRET is required"),
   BETTER_AUTH_URL: z.url(),
-  // Resend (FT-010 · R4) — optional until R4 wires transactional email.
-  RESEND_API_KEY: z.string().min(1).optional(),
-  EMAIL_FROM: z.email().optional(),
+  // Resend transactional email (FT-010 · R4) — required from R4 onward.
+  RESEND_API_KEY: z.string().min(1, "RESEND_API_KEY is required"),
+  EMAIL_FROM: z.email(),
 })
 
 const parsed = serverSchema.safeParse(process.env)

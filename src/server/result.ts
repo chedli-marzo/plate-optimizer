@@ -1,13 +1,12 @@
-import type { DbError } from "./errors"
-
 /**
- * Result type for the data-access layer (FP error handling).
+ * Functional `Result` type — shared server-side error handling.
  *
- * Data-access functions return `Result` instead of throwing, so failure is visible
- * in the signature and callers must handle it. Defaults the error channel to
- * `DbError`; services may widen it to their own error type.
+ * Operations return `Result` instead of throwing, so failure is visible in the
+ * signature and callers must handle it. Provider-agnostic: the data-access layer
+ * (`src/server/db`) and the email layer both build on this. The error channel defaults
+ * to `Error`; each layer narrows it to its own error type (`DbError`, `EmailError`, …).
  */
-export type Result<T, E = DbError> =
+export type Result<T, E = Error> =
   { readonly ok: true; readonly value: T } | { readonly ok: false; readonly error: E }
 
 export const ok = <T>(value: T): Result<T, never> => ({ ok: true, value })

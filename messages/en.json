@@ -27,5 +27,69 @@
     "label": "Language",
     "en": "English",
     "fr": "Français"
+  },
+  "email": {
+    "verification": {
+      "subject": "Verify your email address",
+      "heading": "Confirm your email",
+      "body": "Thanks for signing up for Plate Optimizer. Please confirm your email address to activate your account.",
+      "cta": "Verify email",
+      "ignore": "If you didn't create an account, you can safely ignore this email."
+    },
+    "resetPassword": {
+      "subject": "Reset your password",
+      "heading": "Reset your password",
+      "body": "We received a request to reset your Plate Optimizer password. Click the button below to choose a new one.",
+      "cta": "Reset password",
+      "ignore": "If you didn't request this, you can safely ignore this email — your password won't change."
+    }
+  },
+  "auth": {
+    "register": {
+      "title": "Create your account",
+      "description": "Start optimizing your sheet layouts.",
+      "submit": "Create account",
+      "haveAccount": "Already have an account?",
+      "signIn": "Sign in"
+    },
+    "login": {
+      "title": "Welcome back",
+      "description": "Sign in to your account.",
+      "submit": "Sign in",
+      "noAccount": "Don't have an account?",
+      "signUp": "Create one",
+      "forgot": "Forgot your password?"
+    },
+    "fields": {
+      "name": "Name",
+      "email": "Email",
+      "password": "Password"
+    },
+    "actions": {
+      "logout": "Sign out",
+      "showPassword": "Show password",
+      "hidePassword": "Hide password"
+    },
+    "verifyNotice": {
+      "title": "Check your email",
+      "description": "We've sent you a verification link. Confirm your email to finish setting up your account."
+    },
+    "validation": {
+      "emailInvalid": "Enter a valid email address.",
+      "passwordMin": "Password must be at least 12 characters.",
+      "passwordMax": "Password must be at most 128 characters.",
+      "passwordRequired": "Enter your password.",
+      "nameRequired": "Enter your name.",
+      "nameMax": "Name must be at most 100 characters."
+    },
+    "errors": {
+      "generic": "Something went wrong. Please try again.",
+      "emailExists": "An account with this email already exists.",
+      "invalidCredentials": "Incorrect email or password.",
+      "emailNotVerified": "Please verify your email before signing in.",
+      "emailInvalid": "Enter a valid email address.",
+      "passwordPolicy": "Password must be between 12 and 128 characters.",
+      "logoutFailed": "Couldn't sign you out. Please try again."
+    }
   }
 }
