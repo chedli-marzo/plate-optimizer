@@ -54,6 +54,23 @@ const resetPasswordSchema = z
     path: ["confirmPassword"],
   })
 
+// Change password (R9): current must be present; new follows the full policy; confirm must match
+// and differ from current. `confirmPassword` is a UI-only guard — the action never forwards it.
+const changePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1, { message: "validation.passwordRequired" }),
+    newPassword: password,
+    confirmPassword: z.string(),
+  })
+  .refine((data) => data.newPassword === data.confirmPassword, {
+    message: "validation.passwordMismatch",
+    path: ["confirmPassword"],
+  })
+  .refine((data) => data.newPassword !== data.currentPassword, {
+    message: "validation.passwordUnchanged",
+    path: ["newPassword"],
+  })
+
 export const authValidators = {
   register: registerSchema,
   login: loginSchema,
@@ -62,6 +79,7 @@ export const authValidators = {
   resetPassword: resetPasswordSchema,
   resendVerification: resendVerificationSchema,
   profileName: profileNameSchema,
+  changePassword: changePasswordSchema,
 } as const
 
 export type RegisterInput = z.infer<typeof registerSchema>
@@ -70,3 +88,4 @@ export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>
 export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>
 export type ResendVerificationInput = z.infer<typeof resendVerificationSchema>
 export type ProfileNameInput = z.infer<typeof profileNameSchema>
+export type ChangePasswordInput = z.infer<typeof changePasswordSchema>

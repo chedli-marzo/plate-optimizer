@@ -1,10 +1,11 @@
 import { getTranslations } from "next-intl/server"
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { ChangePasswordForm } from "@/modules/auth/components/change-password-form"
 import { UpdateNameForm } from "@/modules/auth/components/update-name-form"
 import { requireUser } from "@/server/auth/session"
 
-import { updateNameAction } from "./actions"
+import { changePasswordAction, updateNameAction } from "./actions"
 
 /**
  * Account settings (FT-010 · R9). Server component: guarded by `requireUser` (redundant with the
@@ -16,7 +17,7 @@ export default async function SettingsPage() {
   const t = await getTranslations("settings")
 
   return (
-    <main className="mx-auto flex min-h-svh max-w-2xl flex-col justify-center gap-6 p-4">
+    <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 p-4 py-10">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">{t("title")}</h1>
         <p className="text-muted-foreground text-sm">{t("description")}</p>
@@ -28,6 +29,15 @@ export default async function SettingsPage() {
         </CardHeader>
         <CardContent>
           <UpdateNameForm currentName={user.name} action={updateNameAction} />
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle>{t("password.title")}</CardTitle>
+          <CardDescription>{t("password.description")}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <ChangePasswordForm action={changePasswordAction} />
         </CardContent>
       </Card>
     </main>

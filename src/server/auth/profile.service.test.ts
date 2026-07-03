@@ -13,7 +13,7 @@ describe("profileService.updateName", () => {
 
   it("returns ok and forwards the name + headers when the gateway succeeds", async () => {
     const updateUser = vi.fn().mockResolvedValue(undefined)
-    const service = createProfileService({ auth: { updateUser } })
+    const service = createProfileService({ auth: { updateUser, changePassword: vi.fn() } })
 
     const result = await service.updateName({ name: "Ada Lovelace", headers })
 
@@ -25,7 +25,7 @@ describe("profileService.updateName", () => {
     const updateUser = vi
       .fn()
       .mockRejectedValue(new APIError("BAD_REQUEST", { code: "SOME_CODE", message: "nope" }))
-    const service = createProfileService({ auth: { updateUser } })
+    const service = createProfileService({ auth: { updateUser, changePassword: vi.fn() } })
 
     const result = await service.updateName({ name: "x", headers })
 
@@ -34,8 +34,57 @@ describe("profileService.updateName", () => {
 
   it("rethrows unexpected (non-APIError) failures for the caller to handle", async () => {
     const updateUser = vi.fn().mockRejectedValue(new Error("network down"))
-    const service = createProfileService({ auth: { updateUser } })
+    const service = createProfileService({ auth: { updateUser, changePassword: vi.fn() } })
 
     await expect(service.updateName({ name: "Ada", headers })).rejects.toThrow("network down")
+  })
+})
+
+describe("profileService.changePassword", () => {
+  const headers = new Headers()
+
+  it("forwards revokeOtherSessions: true and only the two passwords (never confirmPassword)", async () => {
+    const changePassword = vi.fn().mockResolvedValue(undefined)
+    const service = createProfileService({ auth: { updateUser: vi.fn(), changePassword } })
+
+    const result = await service.changePassword({
+      currentPassword: "old-password-123",
+      newPassword: "new-password-456",
+      headers,
+    })
+
+    expect(result).toEqual({ ok: true, value: undefined })
+    expect(changePassword).toHaveBeenCalledWith({
+      currentPassword: "old-password-123",
+      newPassword: "new-password-456",
+      revokeOtherSessions: true,
+      headers,
+    })
+    // The service signature has no `confirmPassword`, so it can never reach the gateway.
+    expect(changePassword.mock.calls[0]?.[0]).not.toHaveProperty("confirmPassword")
+  })
+
+  it("normalizes a wrong-current-password APIError to a Result error carrying its code", async () => {
+    const changePassword = vi
+      .fn()
+      .mockRejectedValue(new APIError("BAD_REQUEST", { code: "INVALID_PASSWORD", message: "no" }))
+    const service = createProfileService({ auth: { updateUser: vi.fn(), changePassword } })
+
+    const result = await service.changePassword({
+      currentPassword: "wrong",
+      newPassword: "new-password-456",
+      headers,
+    })
+
+    expect(result).toEqual({ ok: false, error: { code: "INVALID_PASSWORD" } })
+  })
+
+  it("rethrows unexpected (non-APIError) failures", async () => {
+    const changePassword = vi.fn().mockRejectedValue(new Error("boom"))
+    const service = createProfileService({ auth: { updateUser: vi.fn(), changePassword } })
+
+    await expect(
+      service.changePassword({ currentPassword: "a", newPassword: "b", headers }),
+    ).rejects.toThrow("boom")
   })
 })

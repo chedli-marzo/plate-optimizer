@@ -43,6 +43,15 @@
       "label": "Nom",
       "submit": "Enregistrer le nom",
       "success": "Nom mis à jour."
+    },
+    "password": {
+      "title": "Mot de passe",
+      "description": "Changer votre mot de passe déconnecte vos autres sessions.",
+      "currentLabel": "Mot de passe actuel",
+      "newLabel": "Nouveau mot de passe",
+      "confirmLabel": "Confirmer le nouveau mot de passe",
+      "submit": "Changer le mot de passe",
+      "success": "Mot de passe changé."
     }
   },
   "email": {
@@ -127,12 +136,14 @@
       "passwordRequired": "Saisissez votre mot de passe.",
       "passwordMismatch": "Les mots de passe ne correspondent pas.",
       "nameRequired": "Saisissez votre nom.",
-      "nameMax": "Le nom doit comporter au plus 100 caractères."
+      "nameMax": "Le nom doit comporter au plus 100 caractères.",
+      "passwordUnchanged": "Choisissez un mot de passe différent de l'actuel."
     },
     "errors": {
       "generic": "Une erreur s'est produite. Veuillez réessayer.",
       "emailExists": "Un compte existe déjà avec cet e-mail.",
       "invalidCredentials": "E-mail ou mot de passe incorrect.",
+      "invalidCurrentPassword": "Votre mot de passe actuel est incorrect.",
       "emailNotVerified": "Veuillez vérifier votre e-mail avant de vous connecter.",
       "emailInvalid": "Saisissez une adresse e-mail valide.",
       "passwordPolicy": "Le mot de passe doit comporter entre 12 et 128 caractères.",

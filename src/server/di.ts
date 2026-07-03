@@ -19,6 +19,10 @@ import {
 const authProfileGateway: AuthProfileGateway = {
   updateUser: ({ name, headers }) =>
     auth.api.updateUser({ body: { name }, headers }).then(() => {}),
+  changePassword: ({ currentPassword, newPassword, revokeOtherSessions, headers }) =>
+    auth.api
+      .changePassword({ body: { currentPassword, newPassword, revokeOtherSessions }, headers })
+      .then(() => {}),
 }
 
 export const profileService: ProfileService = createProfileService({ auth: authProfileGateway })

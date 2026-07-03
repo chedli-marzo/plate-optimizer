@@ -19,6 +19,8 @@ import { logger } from "@/server/observability/logger"
  * i18n keys relative to the `auth` namespace; the form resolves them via `useTranslations`.
  */
 
+export type ActionResult = { readonly ok: true } | { readonly ok: false; readonly error: string }
+
 export type UpdateNameResult =
   { readonly ok: true; readonly name: string } | { readonly ok: false; readonly error: string }
 
@@ -58,6 +60,46 @@ export async function updateNameAction(input: { name: string }): Promise<UpdateN
       "profile name update failed",
       { event: "profile_name_update_failed", userId: session.user.id },
       error instanceof Error ? error : new Error("unknown profile update error"),
+    )
+    return { ok: false, error: "errors.generic" }
+  }
+}
+
+export async function changePasswordAction(input: {
+  currentPassword: string
+  newPassword: string
+  confirmPassword: string
+}): Promise<ActionResult> {
+  const session = await requireUser()
+
+  const parsed = authValidators.changePassword.safeParse(input)
+  if (!parsed.success) {
+    return { ok: false, error: parsed.error.issues[0]?.message ?? "errors.generic" }
+  }
+
+  try {
+    // `confirmPassword` is a UI-only guard — it never leaves the action.
+    const result = await profileService.changePassword({
+      currentPassword: parsed.data.currentPassword,
+      newPassword: parsed.data.newPassword,
+      headers: await headers(),
+    })
+
+    if (!result.ok) {
+      logger.warn("password change rejected", {
+        event: "password_change_rejected",
+        userId: session.user.id,
+      })
+      return { ok: false, error: mapAuthErrorCode(result.error.code) }
+    }
+
+    logger.info("password changed", { event: "password_changed", userId: session.user.id })
+    return { ok: true }
+  } catch (error) {
+    logger.error(
+      "password change failed",
+      { event: "password_change_failed", userId: session.user.id },
+      error instanceof Error ? error : new Error("unknown password change error"),
     )
     return { ok: false, error: "errors.generic" }
   }

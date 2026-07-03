@@ -13,6 +13,9 @@ const CODE_TO_KEY: Record<string, string> = {
   INVALID_EMAIL_OR_PASSWORD: "errors.invalidCredentials",
   USER_NOT_FOUND: "errors.invalidCredentials",
   EMAIL_NOT_VERIFIED: "errors.emailNotVerified",
+  // Wrong *current* password on change-password (R9). Not an enumeration risk — it's the
+  // authenticated user's own password — so a specific message is fine and better UX.
+  INVALID_PASSWORD: "errors.invalidCurrentPassword",
   INVALID_TOKEN: "errors.invalidToken",
   INVALID_EMAIL: "errors.emailInvalid",
   PASSWORD_TOO_SHORT: "errors.passwordPolicy",

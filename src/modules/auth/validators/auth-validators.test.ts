@@ -106,3 +106,62 @@ describe("authValidators.resetPassword", () => {
     ).toBe(false)
   })
 })
+
+describe("authValidators.changePassword", () => {
+  const current = "old horse battery staple"
+  const next = "new correct battery horse"
+
+  it("accepts a valid change (current present, new policy-compliant, confirm matches)", () => {
+    expect(
+      authValidators.changePassword.safeParse({
+        currentPassword: current,
+        newPassword: next,
+        confirmPassword: next,
+      }).success,
+    ).toBe(true)
+  })
+
+  it("rejects a missing current password", () => {
+    expect(
+      authValidators.changePassword.safeParse({
+        currentPassword: "",
+        newPassword: next,
+        confirmPassword: next,
+      }).success,
+    ).toBe(false)
+  })
+
+  it("rejects a mismatched confirmation on confirmPassword", () => {
+    const result = authValidators.changePassword.safeParse({
+      currentPassword: current,
+      newPassword: next,
+      confirmPassword: "something else entirely",
+    })
+    expect(result.success).toBe(false)
+    if (!result.success) {
+      expect(result.error.issues.some((i) => i.path[0] === "confirmPassword")).toBe(true)
+    }
+  })
+
+  it("rejects a new password identical to the current one, flagged on newPassword", () => {
+    const result = authValidators.changePassword.safeParse({
+      currentPassword: current,
+      newPassword: current,
+      confirmPassword: current,
+    })
+    expect(result.success).toBe(false)
+    if (!result.success) {
+      expect(result.error.issues.some((i) => i.path[0] === "newPassword")).toBe(true)
+    }
+  })
+
+  it("rejects a sub-policy new password", () => {
+    expect(
+      authValidators.changePassword.safeParse({
+        currentPassword: current,
+        newPassword: "short",
+        confirmPassword: "short",
+      }).success,
+    ).toBe(false)
+  })
+})
