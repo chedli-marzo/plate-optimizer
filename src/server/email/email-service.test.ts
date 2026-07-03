@@ -42,6 +42,22 @@ describe("EmailService", () => {
     )
   })
 
+  it("sends the email-change notification with its own subject", async () => {
+    const send = vi.fn().mockResolvedValue({ data: { id: "email_2" }, error: null })
+    const service = createEmailService({
+      resend: makeResend(send),
+      from: "no-reply@x.io",
+      logger: noopLogger,
+    })
+
+    const result = await service.sendEmailChangeNotification(params)
+
+    expect(result.ok).toBe(true)
+    expect(send).toHaveBeenCalledWith(
+      expect.objectContaining({ to: params.to, subject: "Your email is being changed" }),
+    )
+  })
+
   it("maps a Resend API error to err(SEND_FAILED) and logs it", async () => {
     const send = vi
       .fn()

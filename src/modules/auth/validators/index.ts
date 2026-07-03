@@ -6,4 +6,7 @@ export type {
   ForgotPasswordInput,
   ResetPasswordInput,
   ResendVerificationInput,
+  ProfileNameInput,
+  ChangePasswordInput,
+  ChangeEmailInput,
 } from "./auth-validators"

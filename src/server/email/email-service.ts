@@ -10,6 +10,7 @@ import { type Result, err, ok } from "@/server/result"
 
 import { resend } from "./client"
 import { type EmailError, emailError } from "./errors"
+import { renderEmailChangeNotification } from "./render/email-change"
 import { renderPasswordResetEmail } from "./render/reset-password"
 import { renderVerificationEmail } from "./render/verification"
 
@@ -23,6 +24,7 @@ export interface SendEmailParams {
 export interface EmailService {
   sendVerificationEmail(params: SendEmailParams): Promise<Result<void, EmailError>>
   sendPasswordResetEmail(params: SendEmailParams): Promise<Result<void, EmailError>>
+  sendEmailChangeNotification(params: SendEmailParams): Promise<Result<void, EmailError>>
 }
 
 interface EmailServiceDeps {
@@ -32,7 +34,7 @@ interface EmailServiceDeps {
 }
 
 /** A short, non-sensitive tag for logs — never the recipient, URL, subject, or HTML. */
-type EmailKind = "verification" | "reset_password"
+type EmailKind = "verification" | "reset_password" | "email_change"
 
 /**
  * EmailService (FT-010 · R4, ADR-010) — **transport only**.
@@ -77,6 +79,10 @@ export function createEmailService({ resend, from, logger }: EmailServiceDeps): 
     async sendPasswordResetEmail({ to, url, locale = DEFAULT_LOCALE }) {
       const { subject, html } = await renderPasswordResetEmail(locale, url)
       return transport("reset_password", to, subject, html)
+    },
+    async sendEmailChangeNotification({ to, url, locale = DEFAULT_LOCALE }) {
+      const { subject, html } = await renderEmailChangeNotification(locale, url)
+      return transport("email_change", to, subject, html)
     },
   }
 }

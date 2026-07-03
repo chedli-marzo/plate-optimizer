@@ -77,6 +77,16 @@ export const auth = betterAuth({
       })
     },
   },
+  user: {
+    changeEmail: {
+      // R9: allow email changes. For a **verified** current email, Better Auth does not switch
+      // the stored address immediately — it emails a verification link to the **new** address via
+      // the existing `emailVerification.sendVerificationEmail` hook (R4); the old email stays
+      // authoritative until that link is consumed. The action additionally notifies the old
+      // address (see settings/actions.ts) as a security heads-up.
+      enabled: true,
+    },
+  },
   session: {
     expiresIn: SESSION_EXPIRES_IN,
     updateAge: SESSION_UPDATE_AGE,

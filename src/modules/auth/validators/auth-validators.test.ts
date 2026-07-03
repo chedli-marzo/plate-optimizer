@@ -106,3 +106,84 @@ describe("authValidators.resetPassword", () => {
     ).toBe(false)
   })
 })
+
+describe("authValidators.changePassword", () => {
+  const current = "old horse battery staple"
+  const next = "new correct battery horse"
+
+  it("accepts a valid change (current present, new policy-compliant, confirm matches)", () => {
+    expect(
+      authValidators.changePassword.safeParse({
+        currentPassword: current,
+        newPassword: next,
+        confirmPassword: next,
+      }).success,
+    ).toBe(true)
+  })
+
+  it("rejects a missing current password", () => {
+    expect(
+      authValidators.changePassword.safeParse({
+        currentPassword: "",
+        newPassword: next,
+        confirmPassword: next,
+      }).success,
+    ).toBe(false)
+  })
+
+  it("rejects a mismatched confirmation on confirmPassword", () => {
+    const result = authValidators.changePassword.safeParse({
+      currentPassword: current,
+      newPassword: next,
+      confirmPassword: "something else entirely",
+    })
+    expect(result.success).toBe(false)
+    if (!result.success) {
+      expect(result.error.issues.some((i) => i.path[0] === "confirmPassword")).toBe(true)
+    }
+  })
+
+  it("rejects a new password identical to the current one, flagged on newPassword", () => {
+    const result = authValidators.changePassword.safeParse({
+      currentPassword: current,
+      newPassword: current,
+      confirmPassword: current,
+    })
+    expect(result.success).toBe(false)
+    if (!result.success) {
+      expect(result.error.issues.some((i) => i.path[0] === "newPassword")).toBe(true)
+    }
+  })
+
+  it("rejects a sub-policy new password", () => {
+    expect(
+      authValidators.changePassword.safeParse({
+        currentPassword: current,
+        newPassword: "short",
+        confirmPassword: "short",
+      }).success,
+    ).toBe(false)
+  })
+})
+
+describe("authValidators.changeEmail", () => {
+  const schema = authValidators.changeEmail("user@example.com")
+
+  it("accepts a valid, different (normalized) email", () => {
+    const parsed = schema.safeParse({ newEmail: " New@Example.com " })
+    expect(parsed.success).toBe(true)
+    if (parsed.success) expect(parsed.data.newEmail).toBe("new@example.com")
+  })
+
+  it("rejects the current email even in a different case/whitespace form", () => {
+    const result = schema.safeParse({ newEmail: " USER@example.com " })
+    expect(result.success).toBe(false)
+    if (!result.success) {
+      expect(result.error.issues.some((i) => i.path[0] === "newEmail")).toBe(true)
+    }
+  })
+
+  it("rejects an invalid email", () => {
+    expect(schema.safeParse({ newEmail: "not-an-email" }).success).toBe(false)
+  })
+})

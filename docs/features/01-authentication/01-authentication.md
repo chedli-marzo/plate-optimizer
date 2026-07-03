@@ -190,7 +190,8 @@ Requirements` convention.
 - [ ] Protected `(dashboard)` routes redirect unauthenticated users to `/login`
       (server-side; **not** via `proxy.ts`).
 - [ ] Authenticated users are redirected away from `(auth)` routes.
-- [ ] Profile: display name update + password change succeed with validation.
+- [x] Profile: display name update + password change succeed with validation. (R9;
+      email change → re-verify also shipped.)
 - [ ] Rate limiting rejects brute-force attempts with a clear, localized error.
 - [ ] `prisma migrate` applies the auth schema against Neon (via `DIRECT_URL`); live
       queries succeed.

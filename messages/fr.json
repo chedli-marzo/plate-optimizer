@@ -31,15 +31,51 @@
   "dashboard": {
     "title": "Bienvenue, {name}",
     "description": "Votre tableau de bord arrive bientôt.",
-    "signedInAs": "Connecté en tant que {email}"
+    "signedInAs": "Connecté en tant que {email}",
+    "settingsLink": "Paramètres du compte"
+  },
+  "settings": {
+    "title": "Paramètres du compte",
+    "description": "Gérez les informations de votre compte.",
+    "name": {
+      "title": "Nom affiché",
+      "description": "Le nom affiché dans l'application.",
+      "label": "Nom",
+      "submit": "Enregistrer le nom",
+      "success": "Nom mis à jour."
+    },
+    "password": {
+      "title": "Mot de passe",
+      "description": "Changer votre mot de passe déconnecte vos autres sessions.",
+      "currentLabel": "Mot de passe actuel",
+      "newLabel": "Nouveau mot de passe",
+      "confirmLabel": "Confirmer le nouveau mot de passe",
+      "submit": "Changer le mot de passe",
+      "success": "Mot de passe changé."
+    },
+    "email": {
+      "title": "Adresse e-mail",
+      "description": "Changer votre e-mail nécessite de confirmer la nouvelle adresse.",
+      "current": "Actuel : {email}",
+      "label": "Nouvel e-mail",
+      "submit": "Changer l'e-mail",
+      "pending": "Consultez votre nouvelle boîte de réception pour confirmer le changement. Votre e-mail actuel reste actif jusque-là."
+    }
   },
   "email": {
     "verification": {
       "subject": "Vérifiez votre adresse e-mail",
       "heading": "Confirmez votre e-mail",
-      "body": "Merci de votre inscription à Plate Optimizer. Veuillez confirmer votre adresse e-mail pour activer votre compte.",
+      "body": "Veuillez confirmer cette adresse e-mail pour votre compte Plate Optimizer.",
       "cta": "Vérifier l'e-mail",
-      "ignore": "Si vous n'avez pas créé de compte, vous pouvez ignorer cet e-mail en toute sécurité."
+      "ignore": "Si vous n'attendiez pas cet e-mail, vous pouvez l'ignorer en toute sécurité."
+    },
+    "emailChange": {
+      "subject": "Votre e-mail est en cours de modification",
+      "heading": "Changement d'e-mail demandé",
+      "body": "Une demande de changement d'adresse e-mail a été faite sur votre compte Plate Optimizer. Si c'était vous, aucune action n'est requise ici — confirmez depuis votre nouvelle boîte de réception. Sinon, connectez-vous et sécurisez votre compte.",
+      "cta": "Vérifier votre compte",
+      "ignore": "Votre e-mail ne changera pas tant que la nouvelle adresse n'est pas confirmée."
     },
     "resetPassword": {
       "subject": "Réinitialisez votre mot de passe",
@@ -115,12 +151,15 @@
       "passwordRequired": "Saisissez votre mot de passe.",
       "passwordMismatch": "Les mots de passe ne correspondent pas.",
       "nameRequired": "Saisissez votre nom.",
-      "nameMax": "Le nom doit comporter au plus 100 caractères."
+      "nameMax": "Le nom doit comporter au plus 100 caractères.",
+      "passwordUnchanged": "Choisissez un mot de passe différent de l'actuel.",
+      "emailUnchanged": "Saisissez un e-mail différent de l'actuel."
     },
     "errors": {
       "generic": "Une erreur s'est produite. Veuillez réessayer.",
       "emailExists": "Un compte existe déjà avec cet e-mail.",
       "invalidCredentials": "E-mail ou mot de passe incorrect.",
+      "invalidCurrentPassword": "Votre mot de passe actuel est incorrect.",
       "emailNotVerified": "Veuillez vérifier votre e-mail avant de vous connecter.",
       "emailInvalid": "Saisissez une adresse e-mail valide.",
       "passwordPolicy": "Le mot de passe doit comporter entre 12 et 128 caractères.",
