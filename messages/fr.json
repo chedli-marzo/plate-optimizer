@@ -28,6 +28,11 @@
     "en": "English",
     "fr": "Français"
   },
+  "dashboard": {
+    "title": "Bienvenue, {name}",
+    "description": "Votre tableau de bord arrive bientôt.",
+    "signedInAs": "Connecté en tant que {email}"
+  },
   "email": {
     "verification": {
       "subject": "Vérifiez votre adresse e-mail",
