@@ -10,6 +10,7 @@ export const AUTH_ROUTES = {
   resetPassword: "/reset-password",
   verifyEmail: "/verify-email",
   dashboard: "/dashboard",
+  settings: "/dashboard/settings",
   home: "/",
 } as const
 

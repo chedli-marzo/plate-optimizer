@@ -31,7 +31,19 @@
   "dashboard": {
     "title": "Bienvenue, {name}",
     "description": "Votre tableau de bord arrive bientôt.",
-    "signedInAs": "Connecté en tant que {email}"
+    "signedInAs": "Connecté en tant que {email}",
+    "settingsLink": "Paramètres du compte"
+  },
+  "settings": {
+    "title": "Paramètres du compte",
+    "description": "Gérez les informations de votre compte.",
+    "name": {
+      "title": "Nom affiché",
+      "description": "Le nom affiché dans l'application.",
+      "label": "Nom",
+      "submit": "Enregistrer le nom",
+      "success": "Nom mis à jour."
+    }
   },
   "email": {
     "verification": {

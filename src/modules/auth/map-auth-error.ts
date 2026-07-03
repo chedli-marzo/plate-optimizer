@@ -19,7 +19,16 @@ const CODE_TO_KEY: Record<string, string> = {
   PASSWORD_TOO_LONG: "errors.passwordPolicy",
 }
 
-export function mapAuthError(error: { code?: string } | null | undefined): string {
-  const key = error?.code ? CODE_TO_KEY[error.code] : undefined
+/**
+ * Map a Better Auth error **code** to an i18n key. The single source shared by the client forms
+ * (`{ code }` from `authClient`) and the server (R9 Server Actions map an `APIError.body.code`
+ * surfaced as a `Result` error). Unknown/absent codes fall back to `generic`.
+ */
+export function mapAuthErrorCode(code: string | null | undefined): string {
+  const key = code ? CODE_TO_KEY[code] : undefined
   return key ?? "errors.generic"
+}
+
+export function mapAuthError(error: { code?: string } | null | undefined): string {
+  return mapAuthErrorCode(error?.code)
 }

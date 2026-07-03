@@ -46,6 +46,18 @@ API Route / Server Action → Feature Service → Repository / dbService → Pri
   transaction) — never per-entity access.
 - **Health is infrastructure** → `src/server/db/health.ts`, not a domain service.
 
+### Exception — auth-owned entities
+
+**Auth-owned tables (`user`, `session`, `account`, `verification`) use the
+authentication provider's server API (Better Auth `auth.api.*`) as their persistence
+layer, not a Prisma repository.** Writing these rows directly via Prisma would bypass
+provider-owned behavior — password hashing, session revocation, email re-verification,
+and lifecycle hooks — a security regression. The flow is otherwise unchanged
+(Server Action → Service → provider API): the service still owns business logic and is
+DI-tested behind a gateway port; only the persistence implementation differs.
+Application-owned entities keep the repository → Prisma pattern. Introduced by
+FT-010 · R9 (profile management).
+
 ## Options Considered
 
 ### Option A — Centralize all data access in `src/server/data-service/*`

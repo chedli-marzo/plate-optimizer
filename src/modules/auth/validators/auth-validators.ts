@@ -39,6 +39,10 @@ const loginSchema = z.object({
   password: z.string().min(1, { message: "validation.passwordRequired" }),
 })
 
+// Profile display-name update (R9) — same rule as registration's `name`, stated via the shared
+// `name` schema so the frontend form and the server action can never diverge.
+const profileNameSchema = z.object({ name })
+
 const forgotPasswordSchema = z.object({ email })
 
 const resendVerificationSchema = z.object({ email })
@@ -57,6 +61,7 @@ export const authValidators = {
   forgotPassword: forgotPasswordSchema,
   resetPassword: resetPasswordSchema,
   resendVerification: resendVerificationSchema,
+  profileName: profileNameSchema,
 } as const
 
 export type RegisterInput = z.infer<typeof registerSchema>
@@ -64,3 +69,4 @@ export type LoginInput = z.infer<typeof loginSchema>
 export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>
 export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>
 export type ResendVerificationInput = z.infer<typeof resendVerificationSchema>
+export type ProfileNameInput = z.infer<typeof profileNameSchema>

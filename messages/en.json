@@ -31,7 +31,19 @@
   "dashboard": {
     "title": "Welcome, {name}",
     "description": "Your dashboard is coming soon.",
-    "signedInAs": "Signed in as {email}"
+    "signedInAs": "Signed in as {email}",
+    "settingsLink": "Account settings"
+  },
+  "settings": {
+    "title": "Account settings",
+    "description": "Manage your account details.",
+    "name": {
+      "title": "Display name",
+      "description": "The name shown across the app.",
+      "label": "Name",
+      "submit": "Save name",
+      "success": "Name updated."
+    }
   },
   "email": {
     "verification": {
