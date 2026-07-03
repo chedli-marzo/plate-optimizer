@@ -39,9 +39,12 @@ Two distinct integration layers, kept separate on purpose:
 mock the service and framework seams (below). Already the pattern for
 `profile.service.test.ts`.
 
-**2. Auth flows — a test-only Better Auth instance (memory adapter).** Verified present:
-`better-auth/adapters/memory-adapter`. It runs the real sign-up/sign-in/verify/reset/
-rate-limit code paths in-process — no Neon, no Docker.
+**2. Auth flows — a test-only Better Auth instance (memory adapter).** Verified at build:
+Better Auth falls back to its **bundled in-memory adapter when no `database` option is
+given** (`adapter-base.mjs`: no database → dynamic-import `@better-auth/memory-adapter`,
+already a transitive dep — **no new dependency, and the `better-auth/adapters/memory-adapter`
+subpath is _not_ exported, so don't import it directly**). It runs the real
+sign-up/sign-in/verify/reset/rate-limit code paths in-process — no Neon, no Docker.
 
 **Scope it honestly — this proves _behavior_, not Postgres semantics.** A memory-backed
 instance is a configuration production never runs, so it must **not** be used to claim
@@ -59,9 +62,10 @@ is the **observable behavior** the feature promises:
 Testcontainers or a disposable local instance) is the upgrade path — **not MVP**. Until
 then, DB guarantees are Better Auth's to keep, and we don't fake a pass for them.
 
-> **Verify the Better Auth testing API during implementation** — the memory adapter's
-> export/signature and that it honors `requireEmailVerification` + rate-limit special
-> rules. If a detail differs, adjust the fixture; the app instance is untouched.
+> **Verified at build:** the in-memory fallback honors `requireEmailVerification` (unverified
+> sign-in → 403) and the built-in rate-limit special rules (429 after 3 sign-in attempts). The
+> reset token is a **URL path segment**, not a query param, so the mailbox captures the hook's
+> `token` argument directly rather than parsing the URL.
 
 ### Assert behavior, never implementation
 
@@ -170,17 +174,35 @@ Closes the R9-deferred action-test item.
   - **password change** — with two sessions, change the password; **the other session no
     longer authenticates**, the current one still does (R9 deferral — behavioral).
   - **rate-limit 429** — **fully isolated** (fresh instance, fresh storage, fresh key) so
-    a tripped counter can't leak into other tests; drive `/sign-in/email` past the limit,
-    assert 429 (R10 deferral).
+    a tripped counter can't leak into other tests; driven through `auth.handler(Request)`
+    (the limiter is HTTP middleware — `auth.api.*` calls bypass it), assert 429 (R10 deferral).
+
+> **Delta at build — a production defect was fixed here.** No new dependency was needed:
+> with **no `database` option**, Better Auth falls back to its bundled in-memory adapter
+> (`adapter-base.mjs`), so `createTestAuth()` just omits `database`. While pinning the R6
+> reset-invalidation behavior, the integration pass found the app did **not** invalidate
+> sessions on password reset — Better Auth only does so when
+> `emailAndPassword.revokeSessionsOnPasswordReset` is set, and `auth.ts` was missing it (a
+> real security gap). Per the "correctness/security outranks the no-prod-code guideline"
+> call, the one-line flag was added to `auth.ts` and the regression test now guards it. This
+> is the one intentional production change in R11 — a configuration correction, not feature
+> work. The password-change test follows the **rotated** session cookie Better Auth returns
+> on change, so "current session survives" is asserted correctly.
 
 ```text
-test(auth): auth-flow integration fixture + behavior tests (R11 · C2)
+fix(auth): invalidate sessions on password reset; add auth-flow integration suite (R11 · C2)
 
-Add a test-only memory-adapter auth instance and a mailbox capture helper,
-then assert observable behavior (not DB rows) with no external infra:
-sign-up/sign-in, verified-only sign-in, email verification, reset and
-password-change session invalidation (prior session can no longer
-authenticate), and an isolated rate-limit 429.
+The R11 integration pass found the app did not revoke sessions on password
+reset — Better Auth only does so when revokeSessionsOnPasswordReset is set,
+which auth.ts was missing (a security defect). Add the flag and pin it with
+a regression test.
+
+Add a test-only in-memory Better Auth instance (no `database` → bundled
+memory adapter) + a mailbox capture helper, then assert observable behavior
+(not DB rows) with no external infra: sign-up/sign-in, verified-only
+sign-in, email verification, reset + password-change session invalidation
+(prior session can no longer authenticate), and an isolated rate-limit 429
+driven through the HTTP handler.
 
 DB semantics (transactions, cascade) stay Better Auth's guarantee — a real
 test-Postgres pass is the documented, non-MVP upgrade.
@@ -252,14 +274,17 @@ render/service. R11 adds none.
 
 ## Definition of Done
 
-- [ ] Action-layer integration tests cover all three profile actions (C1).
-- [ ] Memory-adapter fixture + mailbox helper run the real flows with no external infra (C2).
-- [ ] Reset **and** password-change invalidation asserted **behaviorally** (prior session
+- [x] Action-layer integration tests cover all three profile actions (C1) — 11 tests.
+- [x] Memory-adapter fixture + mailbox helper run the real flows with no external infra (C2).
+- [x] Reset **and** password-change invalidation asserted **behaviorally** (prior session
       can't authenticate) — closes the R6 + R9 deferrals; **DB-semantics fidelity deferred**
       to a future real-Postgres pass.
-- [ ] Isolated rate-limit 429 asserted (C2) — closes the R10 deferral.
+- [x] Isolated rate-limit 429 asserted (C2) — closes the R10 deferral.
 - [ ] E2E covers routing/redirect, the login journey, and the safe-redirect regression (C3).
-- [ ] **No production code beyond test-only wiring; no new runtime infra.**
+- [~] **No production code beyond test-only wiring** — **one intentional exception:** C2's
+  integration pass surfaced a security defect (sessions not revoked on password reset), so
+  `auth.ts` gained `revokeSessionsOnPasswordReset: true`. A configuration correction, not
+  feature work; guarded by a regression test. No new runtime infra, no new dependency.
 - [ ] No secrets/tokens/URLs/IPs logged by any test helper; captured URLs stay in-process.
 - [ ] Parent Acceptance + Exit Criteria ticked; R6/R9/R10 deferred DoD items flipped to
       done with a pointer to the R11 test.

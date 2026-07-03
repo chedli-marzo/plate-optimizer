@@ -43,6 +43,11 @@ export const auth = betterAuth({
     requireEmailVerification: true,
     minPasswordLength: MIN_PASSWORD_LENGTH,
     maxPasswordLength: MAX_PASSWORD_LENGTH,
+    // Security (R6, verified in R11): a password reset must invalidate every existing
+    // session, so a stolen/active session can't outlive the reset that was meant to lock
+    // the attacker out. Better Auth only does this when the flag is set — the R11
+    // integration pass caught that it was missing and pinned it with a regression test.
+    revokeSessionsOnPasswordReset: true,
     sendResetPassword: async ({ user, url }) => {
       const result = await emailService.sendPasswordResetEmail({ to: user.email, url })
       if (!result.ok) {

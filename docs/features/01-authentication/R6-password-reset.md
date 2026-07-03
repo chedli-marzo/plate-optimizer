@@ -209,9 +209,12 @@ Authored under R11 / the R9 harness. For R6:
       persisted); invalid/expired state with a "request new link" action; reset form →
       explicit success message → `/login`; passwords preserved on network failure (RHF); i18n.
 - [x] Tokens opaque, supplied/consumed only by Better Auth (single-use + expiry).
-- [ ] **Session invalidation on reset confirmed by an integration test.** — **DEFERRED to
-      R11**: needs a live/adapter-backed session (not a pure unit mock). Behavior is Better
-      Auth's default; pinning it belongs with the R11 integration pass.
+- [x] **Session invalidation on reset confirmed by an integration test.** — **Closed in R11
+      (2026-07-03).** The integration pass found this was **not** Better Auth's default: it
+      revokes sessions on reset only when `emailAndPassword.revokeSessionsOnPasswordReset`
+      is set, which the app config was missing — so a reset left existing sessions valid (a
+      security defect). The flag was added to `auth.ts` and a regression test now asserts the
+      behavior (a pre-reset session no longer authenticates). See R11 · C2.
 - [x] No open redirect (`redirectTo` is a fixed internal path).
 - [x] Reuses `(auth)` layout + shared components + `mapAuthError`; client uses only
       `auth-client`.
