@@ -22,16 +22,27 @@ const CODE_TO_KEY: Record<string, string> = {
   PASSWORD_TOO_LONG: "errors.passwordPolicy",
 }
 
-/**
- * Map a Better Auth error **code** to an i18n key. The single source shared by the client forms
- * (`{ code }` from `authClient`) and the server (R9 Server Actions map an `APIError.body.code`
- * surfaced as a `Result` error). Unknown/absent codes fall back to `generic`.
- */
-export function mapAuthErrorCode(code: string | null | undefined): string {
+// A rate-limit rejection (R10) is HTTP 429 with **no** error `code` (the body is just a
+// message) — so it must be matched by status, not code, or it falls through to `generic`.
+const HTTP_TOO_MANY_REQUESTS = 429
+
+function codeToKey(code: string | null | undefined): string {
   const key = code ? CODE_TO_KEY[code] : undefined
   return key ?? "errors.generic"
 }
 
-export function mapAuthError(error: { code?: string } | null | undefined): string {
-  return mapAuthErrorCode(error?.code)
+/**
+ * Map a Better Auth error to an i18n key. The **single** public mapper, shared by the
+ * client forms (`BetterFetchError` → `{ status, code }` from `authClient`) and the server
+ * (R9 Server Actions surface a normalized `{ code }` from an `APIError.body.code`).
+ *
+ * Status-aware: a `429` maps to `errors.tooManyRequests` (R10) regardless of code;
+ * otherwise it maps by `code`, falling back to `generic`. Non-enumerating throughout.
+ * Keys are relative to the `auth` namespace, resolved via `useTranslations("auth")`.
+ */
+export function mapAuthError(
+  error: { status?: number | null; code?: string | null } | null | undefined,
+): string {
+  if (error?.status === HTTP_TOO_MANY_REQUESTS) return "errors.tooManyRequests"
+  return codeToKey(error?.code)
 }

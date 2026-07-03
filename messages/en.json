@@ -164,7 +164,8 @@
       "emailInvalid": "Enter a valid email address.",
       "passwordPolicy": "Password must be between 12 and 128 characters.",
       "invalidToken": "This link is invalid or has expired.",
-      "logoutFailed": "Couldn't sign you out. Please try again."
+      "logoutFailed": "Couldn't sign you out. Please try again.",
+      "tooManyRequests": "Too many attempts. Please wait a moment and try again."
     }
   }
 }

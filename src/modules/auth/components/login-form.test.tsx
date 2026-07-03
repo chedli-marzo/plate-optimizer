@@ -56,6 +56,20 @@ describe("LoginForm", () => {
     expect(replace).not.toHaveBeenCalled()
   })
 
+  it("shows the localized rate-limit message on a 429 (no error code)", async () => {
+    // Better Auth returns 429 with no `code`; the status-aware mapper must catch it (R10).
+    signInEmail.mockResolvedValue({ error: { status: 429 } })
+    const user = userEvent.setup()
+    renderForm()
+
+    await fill(user)
+    await user.click(screen.getByRole("button", { name: "Sign in" }))
+
+    const alert = await screen.findByRole("alert")
+    expect(alert.textContent).toBe("Too many attempts. Please wait a moment and try again.")
+    expect(replace).not.toHaveBeenCalled()
+  })
+
   it("offers a resend link when the account is unverified", async () => {
     signInEmail.mockResolvedValue({ error: { code: "EMAIL_NOT_VERIFIED" } })
     const user = userEvent.setup()

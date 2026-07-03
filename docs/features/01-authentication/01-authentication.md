@@ -192,7 +192,9 @@ Requirements` convention.
 - [ ] Authenticated users are redirected away from `(auth)` routes.
 - [x] Profile: display name update + password change succeed with validation. (R9;
       email change → re-verify also shipped.)
-- [ ] Rate limiting rejects brute-force attempts with a clear, localized error.
+- [x] Rate limiting rejects brute-force attempts with a clear, localized error. (R10;
+      built-in limiter + DB storage. Note: Server-Action `auth.api.*` calls — change
+      password/email — bypass the HTTP-route limiter; accepted for MVP.)
 - [ ] `prisma migrate` applies the auth schema against Neon (via `DIRECT_URL`); live
       queries succeed.
 - [ ] No secrets logged; auth errors are meaningful, not internal detail.
@@ -207,7 +209,9 @@ Requirements` convention.
 - **Login before verification** → blocked with a resend option, not a generic error.
 - **Expired / reused reset or verification token** → friendly "link expired, request a
   new one".
-- **Password change with wrong current password** → rejected, rate-limited.
+- **Password change with wrong current password** → rejected. (Not rate-limited: it runs
+  via a Server Action calling `auth.api.*` in-process, which bypasses R10's HTTP-route
+  limiter — see R10.)
 - **Session expiry mid-use** → next server action/route redirects to `/login`.
 - **Missing `DIRECT_URL`** → migrations fail fast with a clear message (pooled endpoint
   can't run DDL reliably).

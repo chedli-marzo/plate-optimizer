@@ -2,7 +2,7 @@
 
 **Feature:** FT-010 · Authentication
 **Depends on:** R1 (DB schema + migration flow, `DIRECT_URL`), R2 (Better Auth instance + `[...all]` handler), R4/R5/R6/R7 (the endpoints being limited: login, register, reset, verification resend)
-**Status:** Planned
+**Status:** R10 COMPLETE (2026-07-03) — C1+C2 implemented, all gates green (129 tests). Pending user commits + migration apply to Neon.
 **Last Updated:** 2026-07-03
 
 > Brute-force and abuse protection for the authentication endpoints. Enable **Better
@@ -180,6 +180,25 @@ moving part, and R1 established that flow.
 
 > **Migration gate:** `DIRECT_URL` must be set (R1).
 
+**Delta at build:** no BA CLI in the project (R1 hand-wrote the schema too), so the
+`RateLimit` model was added by hand to match Better Auth's canonical shape (`key`,
+`count`, `lastRequest` + a `key` index) and the migration SQL was written offline (a
+shadow DB is needed for `prisma migrate diff --from-migrations`, unavailable here) — a
+single additive `CREATE TABLE`. **The migration is not applied to Neon** (user applies
+`pnpm db:migrate`/`db:deploy`).
+
+```text
+feat(auth): enable Better Auth rate limiting with database storage (R10 · C1)
+
+Enable the built-in request limiter on /api/auth/* (enabled in all envs,
+storage: "database" so counters survive serverless instances). Add the
+RateLimit model + additive migration. Rely on Better Auth's built-in
+special rules; no customRules yet.
+
+Correct R9 wording: change-password/email run via auth.api.* in-process
+and bypass the HTTP-route limiter.
+```
+
 ### C2 — Surface the 429 in the UI (client) + i18n + tests
 
 **Time:** ~half-day · **Complexity:** 2/5 — one mapper change, an i18n key, and updating
@@ -196,6 +215,25 @@ the mapper call in the auth forms.
 - Tests — `mapAuthError`: `{ status: 429 }` → `tooManyRequests`; `{ status: 400, code:
 "INVALID_EMAIL_OR_PASSWORD" }` → existing key; unknown → `generic`. Component: a mocked
   429 shows the localized `role="alert"` message on at least login + forgot-password.
+
+**Delta at build:** forms already pass the whole `error` object to the mapper, and
+`BetterFetchError` carries `.status` — so the login/register/reset call sites needed **no
+change** (they pick up the 429 automatically); only the mapper signature and the three
+`settings/actions.ts` call sites (`{ code }`) changed. **forgot-password + resend
+intentionally swallow the `{ error }` result** (non-enumerating — always the same
+confirmation), so a 429 there is absorbed silently, by design; the component 429 test is
+on **login** instead. `retryAfter` was **not** plumbed — `BetterFetchError` doesn't
+cleanly surface response headers and the UI ignores it (deferred per the "wire when
+available" note).
+
+```text
+feat(auth): surface rate-limit 429s with a localized message (R10 · C2)
+
+Collapse the auth error mapper into one status-aware mapAuthError({ status,
+code }): a 429 (which carries no error code) maps to errors.tooManyRequests,
+else map by code. Add the en/fr key; update login/register/reset + settings
+actions. forgot-password/resend stay non-enumerating (errors swallowed).
+```
 
 ---
 
@@ -247,20 +285,47 @@ the mapper call in the auth forms.
 
 ## Definition of Done
 
-- [ ] Better Auth `rateLimit` enabled in all envs; `storage: "database"`.
-- [ ] `RateLimit` model **generated** (not hand-written) + migration applied against Neon
-      via `DIRECT_URL`.
-- [ ] Built-in special rules relied on (documented); any override lives in one constants
-      object, not scattered.
-- [ ] 429 surfaced as a localized, non-enumerating `errors.tooManyRequests` (en/fr) via a
-      single status-aware `mapAuthError({ status, code })`; auth forms updated.
-- [ ] `X-Retry-After` preserved in the surfaced error shape where the client exposes it
-      (UI may ignore it).
-- [ ] Server-Action limiter gap documented; R9 + parent-doc wording corrected.
-- [ ] No hard account lock introduced (rate-limit only).
-- [ ] No secrets/attempted credentials/IPs logged; 429 leaks no limiter internals.
-- [ ] typecheck, lint, format, build, `pnpm test` all green.
-- [ ] `01-authentication.md` rate-limiting acceptance box + this doc updated on completion.
+- [x] Better Auth `rateLimit` enabled in all envs; `storage: "database"`.
+- [x] `RateLimit` model added (hand-written to BA's canonical shape — no CLI in the
+      project, as with R1) + migration authored. **Migration not yet applied to Neon** —
+      user runs `pnpm db:migrate`/`db:deploy` (needs `DIRECT_URL`).
+- [x] Built-in special rules relied on (documented); no `customRules` added — constants
+      block stays a documented extension point.
+- [x] 429 surfaced as a localized, non-enumerating `errors.tooManyRequests` (en/fr) via a
+      single status-aware `mapAuthError({ status, code })`; call sites updated.
+- [~] `X-Retry-After` **not** preserved — `BetterFetchError` doesn't cleanly expose
+  response headers and the UI ignores it; deferred (mapper matches on status).
+- [x] Server-Action limiter gap documented; R9 wording corrected (2 spots).
+- [x] No hard account lock introduced (rate-limit only).
+- [x] No secrets/attempted credentials/IPs logged; 429 leaks no limiter internals.
+- [x] typecheck, lint, format, build, `pnpm test` (129) all green.
+- [x] `01-authentication.md` rate-limiting acceptance box + this doc updated on completion.
+
+---
+
+## Completion notes (2026-07-03)
+
+**Delivered:** C1 (enable limiter + `storage: "database"` + `RateLimit` model + additive
+migration + R9 wording fix), C2 (single status-aware `mapAuthError`, `errors.tooManyRequests`
+en/fr, 4 new tests → **129 total green**). typecheck · lint · format · build all pass.
+
+**Design deltas from the plan (all intentional):**
+
+- **`RateLimit` model hand-written**, not CLI-generated — the project has no `@better-auth/cli`
+  and R1 set the precedent of hand-authoring the auth schema. Matched BA's canonical shape
+  (`key`/`count`/`lastRequest`) + a `key` index; migration SQL written offline (no shadow DB for
+  `migrate diff` here) as one additive `CREATE TABLE "RateLimit"`.
+- **No `customRules`** — Better Auth's built-in special rules are stricter than the original
+  proposal, so we rely on them; the constants block remains a documented extension point.
+- **Form call sites unchanged** — they already pass the whole `error`, and `BetterFetchError`
+  carries `.status`, so the 429 is picked up automatically; only the mapper + the three
+  `settings/actions.ts` sites changed. **forgot-password/resend swallow errors** (non-enumerating),
+  so the component 429 test lives on **login**.
+- **`retryAfter` not plumbed** — deferred (see DoD).
+
+**Deferred to R11:** the rate-limit **rejection integration test** (drive `/sign-in/email` past
+the limit → assert 429) and any E2E 429 surfacing. **Not manually exercised** against a live
+limiter/Neon — the migration must be applied first (`pnpm db:migrate`).
 
 ---
 
