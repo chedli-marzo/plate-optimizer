@@ -182,23 +182,28 @@ Authored under R11 / the R9 harness. For R7:
 
 ## Definition of Done for R7
 
-- [ ] `authValidators.resendVerification`; inferred type; unit test.
-- [ ] `AUTH_ROUTES.verifyEmail` + `AUTH_QUERY` (`verified`/`email`/`next`) constants; no
+- [x] `authValidators.resendVerification`; inferred type; unit test.
+- [x] `AUTH_ROUTES.verifyEmail` + `AUTH_QUERY` (`verified`/`email`/`next`) constants; no
       scattered path/param literals.
-- [ ] `/verify-email` — resend page, **non-enumerating** confirmation, `?email=` prefill
+- [x] `/verify-email` — resend page, **non-enumerating** confirmation, `?email=` prefill
       (never trusted), i18n, accessible.
-- [ ] Verification `callbackURL` wired at **register + resend to the same value** → lands on
+- [x] Verification `callbackURL` wired at **register + resend to the same value** → lands on
       `login?verified=1`; `autoSignInAfterVerification: false`.
-- [ ] `LoginForm` `EMAIL_NOT_VERIFIED` → blocked message (via `mapAuthError`) + resend link.
-- [ ] Login page renders a **transient** `VerifiedBanner` on `?verified` that strips the
+- [x] `LoginForm` `EMAIL_NOT_VERIFIED` → blocked message (via `mapAuthError`) + resend link.
+- [x] Login page renders a **transient** `VerifiedBanner` on `?verified` that strips the
       query after showing (no permanent banner on refresh/bookmark).
-- [ ] `?verified` is informational only — never affects auth state.
-- [ ] No open redirect (`callbackURL` fixed internal); non-enumerating; resend subject to
+- [x] `?verified` is informational only — never affects auth state.
+- [x] No open redirect (`callbackURL` fixed internal); non-enumerating; resend subject to
       Better Auth rate limiting (configured R10); client uses only `auth-client`.
-- [ ] i18n `verifyEmail.*` + `login.verifiedBanner` in en + fr; no hardcoded strings.
-- [ ] `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm build`, `pnpm test` pass.
+- [x] i18n `verifyEmail.*` + `login.verifiedBanner` in en + fr; no hardcoded strings.
+- [x] `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm build`, `pnpm test` pass.
 
-**Status: PLANNED.**
+**Status: R7 COMPLETE (2026-07-03).** Pending user commits.
+Verified: 79 tests green; `/verify-email` builds. Callback-propagation test pins register +
+resend to the same URL. Login page's `?verified` conditional is trivial wiring — the
+banner's behavior (message + query-strip) is tested directly on `VerifiedBanner`. Live flow
+(register → verify link → banner → sign in) not manually re-run (needs Resend creds; the R4
+smoke already proved delivery).
 
 > **Next:** R8 — route protection (`(dashboard)` guard via `requireUser` with a validated
 > `next` redirect; `(auth)` group already redirects logged-in users).
