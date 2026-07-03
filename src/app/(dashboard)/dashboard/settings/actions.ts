@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache"
 
 import { env } from "@/config/env"
 import { AUTH_ROUTES } from "@/modules/auth/constants/auth-routes"
-import { mapAuthErrorCode } from "@/modules/auth/map-auth-error"
+import { mapAuthError } from "@/modules/auth/map-auth-error"
 import { authValidators } from "@/modules/auth/validators"
 import { requireUser } from "@/server/auth/session"
 import { profileService } from "@/server/di"
@@ -48,7 +48,7 @@ export async function updateNameAction(input: { name: string }): Promise<UpdateN
         event: "profile_name_update_rejected",
         userId: session.user.id,
       })
-      return { ok: false, error: mapAuthErrorCode(result.error.code) }
+      return { ok: false, error: mapAuthError({ code: result.error.code }) }
     }
 
     revalidatePath(AUTH_ROUTES.dashboard)
@@ -92,7 +92,7 @@ export async function changePasswordAction(input: {
         event: "password_change_rejected",
         userId: session.user.id,
       })
-      return { ok: false, error: mapAuthErrorCode(result.error.code) }
+      return { ok: false, error: mapAuthError({ code: result.error.code }) }
     }
 
     logger.info("password changed", { event: "password_changed", userId: session.user.id })
@@ -129,7 +129,7 @@ export async function changeEmailAction(input: { newEmail: string }): Promise<Ac
         event: "email_change_rejected",
         userId: session.user.id,
       })
-      return { ok: false, error: mapAuthErrorCode(result.error.code) }
+      return { ok: false, error: mapAuthError({ code: result.error.code }) }
     }
 
     // Security heads-up to the current (old) address. Best-effort: `emailService` logs its own

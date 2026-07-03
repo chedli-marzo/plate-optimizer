@@ -164,7 +164,8 @@
       "emailInvalid": "Saisissez une adresse e-mail valide.",
       "passwordPolicy": "Le mot de passe doit comporter entre 12 et 128 caractères.",
       "invalidToken": "Ce lien est invalide ou a expiré.",
-      "logoutFailed": "La déconnexion a échoué. Veuillez réessayer."
+      "logoutFailed": "La déconnexion a échoué. Veuillez réessayer.",
+      "tooManyRequests": "Trop de tentatives. Veuillez patienter un instant avant de réessayer."
     }
   }
 }

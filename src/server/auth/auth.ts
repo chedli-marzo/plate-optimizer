@@ -91,6 +91,24 @@ export const auth = betterAuth({
     expiresIn: SESSION_EXPIRES_IN,
     updateAge: SESSION_UPDATE_AGE,
   },
+  rateLimit: {
+    // R10: brute-force / abuse protection on the `/api/auth/*` HTTP routes.
+    // - `enabled: true` overrides Better Auth's production-only default so preview
+    //   deploys are protected and the R11 rejection test is exercisable.
+    // - `storage: "database"` shares counters across serverless instances (the default
+    //   in-memory store is per-lambda and never trips on Vercel). Backed by the
+    //   `RateLimit` model (auth.prisma). Redis (`secondary-storage`) is the upgrade path.
+    // We rely on Better Auth's built-in special rules (stricter limits on sign-in /
+    // sign-up / change-password / change-email / forget-password / verification resend);
+    // no `customRules` until we need to diverge.
+    //
+    // NOTE (gap): this limiter is HTTP middleware on the auth route handler. R9's
+    // change-password / change-email go through Server Actions calling `auth.api.*`
+    // in-process, so they bypass it — accepted for the MVP (authenticated surface, the
+    // user's own password). See R10-rate-limiting.md.
+    enabled: true,
+    storage: "database",
+  },
   advanced: {
     defaultCookieAttributes: {
       httpOnly: true,

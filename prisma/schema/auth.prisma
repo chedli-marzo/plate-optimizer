@@ -58,3 +58,17 @@ model Verification {
 
   @@index([identifier])
 }
+
+// FT-010 · R10 — Better Auth's built-in request rate limiter (ADR-006). Backs
+// `rateLimit.storage: "database"` in the auth config so counters are shared across
+// serverless instances (in-memory is per-lambda, useless on Vercel). Field shape is
+// Better Auth's own (`key`, `count`, `lastRequest`) — do not rename. Rows are written
+// and pruned exclusively by Better Auth, never by hand.
+model RateLimit {
+  id          String  @id @default(cuid())
+  key         String?
+  count       Int?
+  lastRequest BigInt?
+
+  @@index([key])
+}
