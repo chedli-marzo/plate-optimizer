@@ -60,10 +60,28 @@
       "signUp": "Créez-en un",
       "forgot": "Mot de passe oublié ?"
     },
+    "forgotPassword": {
+      "title": "Réinitialisez votre mot de passe",
+      "description": "Saisissez votre e-mail et nous vous enverrons un lien de réinitialisation.",
+      "submit": "Envoyer le lien",
+      "sentTitle": "Vérifiez votre e-mail",
+      "sentDescription": "Si un compte existe pour cet e-mail, nous avons envoyé un lien pour réinitialiser votre mot de passe.",
+      "backToLogin": "Retour à la connexion"
+    },
+    "resetPassword": {
+      "title": "Définir un nouveau mot de passe",
+      "description": "Choisissez un nouveau mot de passe pour votre compte.",
+      "submit": "Mettre à jour le mot de passe",
+      "success": "Mot de passe mis à jour. Connectez-vous avec votre nouveau mot de passe.",
+      "invalidTitle": "Lien expiré ou invalide",
+      "invalidDescription": "Ce lien de réinitialisation n'est plus valide. Demandez-en un nouveau.",
+      "requestNew": "Demander un nouveau lien"
+    },
     "fields": {
       "name": "Nom",
       "email": "E-mail",
-      "password": "Mot de passe"
+      "password": "Mot de passe",
+      "confirmPassword": "Confirmer le mot de passe"
     },
     "actions": {
       "logout": "Se déconnecter",
@@ -79,6 +97,7 @@
       "passwordMin": "Le mot de passe doit comporter au moins 12 caractères.",
       "passwordMax": "Le mot de passe doit comporter au plus 128 caractères.",
       "passwordRequired": "Saisissez votre mot de passe.",
+      "passwordMismatch": "Les mots de passe ne correspondent pas.",
       "nameRequired": "Saisissez votre nom.",
       "nameMax": "Le nom doit comporter au plus 100 caractères."
     },
@@ -89,6 +108,7 @@
       "emailNotVerified": "Veuillez vérifier votre e-mail avant de vous connecter.",
       "emailInvalid": "Saisissez une adresse e-mail valide.",
       "passwordPolicy": "Le mot de passe doit comporter entre 12 et 128 caractères.",
+      "invalidToken": "Ce lien est invalide ou a expiré.",
       "logoutFailed": "La déconnexion a échoué. Veuillez réessayer."
     }
   }

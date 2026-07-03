@@ -67,3 +67,42 @@ describe("authValidators.login", () => {
     expect(authValidators.login.safeParse({ email: "u@x.com", password: "" }).success).toBe(false)
   })
 })
+
+describe("authValidators.forgotPassword", () => {
+  it("validates and normalizes the email", () => {
+    const parsed = authValidators.forgotPassword.parse({ email: " User@Example.com " })
+    expect(parsed.email).toBe("user@example.com")
+  })
+
+  it("rejects an invalid email", () => {
+    expect(authValidators.forgotPassword.safeParse({ email: "nope" }).success).toBe(false)
+  })
+})
+
+describe("authValidators.resetPassword", () => {
+  const pw = "correct horse battery"
+
+  it("accepts matching valid passwords", () => {
+    expect(
+      authValidators.resetPassword.safeParse({ password: pw, confirmPassword: pw }).success,
+    ).toBe(true)
+  })
+
+  it("rejects mismatched passwords on confirmPassword", () => {
+    const result = authValidators.resetPassword.safeParse({
+      password: pw,
+      confirmPassword: "different one entirely",
+    })
+    expect(result.success).toBe(false)
+    if (!result.success) {
+      expect(result.error.issues.some((i) => i.path[0] === "confirmPassword")).toBe(true)
+    }
+  })
+
+  it("rejects a sub-policy password even when both match", () => {
+    expect(
+      authValidators.resetPassword.safeParse({ password: "short", confirmPassword: "short" })
+        .success,
+    ).toBe(false)
+  })
+})

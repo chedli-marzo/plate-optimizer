@@ -60,10 +60,28 @@
       "signUp": "Create one",
       "forgot": "Forgot your password?"
     },
+    "forgotPassword": {
+      "title": "Reset your password",
+      "description": "Enter your email and we'll send you a reset link.",
+      "submit": "Send reset link",
+      "sentTitle": "Check your email",
+      "sentDescription": "If an account exists for that email, we've sent a link to reset your password.",
+      "backToLogin": "Back to sign in"
+    },
+    "resetPassword": {
+      "title": "Set a new password",
+      "description": "Choose a new password for your account.",
+      "submit": "Update password",
+      "success": "Password updated. Please sign in with your new password.",
+      "invalidTitle": "Link expired or invalid",
+      "invalidDescription": "This password reset link is no longer valid. Request a new one.",
+      "requestNew": "Request a new link"
+    },
     "fields": {
       "name": "Name",
       "email": "Email",
-      "password": "Password"
+      "password": "Password",
+      "confirmPassword": "Confirm password"
     },
     "actions": {
       "logout": "Sign out",
@@ -79,6 +97,7 @@
       "passwordMin": "Password must be at least 12 characters.",
       "passwordMax": "Password must be at most 128 characters.",
       "passwordRequired": "Enter your password.",
+      "passwordMismatch": "Passwords don't match.",
       "nameRequired": "Enter your name.",
       "nameMax": "Name must be at most 100 characters."
     },
@@ -89,6 +108,7 @@
       "emailNotVerified": "Please verify your email before signing in.",
       "emailInvalid": "Enter a valid email address.",
       "passwordPolicy": "Password must be between 12 and 128 characters.",
+      "invalidToken": "This link is invalid or has expired.",
       "logoutFailed": "Couldn't sign you out. Please try again."
     }
   }

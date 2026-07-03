@@ -10,6 +10,7 @@ import { toast } from "sonner"
 
 import { Form } from "@/components/ui/form"
 import { signIn } from "@/lib/auth-client"
+import { AUTH_ROUTES } from "@/modules/auth/constants/auth-routes"
 import { mapAuthError } from "@/modules/auth/map-auth-error"
 import { authValidators, type LoginInput } from "@/modules/auth/validators"
 
@@ -41,7 +42,7 @@ export function LoginForm() {
       }
       // Re-fetch session-aware Server Components, then leave the auth page behind.
       router.refresh()
-      router.replace("/")
+      router.replace(AUTH_ROUTES.home)
     } catch {
       toast.error(t("errors.generic"))
     }
@@ -71,7 +72,7 @@ export function LoginForm() {
           />
           <div className="text-right">
             <Link
-              href="/forgot-password"
+              href={AUTH_ROUTES.forgotPassword}
               className="text-muted-foreground text-sm underline-offset-4 hover:underline"
             >
               {t("login.forgot")}
@@ -83,7 +84,7 @@ export function LoginForm() {
       <AuthFormFooter
         prompt={t("login.noAccount")}
         linkLabel={t("login.signUp")}
-        href="/register"
+        href={AUTH_ROUTES.register}
       />
     </>
   )

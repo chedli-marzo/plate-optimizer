@@ -39,11 +39,24 @@ const loginSchema = z.object({
   password: z.string().min(1, { message: "validation.passwordRequired" }),
 })
 
+const forgotPasswordSchema = z.object({ email })
+
+const resetPasswordSchema = z
+  .object({ password, confirmPassword: z.string() })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: "validation.passwordMismatch",
+    path: ["confirmPassword"],
+  })
+
 export const authValidators = {
   register: registerSchema,
   login: loginSchema,
   password,
+  forgotPassword: forgotPasswordSchema,
+  resetPassword: resetPasswordSchema,
 } as const
 
 export type RegisterInput = z.infer<typeof registerSchema>
 export type LoginInput = z.infer<typeof loginSchema>
+export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>
+export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>

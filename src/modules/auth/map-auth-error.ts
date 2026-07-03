@@ -13,6 +13,7 @@ const CODE_TO_KEY: Record<string, string> = {
   INVALID_EMAIL_OR_PASSWORD: "errors.invalidCredentials",
   USER_NOT_FOUND: "errors.invalidCredentials",
   EMAIL_NOT_VERIFIED: "errors.emailNotVerified",
+  INVALID_TOKEN: "errors.invalidToken",
   INVALID_EMAIL: "errors.emailInvalid",
   PASSWORD_TOO_SHORT: "errors.passwordPolicy",
   PASSWORD_TOO_LONG: "errors.passwordPolicy",

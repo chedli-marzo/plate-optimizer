@@ -8,6 +8,7 @@ import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
 import { signOut } from "@/lib/auth-client"
+import { AUTH_ROUTES } from "@/modules/auth/constants/auth-routes"
 
 /**
  * Sign-out control (FT-010 · R5).
@@ -33,7 +34,7 @@ export function LogoutButton() {
         return
       }
       router.refresh()
-      router.replace("/login")
+      router.replace(AUTH_ROUTES.login)
     } catch {
       toast.error(t("errors.logoutFailed"))
       setPending(false)

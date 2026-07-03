@@ -9,6 +9,7 @@ import { toast } from "sonner"
 
 import { Form } from "@/components/ui/form"
 import { signUp } from "@/lib/auth-client"
+import { AUTH_ROUTES } from "@/modules/auth/constants/auth-routes"
 import { mapAuthError } from "@/modules/auth/map-auth-error"
 import { authValidators, type RegisterInput } from "@/modules/auth/validators"
 
@@ -89,7 +90,7 @@ export function RegisterForm() {
       <AuthFormFooter
         prompt={t("register.haveAccount")}
         linkLabel={t("register.signIn")}
-        href="/login"
+        href={AUTH_ROUTES.login}
       />
     </>
   )
