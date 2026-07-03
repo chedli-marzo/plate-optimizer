@@ -253,8 +253,9 @@ currentPassword, newPassword, revokeOtherSessions: true, headers })`.
 - `changePassword` validator (see Design — `confirmPassword` UI-only; `new !==
 current`).
 - `ChangePasswordForm` (three `PasswordField`s; `current-password` / `new-password`).
-- Wrong current password → non-enumerating, rate-limited (R10) error; other sessions
-  revoked, current one survives.
+- Wrong current password → non-enumerating error; other sessions revoked on success,
+  current one survives. (Not rate-limited: this runs through a Server Action calling
+  `auth.api.*` in-process, which bypasses R10's HTTP-route limiter — see R10.)
 - Tests — service forwards `revokeOtherSessions: true`; wrong-password throw → `Result`
   error; validator mismatch + `new==current`; component mismatch + success paths.
 
@@ -283,7 +284,8 @@ current`).
 
 ## Edge cases
 
-- **Wrong current password** → rejected, non-enumerating, rate-limited (R10).
+- **Wrong current password** → rejected, non-enumerating. (Not covered by R10's limiter —
+  the Server Action calls `auth.api.*` in-process, bypassing the HTTP-route middleware.)
 - **New password == current** → rejected client + server (refine).
 - **New email == current** → rejected by validator _and_ Better Auth; no re-verification.
 - **Email already in use** → Better Auth handles it; map to a non-enumerating message.
