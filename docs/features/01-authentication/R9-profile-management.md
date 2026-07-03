@@ -2,7 +2,7 @@
 
 **Feature:** FT-010 · Authentication
 **Depends on:** R2 (Better Auth server instance), R3 (session helpers), R4 (transactional email), R5 (auth UI + validators), R8 (route protection / `(dashboard)` guard)
-**Status:** DRAFT — awaiting `go`
+**Status:** R9 COMPLETE (2026-07-03) — C1+C2+C3 implemented, all gates green. Pending user commits.
 **Last Updated:** 2026-07-03
 
 > The authenticated user manages their own account at `/dashboard/settings`:
@@ -338,22 +338,56 @@ current`).
 
 ## Definition of Done
 
-- [ ] Better-Auth-as-auth-data-layer confirmed; **ADR-012 exception note added**.
-- [ ] `profile.service` is framework-independent (no `next/headers`), returns `Result`,
+- [x] Better-Auth-as-auth-data-layer confirmed; **ADR-012 exception note added**.
+- [x] `profile.service` is framework-independent (no `next/headers`), returns `Result`,
       DI-wired via `AuthProfileGateway`, unit-tested with a mock gateway.
-- [ ] Server Actions authenticate (`requireUser`) + validate (Zod) + delegate only;
+- [x] Server Actions authenticate (`requireUser`) + validate (Zod) + delegate only;
       `confirmPassword` never leaves the action.
-- [ ] Identity derived from the session only; no client-supplied id accepted.
-- [ ] Password change forwards `revokeOtherSessions: true`; current session survives.
-- [ ] Email change (C3) re-verifies; current email authoritative until confirmed.
-- [ ] Mutations `revalidatePath("/dashboard")`; name update is optimistic (no full refresh).
-- [ ] Audit events logged (`profile_name_updated`, `password_changed`,
+- [x] Identity derived from the session only; no client-supplied id accepted.
+- [x] Password change forwards `revokeOtherSessions: true`; current session survives.
+- [x] Email change (C3) re-verifies; current email authoritative until confirmed.
+- [x] Mutations `revalidatePath("/dashboard")`; name update is optimistic (no full refresh).
+- [x] Audit events logged (`profile_name_updated`, `password_changed`,
       `email_change_requested`); nothing sensitive logged.
-- [ ] Error mapping centralized in `mapAuthErrorCode`; messages non-enumerating.
-- [ ] i18n en/fr for all new strings (incl. email copy); no hardcoded text.
-- [ ] Loading + `aria-live` success + error states on every form; responsive; dark mode.
-- [ ] typecheck, lint, format, build, `pnpm test` all green.
-- [ ] `01-authentication.md` acceptance box + this doc updated on completion.
+- [x] Error mapping centralized in `mapAuthErrorCode`; messages non-enumerating.
+- [x] i18n en/fr for all new strings (incl. email copy); no hardcoded text.
+- [x] Loading + `aria-live` success + error states on every form; responsive; dark mode.
+- [x] typecheck, lint, format, build, `pnpm test` all green.
+- [x] `01-authentication.md` acceptance box + this doc updated on completion.
+
+---
+
+## Completion notes (2026-07-03)
+
+**Delivered:** C1 (display name), C2 (change password → revoke other sessions), C3 (change
+email → re-verify). **125 tests green** (up from 94): profile service (mock gateway),
+`changeEmail`/`changePassword`/`profileName` validators, three form components (jsdom),
+`sendEmailChangeNotification` in EmailService + render layer. typecheck · lint · format ·
+build all pass. `/dashboard/settings` builds (route nests under `dashboard/` — group adds no
+segment).
+
+**Design deltas from the original plan (all intentional):**
+
+- **C3 email flow** — Better Auth 1.6.23 has **no `sendChangeEmailVerification` hook**. For a
+  verified current email, `changeEmail` emails the verify link to the **new** address via the
+  existing R4 `sendVerificationEmail` hook; the stored email is authoritative until confirmed.
+  So `user.changeEmail.enabled = true` is the only auth config. The shared verification copy was
+  **neutralized** to fit both signup and change (subjects/CTA unchanged → R4/R7 tests stayed
+  green), and the **old address gets an explicit security heads-up** (`sendEmailChangeNotification`,
+  best-effort) sent from the action.
+- **`revokeOtherSessions: true`** lives in the **service** (business policy), passed through the
+  port — asserted at the service boundary.
+- **`changeEmail` validator is a factory** `authValidators.changeEmail(currentEmail)` (static Zod
+  can't self-reference the current email); both form and action call it with the session email.
+- **`INVALID_PASSWORD`** (wrong current password) maps to a specific, non-enumerating message —
+  it's the authenticated user's own password.
+
+**Deferred to R11 (consolidated test pass):** action-level integration tests
+(`updateNameAction`/`changePasswordAction`/`changeEmailAction` with a mock service — unauth
+redirect, invalid-input short-circuit, `revalidatePath` on success), the full Playwright E2E
+journey, and the DB-level assertion that a password change actually deletes other session rows
+(pairs with the R6-deferred invalidation test). The live flow was **not** manually exercised
+against Neon/Resend — covered by unit + component tests.
 
 ---
 
