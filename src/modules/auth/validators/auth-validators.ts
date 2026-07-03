@@ -41,6 +41,8 @@ const loginSchema = z.object({
 
 const forgotPasswordSchema = z.object({ email })
 
+const resendVerificationSchema = z.object({ email })
+
 const resetPasswordSchema = z
   .object({ password, confirmPassword: z.string() })
   .refine((data) => data.password === data.confirmPassword, {
@@ -54,9 +56,11 @@ export const authValidators = {
   password,
   forgotPassword: forgotPasswordSchema,
   resetPassword: resetPasswordSchema,
+  resendVerification: resendVerificationSchema,
 } as const
 
 export type RegisterInput = z.infer<typeof registerSchema>
 export type LoginInput = z.infer<typeof loginSchema>
 export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>
 export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>
+export type ResendVerificationInput = z.infer<typeof resendVerificationSchema>

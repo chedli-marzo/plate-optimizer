@@ -8,5 +8,16 @@ export const AUTH_ROUTES = {
   register: "/register",
   forgotPassword: "/forgot-password",
   resetPassword: "/reset-password",
+  verifyEmail: "/verify-email",
   home: "/",
+} as const
+
+/**
+ * Transient auth query-param keys — kept here so they aren't scattered as string literals.
+ * These are UI hints only and never influence authentication decisions.
+ */
+export const AUTH_QUERY = {
+  verified: "verified",
+  email: "email",
+  next: "next",
 } as const

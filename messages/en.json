@@ -77,6 +77,16 @@
       "invalidDescription": "This password reset link is no longer valid. Request a new one.",
       "requestNew": "Request a new link"
     },
+    "verifyEmail": {
+      "title": "Verify your email",
+      "description": "Enter your email and we'll send you a new verification link.",
+      "submit": "Resend verification email",
+      "sentTitle": "Check your email",
+      "sentDescription": "If your account needs verification, we've sent a new link.",
+      "backToLogin": "Back to sign in",
+      "resendPrompt": "Didn't get the email?",
+      "resendLink": "Resend it"
+    },
     "fields": {
       "name": "Name",
       "email": "Email",

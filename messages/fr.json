@@ -77,6 +77,16 @@
       "invalidDescription": "Ce lien de réinitialisation n'est plus valide. Demandez-en un nouveau.",
       "requestNew": "Demander un nouveau lien"
     },
+    "verifyEmail": {
+      "title": "Vérifiez votre e-mail",
+      "description": "Saisissez votre e-mail et nous vous enverrons un nouveau lien de vérification.",
+      "submit": "Renvoyer l'e-mail de vérification",
+      "sentTitle": "Vérifiez votre e-mail",
+      "sentDescription": "Si votre compte nécessite une vérification, nous avons envoyé un nouveau lien.",
+      "backToLogin": "Retour à la connexion",
+      "resendPrompt": "Vous n'avez pas reçu l'e-mail ?",
+      "resendLink": "Renvoyer"
+    },
     "fields": {
       "name": "Nom",
       "email": "E-mail",
