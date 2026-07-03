@@ -56,6 +56,18 @@ describe("LoginForm", () => {
     expect(replace).not.toHaveBeenCalled()
   })
 
+  it("offers a resend link when the account is unverified", async () => {
+    signInEmail.mockResolvedValue({ error: { code: "EMAIL_NOT_VERIFIED" } })
+    const user = userEvent.setup()
+    renderForm()
+
+    await fill(user)
+    await user.click(screen.getByRole("button", { name: "Sign in" }))
+
+    const link = await screen.findByRole("link", { name: "Resend it" })
+    expect(link.getAttribute("href")).toBe("/verify-email?email=ada%40example.com")
+  })
+
   it("refreshes and navigates home on success", async () => {
     signInEmail.mockResolvedValue({ error: null })
     const user = userEvent.setup()

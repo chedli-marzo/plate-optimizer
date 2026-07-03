@@ -58,7 +58,8 @@
       "submit": "Se connecter",
       "noAccount": "Vous n'avez pas de compte ?",
       "signUp": "Créez-en un",
-      "forgot": "Mot de passe oublié ?"
+      "forgot": "Mot de passe oublié ?",
+      "verifiedBanner": "E-mail vérifié — veuillez vous connecter."
     },
     "forgotPassword": {
       "title": "Réinitialisez votre mot de passe",

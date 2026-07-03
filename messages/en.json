@@ -58,7 +58,8 @@
       "submit": "Sign in",
       "noAccount": "Don't have an account?",
       "signUp": "Create one",
-      "forgot": "Forgot your password?"
+      "forgot": "Forgot your password?",
+      "verifiedBanner": "Email verified — please sign in."
     },
     "forgotPassword": {
       "title": "Reset your password",

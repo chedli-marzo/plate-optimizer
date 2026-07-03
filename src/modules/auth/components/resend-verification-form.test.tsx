@@ -38,6 +38,10 @@ describe("ResendVerificationForm", () => {
     await user.type(screen.getByLabelText("Email"), "ada@example.com")
     await user.click(screen.getByRole("button", { name: "Resend verification email" }))
     await waitFor(() => expect(screen.getByText("Check your email")).toBeTruthy())
+    // Same callbackURL as RegisterForm's signUp.email — both entry points stay aligned.
+    expect(sendVerificationEmail).toHaveBeenCalledWith(
+      expect.objectContaining({ callbackURL: "http://localhost:3000/login?verified=1" }),
+    )
   })
 
   it("shows the SAME confirmation on error (non-enumerating)", async () => {

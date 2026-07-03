@@ -72,10 +72,13 @@ describe("RegisterForm", () => {
     await user.click(screen.getByRole("button", { name: "Create account" }))
 
     await waitFor(() => expect(screen.getByText("Check your email")).toBeTruthy())
-    expect(signUpEmail).toHaveBeenCalledWith({
-      name: "Ada Lovelace",
-      email: "ada@example.com",
-      password: "correct horse battery",
-    })
+    expect(signUpEmail).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: "Ada Lovelace",
+        email: "ada@example.com",
+        password: "correct horse battery",
+        callbackURL: "http://localhost:3000/login?verified=1",
+      }),
+    )
   })
 })

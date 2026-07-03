@@ -10,7 +10,7 @@ import { toast } from "sonner"
 
 import { Form } from "@/components/ui/form"
 import { signIn } from "@/lib/auth-client"
-import { AUTH_ROUTES } from "@/modules/auth/constants/auth-routes"
+import { AUTH_QUERY, AUTH_ROUTES } from "@/modules/auth/constants/auth-routes"
 import { mapAuthError } from "@/modules/auth/map-auth-error"
 import { authValidators, type LoginInput } from "@/modules/auth/validators"
 
@@ -23,6 +23,8 @@ export function LoginForm() {
   const t = useTranslations("auth")
   const router = useRouter()
   const [serverError, setServerError] = useState<string | null>(null)
+  // When set, the account exists but is unverified — offer a resend link for this email.
+  const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null)
 
   const form = useForm<LoginInput>({
     resolver: zodResolver(authValidators.login),
@@ -31,6 +33,7 @@ export function LoginForm() {
 
   const onSubmit = async (values: LoginInput) => {
     setServerError(null)
+    setUnverifiedEmail(null)
     try {
       const { error } = await signIn.email({
         email: values.email,
@@ -38,6 +41,7 @@ export function LoginForm() {
       })
       if (error) {
         setServerError(t(mapAuthError(error)))
+        if (error.code === "EMAIL_NOT_VERIFIED") setUnverifiedEmail(values.email)
         return
       }
       // Re-fetch session-aware Server Components, then leave the auth page behind.
@@ -53,9 +57,17 @@ export function LoginForm() {
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4" noValidate>
           {serverError ? (
-            <p role="alert" className="text-destructive text-sm">
-              {serverError}
-            </p>
+            <div role="alert" className="text-destructive space-y-1 text-sm">
+              <p>{serverError}</p>
+              {unverifiedEmail ? (
+                <Link
+                  href={`${AUTH_ROUTES.verifyEmail}?${AUTH_QUERY.email}=${encodeURIComponent(unverifiedEmail)}`}
+                  className="font-medium underline underline-offset-4"
+                >
+                  {t("verifyEmail.resendLink")}
+                </Link>
+              ) : null}
+            </div>
           ) : null}
           <TextField
             control={form.control}
