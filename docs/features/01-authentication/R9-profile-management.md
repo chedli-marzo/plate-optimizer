@@ -384,12 +384,15 @@ segment).
 - **`INVALID_PASSWORD`** (wrong current password) maps to a specific, non-enumerating message —
   it's the authenticated user's own password.
 
-**Deferred to R11 (consolidated test pass):** action-level integration tests
-(`updateNameAction`/`changePasswordAction`/`changeEmailAction` with a mock service — unauth
-redirect, invalid-input short-circuit, `revalidatePath` on success), the full Playwright E2E
-journey, and the DB-level assertion that a password change actually deletes other session rows
-(pairs with the R6-deferred invalidation test). The live flow was **not** manually exercised
-against Neon/Resend — covered by unit + component tests.
+**Closed in R11 (2026-07-03):** action-level integration tests shipped in R11 · C1
+(`updateNameAction`/`changePasswordAction`/`changeEmailAction` with a mocked service — unauth
+redirect, invalid-input short-circuit, service-error mapping, `revalidatePath` on success,
+session-only targeting). Password-change session invalidation is asserted **behaviorally** in
+R11 · C2 (the other session can no longer authenticate; the changing session survives via the
+rotated cookie) — pinned as behavior, not a DB-row assertion, so a Better Auth internal change
+won't break it. The full Playwright login journey stayed integration/unit-covered (documented
+E2E fallback — see R11-tests.md). The live flow was still **not** manually exercised against
+Neon/Resend — that remains the user's deploy smoke.
 
 ---
 

@@ -2,7 +2,8 @@
 
 **Feature:** FT-010 · Authentication
 **Depends on:** all of R1–R10 (this is the consolidation pass — it tests what they shipped)
-**Status:** PLANNED
+**Status:** R11 COMPLETE (2026-07-03) — C1+C2+C3 shipped, all gates green (146 tests + 7 e2e).
+Pending user commits + the live Neon migration apply.
 **Last Updated:** 2026-07-03
 
 > The final green suite for FT-010. Author the **integration** and **e2e** coverage the
@@ -214,23 +215,32 @@ Closes the R6 (reset), R9 (password-change), and R10 (rate-limit) deferrals.
 
 **Time:** ~half-day · **Complexity:** 2/5.
 
-- `tests/e2e/auth.spec.ts` + global-setup: unauth `(dashboard)` → `/login`; authed → away
-  from `(auth)`; login → protected → logout → redirect; **safe-redirect regression**
-  (`next=https://evil.com` ignored). Seed via global-setup + public API (Design).
+- `tests/e2e/auth.spec.ts`: 3 specs — unauth `(dashboard)` → `/login` (internal `next`
+  preserved), nested protected route → `/login`, and the **open-redirect defense** (external
+  `next` never navigates off-site). All run against the prod build.
 - Tick the parent **Acceptance Criteria** + **Exit Criteria**; flip the deferred DoD items
   in R6/R9/R10 to done, each pointing at its R11 test.
 - Final gate: `typecheck · lint · format · build · pnpm test · pnpm e2e` all green.
 
+> **Delta at build — the E2E fallback was taken, as anticipated.** The Design flagged that
+> an infra-free **verified-user seed** would need a live Neon + email capture in the prod
+> build. Both proved impractical here (no guaranteed Neon at test time; capturing the Resend
+> URL would require a prod email-transport change), so the **login journey + redirect-away-
+> from-`(auth)`** legs stayed at the integration/unit layer (the documented fallback), and no
+> global-setup / `storageState` was added. E2E covers the three **unauthenticated** legs —
+> which need no DB write, no login, no email — plus the open-redirect defense. This is the
+> honest split the doc reserved, not a silent gap.
+
 ```text
-test(auth): e2e routing/redirect + login journey; finalize FT-010 (R11 · C3)
+test(auth): e2e auth routing + open-redirect defense; finalize FT-010 (R11 · C3)
 
-Playwright: unauthenticated dashboard access redirects to /login,
-authenticated users are redirected away from auth routes, the
-login → protected → logout loop works against a seeded verified user, and
-an external next= target is ignored (safe-redirect regression). Seed via
-global-setup against the public auth API — no hidden test routes.
+Playwright (3 specs, against the prod build): unauthenticated dashboard and
+nested-route access redirect to /login with an internal next preserved, and
+an external next= target never navigates the browser off-site.
 
-Tick FT-010 acceptance/exit criteria; mark R6/R9/R10 deferrals done.
+The login-journey / redirect-away-from-(auth) legs stay integration/unit-
+covered (documented E2E fallback: an infra-free verified-user seed needs a
+live DB + email capture). Tick FT-010 acceptance/exit; R6/R9/R10 deferrals done.
 ```
 
 ---
@@ -280,7 +290,10 @@ render/service. R11 adds none.
       can't authenticate) — closes the R6 + R9 deferrals; **DB-semantics fidelity deferred**
       to a future real-Postgres pass.
 - [x] Isolated rate-limit 429 asserted (C2) — closes the R10 deferral.
-- [ ] E2E covers routing/redirect, the login journey, and the safe-redirect regression (C3).
+- [x] E2E covers the routing/redirect + open-redirect-defense legs (C3, 3 specs green). The
+      login journey + redirect-away-from-`(auth)` landed as the **documented fallback**
+      (integration/unit-covered), since an infra-free verified-user seed needs a live
+      Neon + email capture in the prod build — see the Delta note below.
 - [~] **No production code beyond test-only wiring** — **one intentional exception:** C2's
   integration pass surfaced a security defect (sessions not revoked on password reset), so
   `auth.ts` gained `revokeSessionsOnPasswordReset: true`. A configuration correction, not

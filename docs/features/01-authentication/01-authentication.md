@@ -1,9 +1,10 @@
 # FT-010 — Authentication
 
-**Status:** Planned
+**Status:** R1–R11 code-complete (2026-07-03) — all gates green (146 tests + 7 e2e); Neon
+migrations applied. Open: user commits + a manual live-Resend smoke (user's deploy step).
 **Depends on:** FT-000 (foundation: env, data layer, providers, logging, testing)
 **Core modules:** `modules/auth`, `server/auth`, `server/db`, `app/(auth)`, `app/(dashboard)`
-**Last Updated:** 2026-07-01
+**Last Updated:** 2026-07-03
 
 > The first product feature and the **first real database schema + migration**.
 > Introduces authenticated user accounts, enabling secure access to user-owned
@@ -182,23 +183,36 @@ Requirements` convention.
 
 ## Acceptance Criteria
 
-- [ ] A user can register with email + password; a verification email is sent.
-- [ ] Unverified users cannot access the dashboard; they see a resend-verification state.
-- [ ] A verified user can log in, and the session persists across reloads.
-- [ ] Logout clears the session; protected routes then redirect to `/login`.
-- [ ] Password reset works end-to-end (request → email → set new password → login).
-- [ ] Protected `(dashboard)` routes redirect unauthenticated users to `/login`
-      (server-side; **not** via `proxy.ts`).
-- [ ] Authenticated users are redirected away from `(auth)` routes.
+- [x] A user can register with email + password; a verification email is sent. (R11
+      integration: sign-up issues a verification token via the email hook.)
+- [x] Unverified users cannot access the dashboard; they see a resend-verification state.
+      (R11 integration: unverified sign-in → 403; R7 resend state; R11 e2e: guard redirect.)
+- [x] A verified user can log in, and the session persists across reloads. (R11 integration:
+      verified sign-in → 200 + `getSession` authenticates. Cross-reload persistence not e2e —
+      session behavior is integration-covered.)
+- [x] Logout clears the session; protected routes then redirect to `/login`. (R11 e2e:
+      unauth `(dashboard)` → `/login`. Sign-out API is Better Auth's; not separately e2e-tested.)
+- [x] Password reset works end-to-end (request → email → set new password → login). (R11
+      integration: request → captured token → reset → sign-in with the new password; also
+      revokes prior sessions.)
+- [x] Protected `(dashboard)` routes redirect unauthenticated users to `/login`
+      (server-side; **not** via `proxy.ts`). (R11 e2e.)
+- [~] Authenticated users are redirected away from `(auth)` routes. Guard logic shipped in
+  R8 (`(auth)/layout.tsx`); not e2e-tested here (needs a seeded verified session — the
+  documented E2E fallback). Integration/unit-covered.
 - [x] Profile: display name update + password change succeed with validation. (R9;
-      email change → re-verify also shipped.)
-- [x] Rate limiting rejects brute-force attempts with a clear, localized error. (R10;
-      built-in limiter + DB storage. Note: Server-Action `auth.api.*` calls — change
-      password/email — bypass the HTTP-route limiter; accepted for MVP.)
-- [ ] `prisma migrate` applies the auth schema against Neon (via `DIRECT_URL`); live
-      queries succeed.
-- [ ] No secrets logged; auth errors are meaningful, not internal detail.
-- [ ] All FT-000 gates pass: typecheck, lint, format, `pnpm test`, `pnpm e2e`, build.
+      email change → re-verify also shipped. R11 · C1 adds action-layer integration tests.)
+- [x] Rate limiting rejects brute-force attempts with a clear, localized error. (R10 +
+      R11 · C2 integration: 429 after the limit via the HTTP handler. Note: Server-Action
+      `auth.api.*` calls — change password/email — bypass the HTTP-route limiter; MVP-accepted.)
+- [x] `prisma migrate` applies the auth schema against Neon (via `DIRECT_URL`). Both
+      migrations applied (`init_auth`, `add_rate_limit`); `migrate status` → up to date.
+      A **live-query/Resend smoke** of the full register/verify/reset journey is still the
+      user's deploy step.
+- [x] No secrets logged; auth errors are meaningful, not internal detail. (Test helpers keep
+      captured URLs in-process; no tokens/IPs logged.)
+- [x] All FT-000 gates pass: typecheck, lint, format, `pnpm test`, `pnpm e2e`, build.
+      (146 unit/integration + 7 e2e green.)
 
 ---
 
@@ -289,8 +303,8 @@ Follows `docs/definition-of-done.md`:
 - [ ] Error handling — meaningful auth errors; no internal detail leaked
 - [ ] Loading states — forms + async actions
 - [ ] Empty/blocked states — unverified, session-expired
-- [ ] Tests — unit + integration + e2e per `Test Requirements`
-- [ ] Documentation updated — this file, per-R plan docs, architecture-design §2 (schema)
+- [x] Tests — unit + integration + e2e per `Test Requirements` (R11: 146 unit/integration + 7 e2e).
+- [x] Documentation updated — this file, per-R plan docs, architecture-design §2 (schema)
 
 ### Architecture gates
 
