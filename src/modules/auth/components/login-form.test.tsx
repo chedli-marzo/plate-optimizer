@@ -22,10 +22,10 @@ afterEach(() => {
   vi.clearAllMocks()
 })
 
-const renderForm = () =>
+const renderForm = (next?: string) =>
   render(
     <NextIntlClientProvider locale="en" messages={messages}>
-      <LoginForm />
+      <LoginForm next={next} />
     </NextIntlClientProvider>,
   )
 
@@ -68,7 +68,7 @@ describe("LoginForm", () => {
     expect(link.getAttribute("href")).toBe("/verify-email?email=ada%40example.com")
   })
 
-  it("refreshes and navigates home on success", async () => {
+  it("refreshes and navigates to the dashboard on success by default", async () => {
     signInEmail.mockResolvedValue({ error: null })
     const user = userEvent.setup()
     renderForm()
@@ -76,7 +76,18 @@ describe("LoginForm", () => {
     await fill(user)
     await user.click(screen.getByRole("button", { name: "Sign in" }))
 
-    await waitFor(() => expect(replace).toHaveBeenCalledWith("/"))
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/dashboard"))
     expect(refresh).toHaveBeenCalled()
+  })
+
+  it("navigates to a provided (server-validated) next on success", async () => {
+    signInEmail.mockResolvedValue({ error: null })
+    const user = userEvent.setup()
+    renderForm("/dashboard/settings")
+
+    await fill(user)
+    await user.click(screen.getByRole("button", { name: "Sign in" }))
+
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/dashboard/settings"))
   })
 })
