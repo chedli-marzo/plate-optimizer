@@ -1,11 +1,12 @@
 import { getTranslations } from "next-intl/server"
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { ChangeEmailForm } from "@/modules/auth/components/change-email-form"
 import { ChangePasswordForm } from "@/modules/auth/components/change-password-form"
 import { UpdateNameForm } from "@/modules/auth/components/update-name-form"
 import { requireUser } from "@/server/auth/session"
 
-import { changePasswordAction, updateNameAction } from "./actions"
+import { changeEmailAction, changePasswordAction, updateNameAction } from "./actions"
 
 /**
  * Account settings (FT-010 · R9). Server component: guarded by `requireUser` (redundant with the
@@ -38,6 +39,15 @@ export default async function SettingsPage() {
         </CardHeader>
         <CardContent>
           <ChangePasswordForm action={changePasswordAction} />
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle>{t("email.title")}</CardTitle>
+          <CardDescription>{t("email.description")}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <ChangeEmailForm currentEmail={user.email} action={changeEmailAction} />
         </CardContent>
       </Card>
     </main>

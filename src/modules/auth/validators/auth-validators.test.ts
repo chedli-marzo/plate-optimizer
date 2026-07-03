@@ -165,3 +165,25 @@ describe("authValidators.changePassword", () => {
     ).toBe(false)
   })
 })
+
+describe("authValidators.changeEmail", () => {
+  const schema = authValidators.changeEmail("user@example.com")
+
+  it("accepts a valid, different (normalized) email", () => {
+    const parsed = schema.safeParse({ newEmail: " New@Example.com " })
+    expect(parsed.success).toBe(true)
+    if (parsed.success) expect(parsed.data.newEmail).toBe("new@example.com")
+  })
+
+  it("rejects the current email even in a different case/whitespace form", () => {
+    const result = schema.safeParse({ newEmail: " USER@example.com " })
+    expect(result.success).toBe(false)
+    if (!result.success) {
+      expect(result.error.issues.some((i) => i.path[0] === "newEmail")).toBe(true)
+    }
+  })
+
+  it("rejects an invalid email", () => {
+    expect(schema.safeParse({ newEmail: "not-an-email" }).success).toBe(false)
+  })
+})

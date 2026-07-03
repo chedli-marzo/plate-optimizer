@@ -34,6 +34,7 @@ export interface AuthProfileGateway {
     revokeOtherSessions: boolean
     headers: Headers
   }): Promise<void>
+  changeEmail(input: { newEmail: string; headers: Headers }): Promise<void>
 }
 
 export interface ProfileService {
@@ -43,6 +44,7 @@ export interface ProfileService {
     newPassword: string
     headers: Headers
   }): Promise<Result<void, ProfileError>>
+  changeEmail(input: { newEmail: string; headers: Headers }): Promise<Result<void, ProfileError>>
 }
 
 /**
@@ -73,6 +75,19 @@ export function createProfileService({ auth }: { auth: AuthProfileGateway }): Pr
           revokeOtherSessions: REVOKE_OTHER_SESSIONS_ON_PASSWORD_CHANGE,
           headers,
         })
+        return ok(undefined)
+      } catch (error) {
+        if (error instanceof APIError) return err({ code: error.body?.code })
+        throw error
+      }
+    },
+
+    async changeEmail({ newEmail, headers }) {
+      try {
+        // Verified users: Better Auth emails a verification link to the new address and keeps the
+        // current one authoritative until it's confirmed. The old-address heads-up is sent by the
+        // action (it holds the session's current email).
+        await auth.changeEmail({ newEmail, headers })
         return ok(undefined)
       } catch (error) {
         if (error instanceof APIError) return err({ code: error.body?.code })

@@ -52,15 +52,30 @@
       "confirmLabel": "Confirm new password",
       "submit": "Change password",
       "success": "Password changed."
+    },
+    "email": {
+      "title": "Email address",
+      "description": "Changing your email requires confirming the new address.",
+      "current": "Current: {email}",
+      "label": "New email",
+      "submit": "Change email",
+      "pending": "Check your new inbox to confirm the change. Your current email stays active until then."
     }
   },
   "email": {
     "verification": {
       "subject": "Verify your email address",
       "heading": "Confirm your email",
-      "body": "Thanks for signing up for Plate Optimizer. Please confirm your email address to activate your account.",
+      "body": "Please confirm this email address for your Plate Optimizer account.",
       "cta": "Verify email",
-      "ignore": "If you didn't create an account, you can safely ignore this email."
+      "ignore": "If you weren't expecting this email, you can safely ignore it."
+    },
+    "emailChange": {
+      "subject": "Your email is being changed",
+      "heading": "Email change requested",
+      "body": "Someone requested to change the email address on your Plate Optimizer account. If this was you, no action is needed here — just confirm from your new inbox. If it wasn't, sign in and secure your account.",
+      "cta": "Review your account",
+      "ignore": "Your email won't change until the new address is confirmed."
     },
     "resetPassword": {
       "subject": "Reset your password",
@@ -137,7 +152,8 @@
       "passwordMismatch": "Passwords don't match.",
       "nameRequired": "Enter your name.",
       "nameMax": "Name must be at most 100 characters.",
-      "passwordUnchanged": "Choose a password different from your current one."
+      "passwordUnchanged": "Choose a password different from your current one.",
+      "emailUnchanged": "Enter an email different from your current one."
     },
     "errors": {
       "generic": "Something went wrong. Please try again.",

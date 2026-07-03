@@ -13,7 +13,9 @@ describe("profileService.updateName", () => {
 
   it("returns ok and forwards the name + headers when the gateway succeeds", async () => {
     const updateUser = vi.fn().mockResolvedValue(undefined)
-    const service = createProfileService({ auth: { updateUser, changePassword: vi.fn() } })
+    const service = createProfileService({
+      auth: { updateUser, changePassword: vi.fn(), changeEmail: vi.fn() },
+    })
 
     const result = await service.updateName({ name: "Ada Lovelace", headers })
 
@@ -25,7 +27,9 @@ describe("profileService.updateName", () => {
     const updateUser = vi
       .fn()
       .mockRejectedValue(new APIError("BAD_REQUEST", { code: "SOME_CODE", message: "nope" }))
-    const service = createProfileService({ auth: { updateUser, changePassword: vi.fn() } })
+    const service = createProfileService({
+      auth: { updateUser, changePassword: vi.fn(), changeEmail: vi.fn() },
+    })
 
     const result = await service.updateName({ name: "x", headers })
 
@@ -34,7 +38,9 @@ describe("profileService.updateName", () => {
 
   it("rethrows unexpected (non-APIError) failures for the caller to handle", async () => {
     const updateUser = vi.fn().mockRejectedValue(new Error("network down"))
-    const service = createProfileService({ auth: { updateUser, changePassword: vi.fn() } })
+    const service = createProfileService({
+      auth: { updateUser, changePassword: vi.fn(), changeEmail: vi.fn() },
+    })
 
     await expect(service.updateName({ name: "Ada", headers })).rejects.toThrow("network down")
   })
@@ -45,7 +51,9 @@ describe("profileService.changePassword", () => {
 
   it("forwards revokeOtherSessions: true and only the two passwords (never confirmPassword)", async () => {
     const changePassword = vi.fn().mockResolvedValue(undefined)
-    const service = createProfileService({ auth: { updateUser: vi.fn(), changePassword } })
+    const service = createProfileService({
+      auth: { updateUser: vi.fn(), changePassword, changeEmail: vi.fn() },
+    })
 
     const result = await service.changePassword({
       currentPassword: "old-password-123",
@@ -68,7 +76,9 @@ describe("profileService.changePassword", () => {
     const changePassword = vi
       .fn()
       .mockRejectedValue(new APIError("BAD_REQUEST", { code: "INVALID_PASSWORD", message: "no" }))
-    const service = createProfileService({ auth: { updateUser: vi.fn(), changePassword } })
+    const service = createProfileService({
+      auth: { updateUser: vi.fn(), changePassword, changeEmail: vi.fn() },
+    })
 
     const result = await service.changePassword({
       currentPassword: "wrong",
@@ -81,10 +91,52 @@ describe("profileService.changePassword", () => {
 
   it("rethrows unexpected (non-APIError) failures", async () => {
     const changePassword = vi.fn().mockRejectedValue(new Error("boom"))
-    const service = createProfileService({ auth: { updateUser: vi.fn(), changePassword } })
+    const service = createProfileService({
+      auth: { updateUser: vi.fn(), changePassword, changeEmail: vi.fn() },
+    })
 
     await expect(
       service.changePassword({ currentPassword: "a", newPassword: "b", headers }),
     ).rejects.toThrow("boom")
+  })
+})
+
+describe("profileService.changeEmail", () => {
+  const headers = new Headers()
+
+  it("forwards the new email to the gateway on success", async () => {
+    const changeEmail = vi.fn().mockResolvedValue(undefined)
+    const service = createProfileService({
+      auth: { updateUser: vi.fn(), changePassword: vi.fn(), changeEmail },
+    })
+
+    const result = await service.changeEmail({ newEmail: "new@example.com", headers })
+
+    expect(result).toEqual({ ok: true, value: undefined })
+    expect(changeEmail).toHaveBeenCalledWith({ newEmail: "new@example.com", headers })
+  })
+
+  it("normalizes an APIError to a Result error carrying its code", async () => {
+    const changeEmail = vi
+      .fn()
+      .mockRejectedValue(new APIError("BAD_REQUEST", { code: "SOME_CODE", message: "no" }))
+    const service = createProfileService({
+      auth: { updateUser: vi.fn(), changePassword: vi.fn(), changeEmail },
+    })
+
+    const result = await service.changeEmail({ newEmail: "new@example.com", headers })
+
+    expect(result).toEqual({ ok: false, error: { code: "SOME_CODE" } })
+  })
+
+  it("rethrows unexpected (non-APIError) failures", async () => {
+    const changeEmail = vi.fn().mockRejectedValue(new Error("boom"))
+    const service = createProfileService({
+      auth: { updateUser: vi.fn(), changePassword: vi.fn(), changeEmail },
+    })
+
+    await expect(service.changeEmail({ newEmail: "new@example.com", headers })).rejects.toThrow(
+      "boom",
+    )
   })
 })

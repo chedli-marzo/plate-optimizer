@@ -3,11 +3,13 @@
 import { headers } from "next/headers"
 import { revalidatePath } from "next/cache"
 
+import { env } from "@/config/env"
 import { AUTH_ROUTES } from "@/modules/auth/constants/auth-routes"
 import { mapAuthErrorCode } from "@/modules/auth/map-auth-error"
 import { authValidators } from "@/modules/auth/validators"
 import { requireUser } from "@/server/auth/session"
 import { profileService } from "@/server/di"
+import { emailService } from "@/server/email"
 import { logger } from "@/server/observability/logger"
 
 /**
@@ -100,6 +102,51 @@ export async function changePasswordAction(input: {
       "password change failed",
       { event: "password_change_failed", userId: session.user.id },
       error instanceof Error ? error : new Error("unknown password change error"),
+    )
+    return { ok: false, error: "errors.generic" }
+  }
+}
+
+export async function changeEmailAction(input: { newEmail: string }): Promise<ActionResult> {
+  const session = await requireUser()
+
+  // The current email (from the session) binds the "must differ" rule — the client can't supply it.
+  const parsed = authValidators.changeEmail(session.user.email).safeParse(input)
+  if (!parsed.success) {
+    return { ok: false, error: parsed.error.issues[0]?.message ?? "errors.generic" }
+  }
+
+  try {
+    // Better Auth emails the verification link to the new address; the stored email is unchanged
+    // until it's confirmed.
+    const result = await profileService.changeEmail({
+      newEmail: parsed.data.newEmail,
+      headers: await headers(),
+    })
+
+    if (!result.ok) {
+      logger.warn("email change rejected", {
+        event: "email_change_rejected",
+        userId: session.user.id,
+      })
+      return { ok: false, error: mapAuthErrorCode(result.error.code) }
+    }
+
+    // Security heads-up to the current (old) address. Best-effort: `emailService` logs its own
+    // failures and never throws, and a failed notice must not fail the change itself.
+    const reviewUrl = new URL(AUTH_ROUTES.login, env.BETTER_AUTH_URL).toString()
+    await emailService.sendEmailChangeNotification({ to: session.user.email, url: reviewUrl })
+
+    logger.info("email change requested", {
+      event: "email_change_requested",
+      userId: session.user.id,
+    })
+    return { ok: true }
+  } catch (error) {
+    logger.error(
+      "email change failed",
+      { event: "email_change_failed", userId: session.user.id },
+      error instanceof Error ? error : new Error("unknown email change error"),
     )
     return { ok: false, error: "errors.generic" }
   }

@@ -21,7 +21,7 @@ export interface RenderedEmail {
  */
 export async function renderAuthActionEmail(
   locale: Locale,
-  namespace: "email.verification" | "email.resetPassword",
+  namespace: "email.verification" | "email.resetPassword" | "email.emailChange",
   url: string,
 ): Promise<RenderedEmail> {
   const messages = await loadMessages(locale)

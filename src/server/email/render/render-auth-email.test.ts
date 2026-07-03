@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 
+import { renderEmailChangeNotification } from "./email-change"
 import { renderPasswordResetEmail } from "./reset-password"
 import { renderVerificationEmail } from "./verification"
 
@@ -28,6 +29,14 @@ describe("email render layer", () => {
 
     expect(subject).toBe("Reset your password")
     expect(html).toContain("Reset password")
+    expect(html).toContain(URL)
+  })
+
+  it("renders the email-change notification with its own copy", async () => {
+    const { subject, html } = await renderEmailChangeNotification("en", URL)
+
+    expect(subject).toBe("Your email is being changed")
+    expect(html).toContain("Review your account")
     expect(html).toContain(URL)
   })
 })

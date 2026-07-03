@@ -23,6 +23,8 @@ const authProfileGateway: AuthProfileGateway = {
     auth.api
       .changePassword({ body: { currentPassword, newPassword, revokeOtherSessions }, headers })
       .then(() => {}),
+  changeEmail: ({ newEmail, headers }) =>
+    auth.api.changeEmail({ body: { newEmail }, headers }).then(() => {}),
 }
 
 export const profileService: ProfileService = createProfileService({ auth: authProfileGateway })

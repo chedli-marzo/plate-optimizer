@@ -8,4 +8,5 @@ export type {
   ResendVerificationInput,
   ProfileNameInput,
   ChangePasswordInput,
+  ChangeEmailInput,
 } from "./auth-validators"
