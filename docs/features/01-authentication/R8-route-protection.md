@@ -273,24 +273,31 @@ Authored under R11 / the R9 harness. For R8:
 
 ## Definition of Done for R8
 
-- [ ] `toSafeInternalPath` — pure, single redirect gate; rejects external/scheme/protocol-
-      relative/backslash/encoded (`%2F`, `%5C`)/traversal (`.`,`..`) variants + auth-group
-      loops; preserves query + hash; full unit table.
-- [ ] `AUTH_ROUTES.dashboard`; reuse existing `AUTH_QUERY.next`; no scattered path literals.
-- [ ] `requireUser()` returns the full `ServerSession`; accepts optional `next` and preserves
+- [x] `toSafeInternalPath` — pure, single redirect gate; rejects external/scheme/protocol-
+      relative/backslash/encoded (`%2F`, `%5C`)/traversal (`.`,`..`)/control-char variants +
+      auth-group loops; preserves query + hash; full unit table.
+- [x] `AUTH_ROUTES.dashboard`; reuse existing `AUTH_QUERY.next`; no scattered path literals.
+- [x] `requireUser()` returns the full `ServerSession`; accepts optional `next` and preserves
       a **validated** internal `next` → `/login?next=…`; invalid `next` omitted (defense in
       depth).
-- [ ] `(dashboard)/layout.tsx` — server-side guard via `requireUser`; unauthenticated →
+- [x] `(dashboard)/layout.tsx` — server-side guard via `requireUser`; unauthenticated →
       `/login?next=<current path>`; renders `children` when authed.
-- [ ] `(dashboard)/dashboard/page.tsx` — placeholder protected page; i18n; dark-mode; responsive.
-- [ ] `proxy.ts` — sets **informational** `x-pathname` only; **no** auth decision, **no**
+- [x] `(dashboard)/dashboard/page.tsx` — placeholder protected page; i18n; dark-mode; responsive.
+- [x] `proxy.ts` — sets **informational** `x-pathname` only; **no** auth decision, **no**
       session read; matcher excludes `_next`/static/`/api`; documented against CVE-2025-29927.
-- [ ] `(auth)` layout redirects authenticated users to validated `?next` or `/dashboard`.
-- [ ] `LoginForm` lands on `next ?? /dashboard`; `next` validated server-side, never re-derived
+- [x] `(auth)` layout redirects authenticated users to validated `?next` or `/dashboard`.
+- [x] `LoginForm` lands on `next ?? /dashboard`; `next` validated server-side, never re-derived
       on the client.
-- [ ] Route protection is **server-side only** — nothing in `proxy.ts`, no client gate.
-- [ ] i18n `dashboard.*` keys in en + fr; no hardcoded strings.
-- [ ] `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm build`, `pnpm test` pass.
+- [x] Route protection is **server-side only** — nothing in `proxy.ts`, no client gate.
+- [x] i18n `dashboard.*` keys in en + fr; no hardcoded strings.
+- [x] `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm build`, `pnpm test` pass.
+
+**Status: R8 COMPLETE (2026-07-03).** Pending user commits.
+Verified: 94 tests green; `/dashboard` route + Proxy registered in the build. Commit ordering
+was swapped from the original draft (guarded route + proxy + helper first, redirect wiring
+second) so each commit leaves the repo working — a login redirect to `/dashboard` before that
+route existed would have 404'd. Live flow (logged-out `/dashboard` → `/login?next=…` → sign in
+→ `/dashboard`) not manually re-run; covered by unit + component + page tests.
 
 > **Next:** R9 — profile management (`/dashboard/settings`: display name, change password →
 > invalidate other sessions, change email → re-verify), through the ADR-012 service/repository
