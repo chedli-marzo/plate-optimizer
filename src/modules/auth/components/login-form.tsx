@@ -19,7 +19,11 @@ import { PasswordField } from "./password-field"
 import { SubmitButton } from "./submit-button"
 import { TextField } from "./text-field"
 
-export function LoginForm() {
+/**
+ * `next` is a **server-validated** internal path (via `toSafeInternalPath` on the login page).
+ * The client never re-validates or transforms it — it only navigates there on success.
+ */
+export function LoginForm({ next }: { next?: string }) {
   const t = useTranslations("auth")
   const router = useRouter()
   const [serverError, setServerError] = useState<string | null>(null)
@@ -44,9 +48,10 @@ export function LoginForm() {
         if (error.code === "EMAIL_NOT_VERIFIED") setUnverifiedEmail(values.email)
         return
       }
-      // Re-fetch session-aware Server Components, then leave the auth page behind.
+      // Re-fetch session-aware Server Components, then leave the auth page behind — returning
+      // to the intended destination when one was provided.
       router.refresh()
-      router.replace(AUTH_ROUTES.home)
+      router.replace(next ?? AUTH_ROUTES.dashboard)
     } catch {
       toast.error(t("errors.generic"))
     }

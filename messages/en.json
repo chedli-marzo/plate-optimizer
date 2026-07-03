@@ -28,6 +28,11 @@
     "en": "English",
     "fr": "Français"
   },
+  "dashboard": {
+    "title": "Welcome, {name}",
+    "description": "Your dashboard is coming soon.",
+    "signedInAs": "Signed in as {email}"
+  },
   "email": {
     "verification": {
       "subject": "Verify your email address",
