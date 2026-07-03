@@ -60,6 +60,8 @@ export const auth = betterAuth({
   },
   emailVerification: {
     sendOnSignUp: true,
+    // Verification ≠ authentication — the user signs in themselves afterward (R7).
+    autoSignInAfterVerification: false,
     sendVerificationEmail: async ({ user, url }) => {
       const result = await emailService.sendVerificationEmail({ to: user.email, url })
       if (!result.ok) {

@@ -58,7 +58,8 @@
       "submit": "Sign in",
       "noAccount": "Don't have an account?",
       "signUp": "Create one",
-      "forgot": "Forgot your password?"
+      "forgot": "Forgot your password?",
+      "verifiedBanner": "Email verified — please sign in."
     },
     "forgotPassword": {
       "title": "Reset your password",
@@ -76,6 +77,16 @@
       "invalidTitle": "Link expired or invalid",
       "invalidDescription": "This password reset link is no longer valid. Request a new one.",
       "requestNew": "Request a new link"
+    },
+    "verifyEmail": {
+      "title": "Verify your email",
+      "description": "Enter your email and we'll send you a new verification link.",
+      "submit": "Resend verification email",
+      "sentTitle": "Check your email",
+      "sentDescription": "If your account needs verification, we've sent a new link.",
+      "backToLogin": "Back to sign in",
+      "resendPrompt": "Didn't get the email?",
+      "resendLink": "Resend it"
     },
     "fields": {
       "name": "Name",

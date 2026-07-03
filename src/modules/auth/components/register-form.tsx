@@ -3,13 +3,14 @@
 import { useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { MailCheck } from "lucide-react"
+import Link from "next/link"
 import { useTranslations } from "next-intl"
 import { useForm } from "react-hook-form"
 import { toast } from "sonner"
 
 import { Form } from "@/components/ui/form"
 import { signUp } from "@/lib/auth-client"
-import { AUTH_ROUTES } from "@/modules/auth/constants/auth-routes"
+import { AUTH_QUERY, AUTH_ROUTES } from "@/modules/auth/constants/auth-routes"
 import { mapAuthError } from "@/modules/auth/map-auth-error"
 import { authValidators, type RegisterInput } from "@/modules/auth/validators"
 
@@ -21,7 +22,7 @@ import { TextField } from "./text-field"
 export function RegisterForm() {
   const t = useTranslations("auth")
   const [serverError, setServerError] = useState<string | null>(null)
-  const [submitted, setSubmitted] = useState(false)
+  const [submittedEmail, setSubmittedEmail] = useState<string | null>(null)
 
   const form = useForm<RegisterInput>({
     resolver: zodResolver(authValidators.register),
@@ -35,23 +36,34 @@ export function RegisterForm() {
         name: values.name,
         email: values.email,
         password: values.password,
+        // Verification link lands on login with the transient "verified" banner.
+        callbackURL: `${window.location.origin}${AUTH_ROUTES.login}?${AUTH_QUERY.verified}=1`,
       })
       if (error) {
         setServerError(t(mapAuthError(error)))
         return
       }
-      setSubmitted(true)
+      setSubmittedEmail(values.email)
     } catch {
       toast.error(t("errors.generic"))
     }
   }
 
-  if (submitted) {
+  if (submittedEmail) {
     return (
       <div role="status" className="flex flex-col items-center gap-3 text-center">
         <MailCheck className="text-primary size-8" aria-hidden />
         <p className="font-medium">{t("verifyNotice.title")}</p>
         <p className="text-muted-foreground text-sm">{t("verifyNotice.description")}</p>
+        <p className="text-muted-foreground text-sm">
+          {t("verifyEmail.resendPrompt")}{" "}
+          <Link
+            href={`${AUTH_ROUTES.verifyEmail}?${AUTH_QUERY.email}=${encodeURIComponent(submittedEmail)}`}
+            className="text-primary font-medium underline-offset-4 hover:underline"
+          >
+            {t("verifyEmail.resendLink")}
+          </Link>
+        </p>
       </div>
     )
   }
