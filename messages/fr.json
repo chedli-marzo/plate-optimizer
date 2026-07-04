@@ -209,7 +209,15 @@
         "title": "Aucun projet pour l'instant",
         "description": "Créez votre premier projet pour commencer à imbriquer des pièces.",
         "archivedTitle": "Aucun projet archivé",
-        "archivedDescription": "Les projets que vous archivez apparaîtront ici."
+        "archivedDescription": "Les projets que vous archivez apparaîtront ici.",
+        "cta": "Créer votre premier projet"
+      },
+      "new": {
+        "trigger": "Nouveau projet",
+        "title": "Nouveau projet",
+        "description": "Donnez un nom à votre projet pour commencer.",
+        "nameLabel": "Nom du projet",
+        "submit": "Créer"
       }
     }
   }

@@ -4,6 +4,7 @@ import { getTranslations } from "next-intl/server"
 import { PROJECT_ROUTES } from "@/modules/projects/constants/project-routes"
 import type { ProjectFilter } from "@/modules/projects/domain/project.types"
 import { projectErrorPresentation } from "@/modules/projects/map-project-error"
+import { NewProjectDialog } from "@/modules/projects/components/new-project-dialog"
 import { ProjectFilterTabs } from "@/modules/projects/components/project-filter-tabs"
 import { ProjectList } from "@/modules/projects/components/project-list"
 import { ProjectsEmptyState } from "@/modules/projects/components/projects-empty-state"
@@ -11,7 +12,7 @@ import { projectValidators } from "@/modules/projects/validators"
 import { requireUser } from "@/server/auth/session"
 import { projectService } from "@/server/di"
 
-import { loadMoreProjectsAction } from "./actions"
+import { createProjectAction, loadMoreProjectsAction } from "./actions"
 
 /**
  * Projects list (FT-020 · R5). Server Component: guard → validate the `filter` from the URL
@@ -46,9 +47,12 @@ export default async function ProjectsPage({
 
   return (
     <main className="mx-auto flex w-full max-w-4xl flex-col gap-6 p-4 py-10">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold tracking-tight">{t("list.title")}</h1>
-        <p className="text-sm text-muted-foreground">{t("list.description")}</p>
+      <div className="flex items-start justify-between gap-4">
+        <div className="flex flex-col gap-1">
+          <h1 className="text-2xl font-semibold tracking-tight">{t("list.title")}</h1>
+          <p className="text-sm text-muted-foreground">{t("list.description")}</p>
+        </div>
+        <NewProjectDialog action={createProjectAction} />
       </div>
 
       <ProjectFilterTabs current={filter} />
@@ -58,7 +62,12 @@ export default async function ProjectsPage({
           {t(projectErrorPresentation[result.error.code].key)}
         </p>
       ) : result.value.items.length === 0 ? (
-        <ProjectsEmptyState filter={filter} />
+        <ProjectsEmptyState
+          filter={filter}
+          action={
+            <NewProjectDialog action={createProjectAction} triggerLabel={t("list.empty.cta")} />
+          }
+        />
       ) : (
         <ProjectList
           initialItems={result.value.items}

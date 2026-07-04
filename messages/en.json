@@ -209,7 +209,15 @@
         "title": "No projects yet",
         "description": "Create your first project to start nesting parts.",
         "archivedTitle": "No archived projects",
-        "archivedDescription": "Projects you archive will appear here."
+        "archivedDescription": "Projects you archive will appear here.",
+        "cta": "Create your first project"
+      },
+      "new": {
+        "trigger": "New project",
+        "title": "New project",
+        "description": "Give your project a name to get started.",
+        "nameLabel": "Project name",
+        "submit": "Create"
       }
     }
   }

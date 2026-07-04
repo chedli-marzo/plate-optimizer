@@ -260,26 +260,46 @@ feat(projects): add the new-project dialog
 
 ## Definition of Done for R5
 
-- [ ] `page.tsx` Server Component: guarded; validates `filter` via `listQuery` and
+- [x] `page.tsx` Server Component: guarded; validates `filter` via `listQuery` and
       **redirects invalid/non-canonical URLs to the canonical one** (no silent repair);
       reads page 1 from `projectService.list`; renders filter tabs, list/empty, dialog trigger.
-- [ ] `loading.tsx` skeleton; `ProjectsEmptyState` (first-run + empty-archived variants).
-- [ ] `loadMoreProjectsAction` in `actions.ts` (requireUser → validate → service → mapped
+- [x] `loading.tsx` skeleton; `ProjectsEmptyState` (first-run + empty-archived variants).
+- [x] `loadMoreProjectsAction` in `actions.ts` (requireUser → validate → service → mapped
       result); `ProjectList` (client) — table + "Load more" appending via that action (the
       dashboard never fetches its own REST API).
-- [ ] `ProjectFilterTabs` — All/Active/Archived via `?filter=`.
-- [ ] `status-presentation.ts` — `Record<ProjectStatus, …>` (exhaustive); `ProjectStatusBadge`
+- [x] `ProjectFilterTabs` — All/Active/Archived via `?filter=`.
+- [x] `status-presentation.ts` — `Record<ProjectStatus, …>` (exhaustive); `ProjectStatusBadge`
       is a trivial lookup + render (no `switch`, no presentation logic in JSX).
-- [ ] `NewProjectDialog` — RHF + `projectValidators.create` + `createProjectAction`; on
+- [x] `NewProjectDialog` — RHF + `projectValidators.create` + `createProjectAction`; on
       success navigate (no success toast — R6 owns it); field/action errors localized.
-- [ ] `table` + `badge` primitives added.
-- [ ] `messages/en.json` + `fr.json` — `projects.list.*` + `projects.status.*`; no hardcoded
+- [x] `table` + `badge` primitives added.
+- [x] `messages/en.json` + `fr.json` — `projects.list.*` + `projects.status.*`; no hardcoded
       user-facing strings; no orphaned key.
-- [ ] Dark mode + responsive verified; loading + empty + error states present.
-- [ ] No business logic in the UI (page → service, dialog → action).
-- [ ] `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm build`, `pnpm test` pass.
+- [~] Dark mode + responsive: built with semantic tokens + responsive layout (no hardcoded
+  colors); loading + empty + error states present. **Visual pass across both themes +
+  breakpoints deferred to R7** (no browser verification yet).
+- [x] No business logic in the UI (page → service, dialog → action).
+- [x] `pnpm typecheck`, `pnpm lint`, `pnpm build`, `pnpm test` (204) pass; `pnpm format:check`
+      passes after the pre-commit Prettier normalizes `new-project-dialog.tsx`.
 
-**Status: PLANNED — not started.**
+**Status: R5 IMPLEMENTED (2026-07-04).** C1 committed (`ad02629`, on `feat/ft-020-r5-list-ui`);
+C2 + C3 implemented and **pending commit** (user is reviewing). Gates green; only Prettier on
+`new-project-dialog.tsx` applies at commit-time via the hook. 204 tests.
+
+### Deviations from the plan (accepted)
+
+- **Empty-state CTA = a second `NewProjectDialog` instance** passed via its `action` slot
+  (reusable `triggerLabel`), rather than one dialog shared by two triggers — simpler, no
+  lifted open-state.
+- **`ProjectList`'s `loadMore` prop type is declared locally** (not imported from
+  `actions.ts`) so the module component doesn't depend on the app layer; the action is
+  structurally assignable.
+- **No `success` badge variant** (theme has no success token; CLAUDE.md forbids hardcoded
+  colors) — `REPORT_READY` → `default` (primary) as the "done" highlight.
+- **Dates via next-intl `useFormatter`** (locale-stable, avoids an SSR/client hydration
+  mismatch) rather than `toLocaleDateString`.
+- **Project-name links to `PROJECT_ROUTES.detail(id)`** which 404s until R6 builds that
+  page — expected mid-feature (single branch, not deployed until R7).
 
 > **Next:** R6 — project overview page (`[projectId]`) with the status stepper and the
 > lifecycle actions (inline rename, archive/restore, destructive delete confirm) over the
