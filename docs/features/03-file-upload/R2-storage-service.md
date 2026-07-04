@@ -255,26 +255,30 @@ feat(storage): add R2 driver, storage env config, and DI wiring
 
 ## Definition of Done for R2
 
-- [~] `server/storage/` holds the `StorageService` interface, `StorageError` (+ factory),
-  `buildStorageKey`, an `fs` driver; **`server-only` guards the module.** (`r2` driver +
-  `createStorageService(env)` land in C2.) _(C1 done)_
+- [x] `server/storage/` holds the `StorageService` interface, `StorageError` (+ factory),
+      `buildStorageKey`, `fs` + `r2` drivers, and `createStorageService(env)`; **`server-only`
+      guards the module.** _(C1 + C2)_
 - [x] Interface is `put`/`delete` only; `put` → `Result<PutResult, StorageError>`, `delete` →
       `Result<void, StorageError>`; never throws across the boundary. Failures classified by
-      category (no SDK-error-name matching). _(C1)_
+      category (no SDK-error-name matching — R2 driver keys on `$metadata.httpStatusCode`). _(C1/C2)_
 - [x] `fs` driver: round-trip + idempotent delete + failure mapping, unit-tested on a temp dir.
       _(C1)_
-- [ ] `@aws-sdk/client-s3` added, **isolated to `drivers/r2.ts`**; R2 driver unit-tested with a
-      mocked `S3Client` (no creds, no live bucket). _(C2)_
-- [ ] `config/env` extended: `STORAGE_DRIVER` + `LOCAL_STORAGE_DIR` + conditional `R2_*`
-      (required only when `r2`); `.env.example` documented. _(C2)_
-- [ ] `server/di.ts` exports the wired `storageService`. _(C2)_
-- [ ] architecture-design §1 updated (`lib/storage.ts` → `server/storage/`; SDK isolated). _(C2)_
+- [x] `@aws-sdk/client-s3` added, **isolated to `drivers/r2.ts`**; R2 driver unit-tested with a
+      stubbed `S3Client.send` (no creds, no live bucket) — command shape, ETag, category mapping.
+      _(C2)_
+- [x] `config/env` extended: `STORAGE_DRIVER` + `LOCAL_STORAGE_DIR` + conditional `R2_*`
+      (`superRefine`, required only when `r2`); `.env.example` documented; env test covers all
+      three cases. _(C2)_
+- [x] `server/di.ts` exports the wired `storageService`. _(C2)_
+- [x] architecture-design §1 updated (`server/storage/` tree + `lib/` note; R10 risk row; SDK
+      isolated). _(C2)_
 - [x] `.storage/` git-ignored. _(C1)_
-- [x] `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm build`, `pnpm test` (253) pass.
+- [x] `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm build`, `pnpm test` (260) pass.
 
-**Status: C1 DONE (2026-07-04) — interface + `StorageError` + `buildStorageKey` + `fs` driver +
-8 unit tests; 253 tests green, build + format clean. Uncommitted. Awaiting `go c2` (R2 driver +
-env + DI).**
+**Status: R2 COMPLETE (2026-07-04) — C1 + C2 shipped. `StorageService` (`put`/`delete`) with
+`fs` + `r2` drivers, env-driven selection, DI wired, `@aws-sdk/client-s3` isolated to the R2
+driver. 260 tests green (+15), build + format clean. No live-bucket action taken (R2 driver
+covered by stubbed SDK; real round-trip deferred to R5). Uncommitted.**
 
 > **Next:** R3 — upload validators (extension allowlist, size/count bounds, DXF content sniff,
 > filename sanitizer, `projectId` reuse) + the configurable `MAX_UPLOAD_BYTES` / `MAX_UPLOAD_FILES`.

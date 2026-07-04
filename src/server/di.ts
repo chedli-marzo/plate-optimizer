@@ -5,6 +5,7 @@ import {
   createProjectService,
   type ProjectService,
 } from "@/modules/projects/services/project.service"
+import { env } from "@/config/env"
 import { auth } from "@/server/auth/auth"
 import {
   type AuthProfileGateway,
@@ -12,6 +13,7 @@ import {
   type ProfileService,
 } from "@/server/auth/profile.service"
 import { prisma } from "@/server/db"
+import { createStorageService, type StorageService } from "@/server/storage"
 
 /**
  * Composition root (ADR-012) — wires feature services to their real infrastructure. Application
@@ -43,3 +45,9 @@ export const projectService: ProjectService = createProjectService({
   repo: bindProjectRepository(prisma),
   now: () => new Date(),
 })
+
+/**
+ * Real {@link StorageService}: the driver chosen by `env.STORAGE_DRIVER` (`r2` in production,
+ * `fs` locally). The S3 SDK stays isolated inside the R2 driver (architecture §10, risk R10).
+ */
+export const storageService: StorageService = createStorageService(env)

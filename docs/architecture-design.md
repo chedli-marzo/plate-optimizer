@@ -86,7 +86,12 @@ src/
 │   ├── data-service/             # OPTIONAL facade: cross-module use-cases ONLY
 │   │   ├── index.ts              # createDataService(db) → { checkout, ... }
 │   │   └── checkout/             # e.g. process(): cart + payment + order in one tx
-│   └── di.ts                     # wires prisma → feature services (no manual deps)
+│   ├── storage/                  # object-storage seam (FT-030 · R2) — server-only
+│   │   ├── types.ts              # StorageService interface + StorageError
+│   │   ├── key.ts                # buildStorageKey (opaque, immutable)
+│   │   ├── drivers/              # r2 (prod, @aws-sdk/client-s3) | fs (dev/test)
+│   │   └── factory.ts            # createStorageService(env) → driver by STORAGE_DRIVER
+│   └── di.ts                     # wires prisma + storage → feature services (no manual deps)
 │
 ├── shared/                       # NO business logic; client-safe
 │   ├── components/               # ui/ (shadcn), layout/, feedback/
@@ -99,9 +104,10 @@ src/
 ├── lib/                          # framework wiring; client-safe singletons/seams
 │   ├── auth.ts                   # Better Auth config
 │   ├── stripe.ts
-│   ├── storage.ts                # S3/R2 client abstraction
 │   ├── rate-limit.ts
 │   └── logger.ts                 # logging seam (client-safe; used by error.tsx)
+│   # NOTE: object storage is NOT here — it holds bucket credentials (server-only),
+│   # so it lives in server/storage/ (FT-030 · R2), not lib/ (which is client-safe).
 │
 ├── config/                       # env (zod-validated), plans, limits
 ├── types/                        # global ambient types
@@ -418,7 +424,7 @@ PDF generator never reads DXF directly).
 | R7  | **PDF generation cost / timeout** — server-side render of many sheets.                                                                          | Med               | Render from precomputed SVG (no re-nesting); paginate sheets; stream; candidate for worker offload (architecture §18).                                                                                               |
 | R8  | **`jsonb` polygon / placement model has no DB-level validation** — bad shapes can persist.                                                      | Med               | Zod-validate polygon structure at the service boundary on every write; version the jsonb shape for future migration.                                                                                                 |
 | R9  | **i18n debt** — hardcoded strings creep in; RTL (Arabic, roadmap) breaks layout.                                                                | Low–Med           | Lint against literals in JSX; design layouts with logical properties now even though `ar` ships later.                                                                                                               |
-| R10 | **Object-storage coupling** — direct SDK calls leak into modules.                                                                               | Low               | `lib/storage.ts` abstraction (R2 / S3 / Supabase swappable per ADR); modules depend on the interface.                                                                                                                |
+| R10 | **Object-storage coupling** — direct SDK calls leak into modules.                                                                               | Low               | `server/storage/` `StorageService` abstraction (FT-030 · R2); the `@aws-sdk/client-s3` dep is isolated to `drivers/r2.ts`; modules depend only on the interface (swap R2/S3/Supabase or presigned without ripple).   |
 
 ---
 
