@@ -9,6 +9,8 @@ import {
   type Result,
 } from "@/server/db"
 
+import type { ListQuery, ProjectFilter } from "../domain/project.types"
+
 /**
  * Project data access (FT-020 · R2). The **only** code that touches the `project`
  * Prisma delegate — the layer boundary that keeps SQL out of the service (ADR-012).
@@ -25,21 +27,24 @@ import {
  * port the service depends on.
  */
 
-/** List scope. All three exclude soft-deleted rows; this is a query scope, not auth. */
-export type ProjectFilter = "active" | "archived" | "all"
-
-export interface FindManyInput {
+/** A list query plus the owner scope. The public shape (`ListQuery`) lives in the domain. */
+export interface FindManyInput extends ListQuery {
   readonly userId: string
-  readonly filter: ProjectFilter
-  /** Opaque keyset cursor from a previous page (encoding is internal to this file). */
-  readonly cursor?: string | null
-  /** Page size (validated upstream in R3); the probe fetches `limit + 1`. */
-  readonly limit: number
 }
 
 export interface FindManyResult {
   readonly items: Project[]
   readonly nextCursor: string | null
+}
+
+/**
+ * A malformed/tampered cursor is **bad client input, not a DB fault** — anyone can edit
+ * `?cursor=…`. It is kept distinct from `DbError` so the service maps it to
+ * `INVALID_CURSOR` (→ HTTP 400 in R4), never `INTERNAL`/500.
+ */
+export interface CursorError {
+  readonly code: "INVALID_CURSOR"
+  readonly message: string
 }
 
 // ─── Keyset cursor (internal) ────────────────────────────────────────────────
@@ -56,16 +61,25 @@ interface Keyset {
 const encodeCursor = (row: Keyset): string =>
   Buffer.from(JSON.stringify({ c: row.createdAt.toISOString(), i: row.id })).toString("base64url")
 
-/** Decode an opaque cursor. Throws on a malformed value — caught by the caller's
- *  try/catch and normalized to a `DbError` (never leaks; service maps to INTERNAL). */
-const decodeCursor = (cursor: string): Keyset => {
-  const parsed: unknown = JSON.parse(Buffer.from(cursor, "base64url").toString("utf8"))
-  if (typeof parsed !== "object" || parsed === null) throw new Error("malformed cursor")
+/**
+ * Decode an opaque cursor. Returns a `CursorError` (never throws) on any malformed value —
+ * a bad `JSON.parse`, a wrong shape, or an invalid date — so `findMany` can surface it as
+ * client input distinct from an infrastructure `DbError`.
+ */
+const decodeCursor = (cursor: string): Result<Keyset, CursorError> => {
+  const invalid = err<CursorError>({ code: "INVALID_CURSOR", message: "malformed cursor" })
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(Buffer.from(cursor, "base64url").toString("utf8"))
+  } catch {
+    return invalid
+  }
+  if (typeof parsed !== "object" || parsed === null) return invalid
   const { c, i } = parsed as Record<string, unknown>
-  if (typeof c !== "string" || typeof i !== "string") throw new Error("malformed cursor")
+  if (typeof c !== "string" || typeof i !== "string") return invalid
   const createdAt = new Date(c)
-  if (Number.isNaN(createdAt.getTime())) throw new Error("malformed cursor")
-  return { createdAt, id: i }
+  if (Number.isNaN(createdAt.getTime())) return invalid
+  return ok({ createdAt, id: i })
 }
 
 /** `archivedAt` predicate for each filter (`deletedAt: null` is applied separately). */
@@ -112,9 +126,14 @@ export const findById =
 
 export const findMany =
   (db: Db) =>
-  async (input: FindManyInput): Promise<Result<FindManyResult, DbError>> => {
+  async (input: FindManyInput): Promise<Result<FindManyResult, DbError | CursorError>> => {
+    let keyset: Keyset | null = null
+    if (input.cursor) {
+      const decoded = decodeCursor(input.cursor)
+      if (!decoded.ok) return decoded // malformed cursor → INVALID_CURSOR (client input)
+      keyset = decoded.value
+    }
     try {
-      const keyset = input.cursor ? decodeCursor(input.cursor) : null
       // Rows strictly after the cursor under (createdAt DESC, id DESC).
       const after = keyset
         ? {
@@ -225,7 +244,7 @@ export const updateStatus =
 export interface ProjectRepository {
   create(input: { userId: string; name: string }): Promise<Result<Project, DbError>>
   findById(input: { id: string; userId: string }): Promise<Result<Project | null, DbError>>
-  findMany(input: FindManyInput): Promise<Result<FindManyResult, DbError>>
+  findMany(input: FindManyInput): Promise<Result<FindManyResult, DbError | CursorError>>
   rename(input: { id: string; userId: string; name: string }): Promise<Result<number, DbError>>
   archive(input: { id: string; userId: string; archivedAt: Date }): Promise<Result<number, DbError>>
   restore(input: { id: string; userId: string }): Promise<Result<number, DbError>>

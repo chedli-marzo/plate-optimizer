@@ -167,5 +167,14 @@
       "logoutFailed": "La déconnexion a échoué. Veuillez réessayer.",
       "tooManyRequests": "Trop de tentatives. Veuillez patienter un instant avant de réessayer."
     }
+  },
+  "projects": {
+    "validation": {
+      "nameRequired": "Le nom du projet est requis.",
+      "nameMax": "Le nom du projet ne doit pas dépasser 120 caractères.",
+      "idInvalid": "Identifiant de projet invalide.",
+      "limitInvalid": "La taille de page doit être un entier d'au moins 1.",
+      "limitMax": "La taille de page ne doit pas dépasser 100."
+    }
   }
 }

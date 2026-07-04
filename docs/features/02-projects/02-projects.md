@@ -155,11 +155,15 @@ REPORT_READY`).
 - `modules/projects/validators/` (Zod, single source of truth for form + server) —
   **payload validation only** (_is this input well-formed?_):
   - create/rename: `name` (trim, 1–120 chars, non-empty after trim).
+  - route param: `idParam` (`id` is a cuid) — so the `/projects/[id]` param is Zod-checked
+    before any DB round-trip.
   - list query: **cursor pagination** — `cursor?` (opaque string; encoding stays inside
-    the repository), `limit` (bounded, default + max), `sort`
-    (`createdAt`/`updatedAt`/`name`), `filter` (`active`/`archived`/`all`; `all` =
-    active + archived, still excludes deleted). Reject out-of-range/invalid values;
-    don't clamp silently past the max.
+    the repository), `limit` (coerced from the string search param, bounded 1–100,
+    default 20), `filter` (`active`/`archived`/`all`; `all` = active + archived, still
+    excludes deleted). Reject out-of-range/invalid values; don't clamp silently past the
+    max. **`sort` dropped** — R2 fixed ordering to the R1 index `(createdAt DESC, id DESC)`;
+    alternate sort keys each need their own index and arrive with the feature that measures
+    the need (a single-value `sort` union is dead code).
 
 **Pagination decision — cursor (keyset), not offset.** Offset `page`/`pageSize` drifts
 when rows are inserted/archived between page loads and scans skipped rows; keyset on
@@ -284,7 +288,8 @@ Requirements` convention (per-R docs each carry Unit/Integration/E2E).
 1. R1 — schema + enum + second migration (+ architecture-design §2 sync).
 2. R2 — `domain/project-status.ts` state machine + repository + `ProjectService`
    (ownership policy, keyset pagination, `advanceStatus`) + DI wiring.
-3. R3 — Zod validators: create/rename payloads + the cursor list-query schema.
+3. R3 — Zod validators: create/rename payloads + `idParam` + the cursor list-query schema
+   (no `sort`).
 4. R4 — API routes + Server Actions.
 5. R5 — projects list UI (DataTable, pagination, filter, create dialog).
 6. R6 — project overview UI + lifecycle actions.

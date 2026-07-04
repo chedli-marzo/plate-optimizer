@@ -167,5 +167,14 @@
       "logoutFailed": "Couldn't sign you out. Please try again.",
       "tooManyRequests": "Too many attempts. Please wait a moment and try again."
     }
+  },
+  "projects": {
+    "validation": {
+      "nameRequired": "Project name is required.",
+      "nameMax": "Project name must be 120 characters or fewer.",
+      "idInvalid": "Invalid project identifier.",
+      "limitInvalid": "Page size must be a whole number of at least 1.",
+      "limitMax": "Page size must be 100 or fewer."
+    }
   }
 }
