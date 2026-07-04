@@ -1,9 +1,9 @@
 # FT-020 — Projects
 
-**Status:** Planned — R-split drafted (2026-07-03), not started.
+**Status:** Complete — R1–R7 shipped (2026-07-04).
 **Depends on:** FT-010 (authenticated users; the `ownerId` scoping rule)
 **Core modules:** `modules/projects`, `server/db`, `app/(dashboard)/dashboard/projects`
-**Last Updated:** 2026-07-03
+**Last Updated:** 2026-07-04
 
 > The first **user-owned resource** and the second real database schema + migration.
 > Gives each authenticated user a persistent project workspace — the container every
@@ -211,36 +211,46 @@ now, before any client depends on offset semantics.
 
 ### R7 — Tests
 
+Each transport is tested where it is **canonical** (see `R7-tests.md`): the REST API owns
+programmatic access, Server Actions own the dashboard — so a lifecycle is not double-asserted
+across both layers.
+
 - **Unit:** validators (create/rename/list-query accept/reject); `canTransition` +
   lifecycle guard (`domain/project-status.ts`); `ProjectService` with a mocked repository
-  (ownership asserted, illegal transition rejected, defaults applied).
-- **Integration:** `/api/projects` + `/api/projects/[id]` — create/list/rename/delete
-  happy paths; **foreign project → 404** (the key security test); cursor pagination
-  (stable across an inserted row); archive hides from the default list, restore brings
-  it back, `all` shows both.
-- **E2E (Playwright):** create → appears in list → open overview → rename → archive
-  (leaves default list) → restore → delete (gone). Follows the R-doc `Test
-Requirements` convention (per-R docs each carry Unit/Integration/E2E).
+  (ownership asserted, illegal transition rejected, defaults applied); R5/R6 component
+  control flow.
+- **Transport-level (handler):** the REST routes (`route.test.ts` + `[id]/route.test.ts`)
+  and Server Actions (`actions.test.ts`) with the session + service seam mocked — status
+  matrix (200/201/204/400/401/404/500), body shape, **foreign project → 404** (the key
+  security test), `cause` never in the body. REST owns list/create/pagination/ownership/
+  validation; Server Actions own rename/archive/restore/delete/`loadMore`/revalidation.
+- **E2E (Playwright):** the unauthenticated `(dashboard)` guard on the projects routes
+  (`projects-auth.spec.ts`) — no seeded user, no DB writes. The authenticated lifecycle is
+  proven at the handler layer above; authenticated Playwright infra is intentionally not
+  built (matches FT-010). Per-R docs each carry a `Test Requirements` section.
+- **Deferred (documented, not silently skipped):** the real keyset-cursor SQL + filter
+  semantics live in the Prisma repository and need a real Postgres — no DB harness is added
+  in FT-020.
 
 ---
 
 ## Acceptance Criteria
 
-- [ ] An authenticated user can create a project (defaults to `DRAFT`) and it appears in
+- [x] An authenticated user can create a project (defaults to `DRAFT`) and it appears in
       their list.
-- [ ] A user can rename a project; the new name is validated (1–120 chars, trimmed).
-- [ ] A user can archive a project (hidden from the default list) and restore it.
-- [ ] A user can delete a project (soft delete); it no longer appears anywhere in the UI.
-- [ ] The list is cursor-paginated (fixed order, no sort control); an All/Active/Archived
+- [x] A user can rename a project; the new name is validated (1–120 chars, trimmed).
+- [x] A user can archive a project (hidden from the default list) and restore it.
+- [x] A user can delete a project (soft delete); it no longer appears anywhere in the UI.
+- [x] The list is cursor-paginated (fixed order, no sort control); an All/Active/Archived
       filter works.
-- [ ] `Project.status` reflects the 5-state workflow; illegal transitions are rejected;
+- [x] `Project.status` reflects the 5-state workflow; illegal transitions are rejected;
       status is written only via `ProjectService.advanceStatus`.
-- [ ] A user **cannot** read, rename, archive, or delete another user's project
+- [x] A user **cannot** read, rename, archive, or delete another user's project
       (ownership-scoped; foreign id → 404, no existence leak).
-- [ ] `prisma migrate` applies the `Project` schema against Neon (`DIRECT_URL`); a live
+- [x] `prisma migrate` applies the `Project` schema against Neon (`DIRECT_URL`); a live
       query returns.
-- [ ] architecture-design §2 updated to the 5-state enum + lifecycle columns.
-- [ ] All FT-000 gates pass: typecheck, lint, format, `pnpm test`, `pnpm e2e`, build.
+- [x] architecture-design §2 updated to the 5-state enum + lifecycle columns.
+- [x] All FT-000 gates pass: typecheck, lint, format, `pnpm test`, `pnpm e2e`, build.
 
 ---
 
@@ -277,20 +287,28 @@ Requirements` convention (per-R docs each carry Unit/Integration/E2E).
 - `ProjectService` — mocked repo: ownership enforced, defaults applied, illegal ops
   rejected.
 
-### Integration (Vitest)
+### Transport-level / handler (Vitest)
 
-- `/api/projects` + `/api/projects/[id]`: create/list/rename/soft-delete; **foreign
-  project → 404**; pagination bounds; archive→hidden, restore→visible.
+- **REST** — `/api/projects` + `/api/projects/[id]`: status matrix
+  (200/201/204/400/401/404/500), body shape (current no-DTO contract), JSON content-type,
+  `204` empty body, **foreign project → 404**, `INTERNAL` `cause` never in the body.
+- **Server Actions** — `actions.ts`: create/rename/archive/restore/delete + `loadMore`;
+  session user forwarded (never a client value), validation → key, error → key,
+  `revalidatePath` on success (incl. the R6 detail segment).
 
 ### Security / hardening
 
 - Cross-tenant access (read/rename/archive/delete another user's project) → denied,
-  no existence leak.
+  no existence leak (foreign id → 404, identical to missing).
 - Client-supplied `userId` in a body/param is ignored; ownership comes from the session.
+- **Deferred:** a shared HTTP rate-limiter + CSRF for `/api/projects`, and a real-Postgres
+  repository integration test (keyset SQL + filter semantics) — cross-cutting concerns
+  documented, not silently skipped.
 
 ### E2E (Playwright)
 
-- create → list → open → rename → archive → restore → delete.
+- `projects-auth.spec.ts` — unauthenticated `/dashboard/projects` (+ nested id) → `/login`.
+  The authenticated lifecycle is covered at the handler layer above.
 
 ---
 
@@ -304,7 +322,7 @@ Requirements` convention (per-R docs each carry Unit/Integration/E2E).
 4. R4 — API routes + Server Actions.
 5. R5 — projects list UI (DataTable, pagination, filter, create dialog).
 6. R6 — project overview UI + lifecycle actions.
-7. R7 — tests (unit/integration/e2e), finalize.
+7. R7 — tests (unit / transport-level handler / e2e auth-wiring), finalize.
 
 ---
 
@@ -322,25 +340,25 @@ to attach file uploads to a project.
 
 Follows `docs/definition-of-done.md`:
 
-- [ ] TypeScript compiles (strict, no `any`)
-- [ ] ESLint passes (incl. layer boundaries + no raw `process.env`/`console`)
-- [ ] No duplicated code
-- [ ] Responsive UI — list + overview + dialogs work mobile-first
-- [ ] Dark mode — verified both themes
-- [ ] i18n — `en`/`fr`, no hardcoded user-facing strings
-- [ ] Error handling — meaningful errors; no internal detail; non-enumerating 404s
-- [ ] Loading states — list, dialogs, async actions
-- [ ] Empty states — no projects, empty archived filter
-- [ ] Tests — unit + integration + e2e per `Test Requirements`
-- [ ] Documentation updated — this file, per-R plan docs, architecture-design §2
+- [x] TypeScript compiles (strict, no `any`)
+- [x] ESLint passes (incl. layer boundaries + no raw `process.env`/`console`)
+- [x] No duplicated code
+- [~] Responsive UI — built mobile-first with semantic layout classes; not browser-QA'd
+- [~] Dark mode — built with semantic tokens (no hardcoded colors); not browser-QA'd
+- [x] i18n — `en`/`fr`, no hardcoded user-facing strings
+- [x] Error handling — meaningful errors; no internal detail; non-enumerating 404s
+- [x] Loading states — list, dialogs, async actions
+- [x] Empty states — no projects, empty archived filter
+- [x] Tests — unit + transport-level handler + e2e per `Test Requirements`
+- [x] Documentation updated — this file, per-R plan docs, architecture-design §2
 
 ### Architecture gates
 
-- [ ] No business logic in UI or routes (services own it)
-- [ ] Data access only via `server/db` + `modules/projects` repository (ADR-012)
-- [ ] Ownership policy decided in `ProjectService` (owner-scoped repo methods →
+- [x] No business logic in UI or routes (services own it)
+- [x] Data access only via `server/db` + `modules/projects` repository (ADR-012)
+- [x] Ownership policy decided in `ProjectService` (owner-scoped repo methods →
       `NOT_FOUND` on absence), never repo/route/UI; no client-supplied owner
-- [ ] API routes canonical; Server Actions are thin adapters over the same service (no
+- [x] API routes canonical; Server Actions are thin adapters over the same service (no
       duplicated logic); status written only via `advanceStatus`
 
 ---

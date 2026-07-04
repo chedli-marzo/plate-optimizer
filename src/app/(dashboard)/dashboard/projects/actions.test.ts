@@ -9,6 +9,7 @@ import {
   archiveProjectAction,
   createProjectAction,
   deleteProjectAction,
+  loadMoreProjectsAction,
   renameProjectAction,
   restoreProjectAction,
 } from "./actions"
@@ -25,6 +26,7 @@ vi.mock("@/server/auth/session", () => ({ requireUser: vi.fn() }))
 vi.mock("@/server/di", () => ({
   projectService: {
     create: vi.fn(),
+    list: vi.fn(),
     rename: vi.fn(),
     archive: vi.fn(),
     restore: vi.fn(),
@@ -42,6 +44,7 @@ const A_CUID = "clh1234567890abcdefghijkl"
 
 const requireUserMock = vi.mocked(requireUser)
 const create = vi.mocked(projectService.create)
+const list = vi.mocked(projectService.list)
 const rename = vi.mocked(projectService.rename)
 const archive = vi.mocked(projectService.archive)
 const restore = vi.mocked(projectService.restore)
@@ -157,4 +160,40 @@ describe("archive / restore / delete", () => {
       expect(mock).not.toHaveBeenCalled()
     })
   }
+})
+
+describe("loadMoreProjectsAction", () => {
+  const input = { filter: "active", cursor: "cursor_1", limit: 10 } as const
+
+  it("short-circuits on an invalid query before calling the service", async () => {
+    const result = await loadMoreProjectsAction({ ...input, limit: 0 })
+
+    expect(result).toEqual({ ok: false, error: "validation.limitInvalid" })
+    expect(list).not.toHaveBeenCalled()
+  })
+
+  it("forwards the session user id and the parsed query, returning the page", async () => {
+    list.mockResolvedValue({ ok: true, value: { items: [], nextCursor: "cursor_2" } })
+
+    const result = await loadMoreProjectsAction(input)
+
+    expect(list).toHaveBeenCalledWith("user_1", { filter: "active", cursor: "cursor_1", limit: 10 })
+    expect(result).toEqual({ ok: true, items: [], nextCursor: "cursor_2" })
+  })
+
+  it("maps a service error to an i18n key", async () => {
+    list.mockResolvedValue({ ok: false, error: { code: "INVALID_CURSOR" } })
+
+    const result = await loadMoreProjectsAction(input)
+
+    expect(result).toEqual({ ok: false, error: "errors.invalidCursor" })
+  })
+
+  it("turns an unexpected throw into the generic key", async () => {
+    list.mockRejectedValue(new Error("boom"))
+
+    const result = await loadMoreProjectsAction(input)
+
+    expect(result).toEqual({ ok: false, error: "errors.generic" })
+  })
 })
