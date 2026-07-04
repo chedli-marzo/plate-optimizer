@@ -3,9 +3,11 @@
 import { revalidatePath } from "next/cache"
 
 import { PROJECT_ROUTES } from "@/modules/projects/constants/project-routes"
+import type { ProjectFilter } from "@/modules/projects/domain/project.types"
 import { projectErrorPresentation } from "@/modules/projects/map-project-error"
 import { projectValidators } from "@/modules/projects/validators"
 import { requireUser } from "@/server/auth/session"
+import type { Project } from "@/server/db"
 import { projectService } from "@/server/di"
 import { logger } from "@/server/observability/logger"
 
@@ -52,6 +54,45 @@ export async function createProjectAction(input: { name: string }): Promise<Crea
       "project create failed",
       { event: "project_create_failed", userId: session.user.id },
       error instanceof Error ? error : new Error("unknown project create error"),
+    )
+    return { ok: false, error: GENERIC }
+  }
+}
+
+export type LoadMoreProjectsResult =
+  | { readonly ok: true; readonly items: Project[]; readonly nextCursor: string | null }
+  | { readonly ok: false; readonly error: string }
+
+/**
+ * Incremental read for the list's "Load more" — a Server Action, **not** a client fetch of
+ * the app's own `GET /api/projects` (that would route in-process back out through HTTP).
+ * Same `requireUser` / validation / `projectErrorPresentation` / DI as every mutation.
+ */
+export async function loadMoreProjectsAction(input: {
+  filter: ProjectFilter
+  cursor: string
+  limit?: number
+}): Promise<LoadMoreProjectsResult> {
+  const session = await requireUser()
+
+  const parsed = projectValidators.listQuery.safeParse(input)
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? GENERIC }
+
+  try {
+    const result = await projectService.list(session.user.id, parsed.data)
+    if (!result.ok) {
+      logger.warn("project load-more rejected", {
+        event: "project_load_more_rejected",
+        userId: session.user.id,
+      })
+      return { ok: false, error: projectErrorPresentation[result.error.code].key }
+    }
+    return { ok: true, items: result.value.items, nextCursor: result.value.nextCursor }
+  } catch (error) {
+    logger.error(
+      "project load-more failed",
+      { event: "project_load_more_failed", userId: session.user.id },
+      error instanceof Error ? error : new Error("unknown project load-more error"),
     )
     return { ok: false, error: GENERIC }
   }

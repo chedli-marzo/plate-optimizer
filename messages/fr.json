@@ -190,6 +190,27 @@
       "partsReady": "Pièces prêtes",
       "nested": "Imbriqué",
       "reportReady": "Rapport généré"
+    },
+    "list": {
+      "title": "Projets",
+      "description": "Vos projets d'imbrication de tôles.",
+      "filters": {
+        "active": "Actifs",
+        "archived": "Archivés",
+        "all": "Tous"
+      },
+      "columns": {
+        "name": "Nom",
+        "status": "Statut",
+        "updated": "Mis à jour"
+      },
+      "loadMore": "Charger plus",
+      "empty": {
+        "title": "Aucun projet pour l'instant",
+        "description": "Créez votre premier projet pour commencer à imbriquer des pièces.",
+        "archivedTitle": "Aucun projet archivé",
+        "archivedDescription": "Les projets que vous archivez apparaîtront ici."
+      }
     }
   }
 }

@@ -190,6 +190,27 @@
       "partsReady": "Parts ready",
       "nested": "Nested",
       "reportReady": "Report generated"
+    },
+    "list": {
+      "title": "Projects",
+      "description": "Your sheet-nesting projects.",
+      "filters": {
+        "active": "Active",
+        "archived": "Archived",
+        "all": "All"
+      },
+      "columns": {
+        "name": "Name",
+        "status": "Status",
+        "updated": "Updated"
+      },
+      "loadMore": "Load more",
+      "empty": {
+        "title": "No projects yet",
+        "description": "Create your first project to start nesting parts.",
+        "archivedTitle": "No archived projects",
+        "archivedDescription": "Projects you archive will appear here."
+      }
     }
   }
 }
