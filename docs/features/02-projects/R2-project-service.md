@@ -237,23 +237,42 @@ feat(projects): add ProjectService with ownership and status guards
 
 ## Definition of Done for R2
 
-- [ ] `domain/project-status.ts` — `canTransition` (forward-only) + lifecycle guards;
+- [x] `domain/project-status.ts` — `canTransition` (forward-only) + lifecycle guards;
       unit-tested (full matrix). _(Commit 1)_
-- [ ] `project.repository.ts` — dumb, curried on `Db`, `Result<_, DbError>`; owner-scoped
-      writes report rows-affected; keyset `findProjects`. `ProjectRepository` port
+- [x] `project.repository.ts` — dumb, curried on `Db`, `Result<_, DbError>`; owner-scoped
+      writes report rows-affected; keyset `findMany`. `ProjectRepository` port
       exported. _(Commit 2)_
-- [ ] `project.service.ts` — factory injecting the repo + `now`; owns the ownership
+- [x] `project.service.ts` — factory injecting the repo + `now`; owns the ownership
       policy (repo `null` / `affected === 0 → NOT_FOUND`) and `advanceStatus` (the only
       status writer); returns `Result<_, ProjectError>` (mapped immediately, never
       nested). _(Commit 3)_
-- [ ] `src/server/di.ts` wires `projectService` (repo bound to `prisma`, real `now`).
+- [x] `src/server/di.ts` wires `projectService` (repo bound to `prisma`, real `now`).
       _(Commit 3)_
-- [ ] Unit tests: state machine + service (ownership, guards, defaults, list). _(C1, C3)_
-- [ ] Repository never throws across its boundary; no `prisma` import outside the
+- [x] Unit tests: state machine + service (ownership, guards, defaults, list). _(C1, C3)_
+- [x] Repository never throws across its boundary; no `prisma` import outside the
       repository; no `next/headers` in the service. _(architecture gates)_
-- [ ] `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm build`, `pnpm test` pass.
+- [x] `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm build`, `pnpm test` pass.
 
-**Status: R2 PLANNED — not started.**
+**Status: R2 COMPLETE (2026-07-04) — C1 + C2 + C3 shipped; 168 tests green (+22 over
+R1's 146). Pending user commits.**
+
+### Deviations from the plan (accepted)
+
+- **`sort` param dropped from `findMany`.** The parent doc defers alternate sort keys
+  (updatedAt/name) until measured — each needs its own index (R1 § Design). A single-value
+  union is dead code; `sort` arrives with the feature that needs it. Ordering is fixed to
+  the R1 index `(createdAt DESC, id DESC)`.
+- **`delete` curried impl is named `remove`** (JS reserved word) but exposed as `.delete`
+  on the `ProjectRepository` port for a natural call site.
+- **`archive`/`delete` take the timestamp as input** (`archivedAt`/`deletedAt`) — the
+  service owns `now()`; the repo stays dumb and writes exactly what it is given.
+- **Mutations return `Result<void, …>`** (not the updated entity) — the R4/R5 layer
+  refetches for display; avoids a second query per write. `create` returns the `Project`.
+- **Malformed cursor** → `decodeCursor` throws → caught → generic `DbError` → service
+  `INTERNAL`. R3's Zod query schema makes a malformed opaque cursor rare.
+- **`ProjectStatus`/`Project` types** re-exported from the `@/server/db` barrel (the
+  sanctioned seam), imported `type`-only, so no code touches the restricted
+  `@/generated/prisma` path and unit tests never instantiate Prisma.
 
 > **Next:** R3 — Zod validators (create/rename payloads + the cursor list-query schema),
 > the single source of truth shared by the R4 API routes and R5/R6 forms.
