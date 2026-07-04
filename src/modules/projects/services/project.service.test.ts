@@ -204,6 +204,25 @@ describe("list", () => {
     })
     expect(result).toEqual({ ok: true, value: { items, nextCursor: "CURSOR_2" } })
   })
+
+  // A tampered ?cursor= is client input, not a server fault — 400, never 500.
+  it("maps a repo malformed-cursor signal to INVALID_CURSOR (not INTERNAL)", async () => {
+    const { service } = build({
+      findMany: vi
+        .fn()
+        .mockResolvedValue(err({ code: "INVALID_CURSOR", message: "malformed cursor" })),
+    })
+
+    const result = await service.list(OWNER, { filter: "active", cursor: "garbage", limit: 20 })
+
+    expect(result).toEqual({
+      ok: false,
+      error: {
+        code: "INVALID_CURSOR",
+        cause: { code: "INVALID_CURSOR", message: "malformed cursor" },
+      },
+    })
+  })
 })
 
 beforeEach(() => {

@@ -4,9 +4,10 @@ import { err, ok, type Result } from "@/server/result"
 import type { DbError, DbErrorCode, Project, ProjectStatus } from "@/server/db"
 
 import { canArchive, canDelete, canRestore, canTransition } from "../domain/project-status"
+import type { ListQuery } from "../domain/project.types"
 import type {
+  CursorError,
   FindManyResult,
-  ProjectFilter,
   ProjectRepository,
 } from "../repositories/project.repository"
 
@@ -29,7 +30,12 @@ import type {
  */
 
 export type ProjectErrorCode =
-  "NOT_FOUND" | "INVALID_TRANSITION" | "INVALID_LIFECYCLE" | "CONFLICT" | "INTERNAL"
+  | "NOT_FOUND"
+  | "INVALID_TRANSITION"
+  | "INVALID_LIFECYCLE"
+  | "INVALID_CURSOR"
+  | "CONFLICT"
+  | "INTERNAL"
 
 export interface ProjectError {
   readonly code: ProjectErrorCode
@@ -48,11 +54,9 @@ const DB_TO_PROJECT: Record<DbErrorCode, ProjectErrorCode> = {
 }
 const mapDbError = (e: DbError): ProjectError => projectError(DB_TO_PROJECT[e.code], e.cause)
 
-export interface ListQuery {
-  readonly filter: ProjectFilter
-  readonly cursor?: string | null
-  readonly limit: number
-}
+/** `findMany` can also fail on a malformed cursor — client input, mapped to `INVALID_CURSOR`. */
+const mapListError = (e: DbError | CursorError): ProjectError =>
+  e.code === "INVALID_CURSOR" ? projectError("INVALID_CURSOR", e) : mapDbError(e)
 
 /**
  * Mutations resolve to `void` on success — the write itself is the outcome. The R4/R5
@@ -114,7 +118,7 @@ export function createProjectService({
         cursor: query.cursor,
         limit: query.limit,
       })
-      if (!res.ok) return err(mapDbError(res.error))
+      if (!res.ok) return err(mapListError(res.error))
       return ok(res.value)
     },
 
