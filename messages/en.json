@@ -262,5 +262,23 @@
         }
       }
     }
+  },
+  "uploads": {
+    "validation": {
+      "projectIdInvalid": "Invalid project identifier."
+    },
+    "errors": {
+      "notFound": "Project not found.",
+      "noFiles": "Select at least one file to upload.",
+      "tooManyFiles": "Too many files. Upload fewer at once.",
+      "generic": "Something went wrong. Please try again."
+    },
+    "reasons": {
+      "extension": "Only .dxf files are accepted.",
+      "empty": "The file is empty.",
+      "tooLarge": "The file is too large.",
+      "notDxfContent": "This file isn't a valid DXF.",
+      "storage": "Couldn't store the file. Please try again."
+    }
   }
 }
