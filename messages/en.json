@@ -183,6 +183,84 @@
       "invalidLifecycle": "That action isn't available for this project's state.",
       "conflict": "This project was changed elsewhere. Please retry.",
       "generic": "Something went wrong. Please try again."
+    },
+    "status": {
+      "draft": "Draft",
+      "filesUploaded": "Files uploaded",
+      "partsReady": "Parts ready",
+      "nested": "Nested",
+      "reportReady": "Report generated"
+    },
+    "list": {
+      "title": "Projects",
+      "description": "Your sheet-nesting projects.",
+      "filters": {
+        "active": "Active",
+        "archived": "Archived",
+        "all": "All"
+      },
+      "columns": {
+        "name": "Name",
+        "status": "Status",
+        "updated": "Updated"
+      },
+      "loadMore": "Load more",
+      "empty": {
+        "title": "No projects yet",
+        "description": "Create your first project to start nesting parts.",
+        "archivedTitle": "No archived projects",
+        "archivedDescription": "Projects you archive will appear here.",
+        "cta": "Create your first project"
+      },
+      "new": {
+        "trigger": "New project",
+        "title": "New project",
+        "description": "Give your project a name to get started.",
+        "nameLabel": "Project name",
+        "submit": "Create"
+      }
+    },
+    "overview": {
+      "back": "Back to projects",
+      "stepper": {
+        "label": "Workflow progress"
+      },
+      "summary": {
+        "status": "Status",
+        "created": "Created",
+        "updated": "Updated",
+        "archived": "Archived"
+      },
+      "rename": {
+        "edit": "Rename",
+        "label": "Project name",
+        "save": "Save",
+        "cancel": "Cancel"
+      },
+      "actions": {
+        "trigger": "Actions",
+        "archive": "Archive",
+        "restore": "Restore",
+        "delete": "Delete"
+      },
+      "confirm": {
+        "cancel": "Cancel",
+        "archive": {
+          "title": "Archive this project?",
+          "description": "Archived projects are hidden from the active list. You can restore it at any time.",
+          "confirm": "Archive"
+        },
+        "restore": {
+          "title": "Restore this project?",
+          "description": "This project will move back to your active list.",
+          "confirm": "Restore"
+        },
+        "delete": {
+          "title": "Delete this project?",
+          "description": "This permanently deletes the project and its data. This action cannot be undone.",
+          "confirm": "Delete"
+        }
+      }
     }
   }
 }
