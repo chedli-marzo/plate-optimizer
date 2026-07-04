@@ -197,13 +197,21 @@ _(Better Auth owns the adjacent account/session/verification tables — not hand
 
 ### Project
 
-| field     | type                                       | notes                       |
-| --------- | ------------------------------------------ | --------------------------- |
-| id        | uuid PK                                    |                             |
-| userId    | uuid FK -> User                            | indexed; ownership boundary |
-| name      | text                                       |                             |
-| status    | enum(DRAFT, PARTS_READY, NESTED, REPORTED) | workflow state              |
-| deletedAt | timestamptz?                               |                             |
+| field      | type                                                           | notes                              |
+| ---------- | -------------------------------------------------------------- | ---------------------------------- |
+| id         | uuid PK                                                        |                                    |
+| userId     | uuid FK -> User                                                | indexed; ownership boundary        |
+| name       | text                                                           | not unique                         |
+| status     | enum(DRAFT, FILES_UPLOADED, PARTS_READY, NESTED, REPORT_READY) | workflow state; default DRAFT      |
+| archivedAt | timestamptz?                                                   | reversible archive (null = active) |
+| deletedAt  | timestamptz?                                                   | terminal soft delete               |
+| createdAt  | timestamptz                                                    |                                    |
+| updatedAt  | timestamptz                                                    |                                    |
+
+Composite index `(userId, deletedAt, archivedAt, createdAt DESC)` for the owner-scoped,
+keyset-paginated list query (FT-020 · R1). `status` is written only via
+`ProjectService.advanceStatus` (guarded); `archivedAt`/`deletedAt` are orthogonal to
+`status` and to each other.
 
 ### UploadedFile
 
