@@ -119,8 +119,9 @@ REPORT_READY`).
 - `modules/projects/repositories/project.repository.ts` — the **only** place that
   touches Prisma for projects; **business-rule agnostic** (owner-scoped queries, no
   policy). Curried on `Db` (transaction-ready). Data-access primitives: `create`,
-  `findById` (owner-scoped), `findMany` (owner-scoped keyset page + filter + sort),
-  `rename`, `archive`, `restore`, `delete` (soft), `updateStatus` — single-entity
+  `findById` (owner-scoped), `findMany` (owner-scoped keyset page + filter; fixed
+  `(createdAt DESC, id DESC)` order, no `sort`), `rename`, `archive`, `restore`,
+  `delete` (soft), `updateStatus` — single-entity
   writes are owner-scoped and report rows-affected. `select` only required fields.
 - `modules/projects/services/project.service.ts` — business logic per ADR-012
   (Action/API → service → repository → prisma). Owns the **authorization policy** (repo
@@ -134,7 +135,7 @@ REPORT_READY`).
   restore(userId, id)
   delete (userId, id) // soft
   get(userId, id) // owner-scoped; NOT_FOUND on foreign/missing
-  list(userId, query) // keyset page + filter + sort (opaque cursor)
+  list(userId, query) // keyset page + filter (opaque cursor); fixed order, no sort
   advanceStatus(userId, id, to) // the ONLY status writer (guarded); later features call this
   ```
 
@@ -181,16 +182,21 @@ now, before any client depends on offset semantics.
 - `app/api/projects/[id]/route.ts` — `GET` / `PATCH` (rename) / `DELETE` (soft).
 - Server Actions for dashboard mutations (rename, archive, restore, delete) →
   `revalidatePath` the list.
-- Routes/actions only: authenticate (`requireUser`) → validate (R3) → call service
-  (the service performs `assertOwnership`) → return. **No business logic, no ownership
-  decision, in the route.**
-- Non-enumerating errors; localized messages; rate-limit note (see Edge Cases).
+- Auth: **API routes use `getServerSession()` (401 on no session, no redirect); Server
+  Actions use `requireUser()` (redirects)** — one primitive, two projections, no new guard.
+- Routes/actions only: authenticate → validate (R3) → call service → **map the `Result`**
+  → return. Ownership is **not** re-checked here: the service's owner-scoped methods
+  already collapse missing/foreign to `NOT_FOUND` (no `assertOwnership`). **No business
+  logic, no ownership decision, in the route.**
+- Non-enumerating errors via a single `projectErrorPresentation` map (code → HTTP status +
+  i18n key); localized messages; rate-limit note (see Edge Cases).
 
 ### R5 — Projects list UI
 
 - `app/(dashboard)/dashboard/projects/page.tsx` — Server Component listing the caller's
   projects: DataTable (name, status badge, updated), cursor pagination ("load more" /
-  next-page via the returned cursor), sort, and an **All / Active / Archived** filter tab.
+  next-page via the returned cursor), and an **All / Active / Archived** filter tab. No
+  sort control (fixed `(createdAt DESC, id DESC)` order — R2/R3).
 - `EmptyState` (no projects → "create your first"), loading skeleton, `NewProjectDialog`
   (create form, RHF + R3 validators).
 - i18n (`en`/`fr`), dark mode, responsive, no hardcoded strings.
@@ -225,7 +231,8 @@ Requirements` convention (per-R docs each carry Unit/Integration/E2E).
 - [ ] A user can rename a project; the new name is validated (1–120 chars, trimmed).
 - [ ] A user can archive a project (hidden from the default list) and restore it.
 - [ ] A user can delete a project (soft delete); it no longer appears anywhere in the UI.
-- [ ] The list is cursor-paginated and sortable; an All/Active/Archived filter works.
+- [ ] The list is cursor-paginated (fixed order, no sort control); an All/Active/Archived
+      filter works.
 - [ ] `Project.status` reflects the 5-state workflow; illegal transitions are rejected;
       status is written only via `ProjectService.advanceStatus`.
 - [ ] A user **cannot** read, rename, archive, or delete another user's project
@@ -248,12 +255,16 @@ Requirements` convention (per-R docs each carry Unit/Integration/E2E).
 - **Delete an archived project** → allowed (delete is independent of archive).
 - **Illegal status transition** (e.g. `DRAFT → NESTED`) → rejected by `canTransition`.
 - **Pagination** — `limit` over max → validation error (never an unbounded query); a
-  malformed/expired `cursor` → validation error, not a silent full scan; a cursor past
-  the end → empty page with no next cursor.
+  malformed/tampered `cursor` → `INVALID_CURSOR` → **400** (mapped by the service, not a
+  silent full scan — R2·C1), the cursor stays opaque to the validator; a cursor past the
+  end → empty page with no next cursor.
 - **Concurrent rename/delete** → last-write-wins on rename; a delete after a read that
   no longer matches the ownership+`deletedAt` scope is a no-op 404.
-- **Rapid create abuse** → covered by the FT-010 HTTP rate limiter on the API route;
-  no per-user project-count cap in FT-020 (plan limits are FT-100 `UsageLimitService`).
+- **Rapid create abuse** → **not** rate-limited in FT-020. The FT-010 limiter is
+  Better-Auth-internal to `/api/auth/*` and does **not** cover `/api/projects`; a shared
+  HTTP limiter for authenticated routes (and CSRF tokens for the custom routes) is a
+  deferred cross-cutting concern. No per-user project-count cap either (plan limits are
+  FT-100 `UsageLimitService`).
 
 ---
 
