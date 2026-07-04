@@ -230,6 +230,36 @@
         "created": "Créé le",
         "updated": "Mis à jour le",
         "archived": "Archivé le"
+      },
+      "rename": {
+        "edit": "Renommer",
+        "label": "Nom du projet",
+        "save": "Enregistrer",
+        "cancel": "Annuler"
+      },
+      "actions": {
+        "trigger": "Actions",
+        "archive": "Archiver",
+        "restore": "Restaurer",
+        "delete": "Supprimer"
+      },
+      "confirm": {
+        "cancel": "Annuler",
+        "archive": {
+          "title": "Archiver ce projet ?",
+          "description": "Les projets archivés sont masqués de la liste active. Vous pouvez le restaurer à tout moment.",
+          "confirm": "Archiver"
+        },
+        "restore": {
+          "title": "Restaurer ce projet ?",
+          "description": "Ce projet reviendra dans votre liste active.",
+          "confirm": "Restaurer"
+        },
+        "delete": {
+          "title": "Supprimer ce projet ?",
+          "description": "Cette action supprime définitivement le projet et ses données. Elle est irréversible.",
+          "confirm": "Supprimer"
+        }
       }
     }
   }

@@ -230,6 +230,36 @@
         "created": "Created",
         "updated": "Updated",
         "archived": "Archived"
+      },
+      "rename": {
+        "edit": "Rename",
+        "label": "Project name",
+        "save": "Save",
+        "cancel": "Cancel"
+      },
+      "actions": {
+        "trigger": "Actions",
+        "archive": "Archive",
+        "restore": "Restore",
+        "delete": "Delete"
+      },
+      "confirm": {
+        "cancel": "Cancel",
+        "archive": {
+          "title": "Archive this project?",
+          "description": "Archived projects are hidden from the active list. You can restore it at any time.",
+          "confirm": "Archive"
+        },
+        "restore": {
+          "title": "Restore this project?",
+          "description": "This project will move back to your active list.",
+          "confirm": "Restore"
+        },
+        "delete": {
+          "title": "Delete this project?",
+          "description": "This permanently deletes the project and its data. This action cannot be undone.",
+          "confirm": "Delete"
+        }
       }
     }
   }

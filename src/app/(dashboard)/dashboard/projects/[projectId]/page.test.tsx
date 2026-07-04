@@ -34,6 +34,12 @@ vi.mock("@/modules/projects/components/project-status-badge", () => ({
 vi.mock("@/modules/projects/components/status-stepper", () => ({
   StatusStepper: () => <div data-testid="stepper" />,
 }))
+vi.mock("@/modules/projects/components/rename-project-field", () => ({
+  RenameProjectField: ({ name }: { name: string }) => <h1>{name}</h1>,
+}))
+vi.mock("@/modules/projects/components/project-lifecycle-actions", () => ({
+  ProjectLifecycleActions: () => <div data-testid="actions" />,
+}))
 
 const { default: ProjectOverviewPage } = await import("./page")
 

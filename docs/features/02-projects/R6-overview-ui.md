@@ -233,26 +233,27 @@ feat(projects): add project lifecycle actions and inline rename
 
 ## Definition of Done for R6
 
-- [ ] `status-presentation.ts` promoted to the ordered `STATUS_PRESENTATION` array (badge
+- [x] `status-presentation.ts` promoted to the ordered `STATUS_PRESENTATION` array (badge
       record derived from it); `status-stepper.tsx` renders the 5-state workflow (`order`-based
       completion), i18n labels, exhaustive over `ProjectStatus`.
-- [ ] `[projectId]/page.tsx` — guarded; `idParam`/`get` → `notFound()` on non-cuid /
+- [x] `[projectId]/page.tsx` — guarded; `idParam`/`get` → `notFound()` on non-cuid /
       foreign / missing (non-enumerating); `INTERNAL` → inline error; renders name, badge,
       stepper, summary (incl. **Archived {date}** when archived), back link. `loading.tsx`
       skeleton.
-- [ ] Inline rename (view + Edit → Save/Cancel) → `renameProjectAction`; shared-validator
+- [x] Inline rename (view + Edit → Save/Cancel) → `renameProjectAction`; shared-validator
       errors; leaves edit mode on success.
-- [ ] Archive/Restore behind confirm dialogs; **Delete** destructive confirm → close dialog →
+- [x] Archive/Restore behind confirm dialogs; **Delete** destructive confirm → close dialog →
       `router.push(list)`; availability from the `availableActions` object.
-- [ ] R4 rename/archive/restore actions also `revalidatePath(detail(id))` (via `runMutation`'s
+- [x] R4 rename/archive/restore actions also `revalidatePath(detail(id))` (via `runMutation`'s
       `detailId`) → the detail segment refreshes on the action response; no `router.refresh()`.
-- [ ] `messages/en.json` + `fr.json` — `projects.overview.*`; no hardcoded strings; no
+- [x] `messages/en.json` + `fr.json` — `projects.overview.*`; no hardcoded strings; no
       orphaned key.
-- [ ] Dark mode + responsive; loading + error (`INTERNAL`) + confirm states present.
-- [ ] No business logic / ownership decision in the UI.
-- [ ] `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm build`, `pnpm test` pass.
+- [~] Dark mode + responsive; loading + error (`INTERNAL`) + confirm states present. (Built
+  with tokens/responsive classes; not visually QA'd in a browser — verify in R7.)
+- [x] No business logic / ownership decision in the UI.
+- [x] `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm build`, `pnpm test` pass.
 
-**Status: PLANNED — not started.**
+**Status: R6 IMPLEMENTED — C1 + C2 done, gates green (223 tests). Pending commit.**
 
 > **Next:** R7 — tests (unit finalization + integration against a migrated DB + the
 > Playwright create→list→overview→rename→archive→restore→delete E2E) and FT-020 wrap-up.

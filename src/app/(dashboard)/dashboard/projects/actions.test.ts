@@ -107,6 +107,8 @@ describe("renameProjectAction", () => {
     expect(rename).toHaveBeenCalledWith("user_1", A_CUID, "New name")
     expect(result).toEqual({ ok: true })
     expect(revalidate).toHaveBeenCalledWith("/dashboard/projects")
+    // R6: rename also revalidates the project's own detail segment (overview refresh).
+    expect(revalidate).toHaveBeenCalledWith(`/dashboard/projects/${A_CUID}`)
   })
 
   it("maps a NOT_FOUND (foreign/missing) to its i18n key", async () => {
@@ -120,12 +122,12 @@ describe("renameProjectAction", () => {
 
 describe("archive / restore / delete", () => {
   const cases = [
-    { name: "archive", action: archiveProjectAction, mock: archive },
-    { name: "restore", action: restoreProjectAction, mock: restore },
-    { name: "delete", action: deleteProjectAction, mock: del },
+    { name: "archive", action: archiveProjectAction, mock: archive, revalidatesDetail: true },
+    { name: "restore", action: restoreProjectAction, mock: restore, revalidatesDetail: true },
+    { name: "delete", action: deleteProjectAction, mock: del, revalidatesDetail: false },
   ] as const
 
-  for (const { name, action, mock } of cases) {
+  for (const { name, action, mock, revalidatesDetail } of cases) {
     it(`${name}: calls the service with the session user id and revalidates`, async () => {
       mock.mockResolvedValue({ ok: true, value: undefined })
 
@@ -134,6 +136,9 @@ describe("archive / restore / delete", () => {
       expect(mock).toHaveBeenCalledWith("user_1", A_CUID)
       expect(result).toEqual({ ok: true })
       expect(revalidate).toHaveBeenCalledWith("/dashboard/projects")
+      // R6: archive/restore refresh the detail segment; delete navigates away, so it doesn't.
+      const detailCall = revalidate.mock.calls.some(([p]) => p === `/dashboard/projects/${A_CUID}`)
+      expect(detailCall).toBe(revalidatesDetail)
     })
 
     it(`${name}: maps an INVALID_LIFECYCLE error to its key and does not revalidate`, async () => {

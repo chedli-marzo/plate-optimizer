@@ -2,14 +2,24 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import { getFormatter, getTranslations } from "next-intl/server"
 
+import { ProjectLifecycleActions } from "@/modules/projects/components/project-lifecycle-actions"
 import { ProjectStatusBadge } from "@/modules/projects/components/project-status-badge"
+import { RenameProjectField } from "@/modules/projects/components/rename-project-field"
 import { StatusStepper } from "@/modules/projects/components/status-stepper"
 import { PROJECT_ROUTES } from "@/modules/projects/constants/project-routes"
+import { canArchive, canDelete, canRestore } from "@/modules/projects/domain/project-status"
 import { projectErrorPresentation } from "@/modules/projects/map-project-error"
 import { statusPresentation } from "@/modules/projects/status-presentation"
 import { projectValidators } from "@/modules/projects/validators"
 import { requireUser } from "@/server/auth/session"
 import { projectService } from "@/server/di"
+
+import {
+  archiveProjectAction,
+  deleteProjectAction,
+  renameProjectAction,
+  restoreProjectAction,
+} from "../actions"
 
 /**
  * Project overview (FT-020 · R6). Server Component: guard → validate `projectId` with the
@@ -51,6 +61,11 @@ export default async function ProjectOverviewPage({
 
   const project = result.value
   const format = await getFormatter()
+  const available = {
+    archive: canArchive(project),
+    restore: canRestore(project),
+    delete: canDelete(project),
+  }
 
   return (
     <main className="mx-auto flex w-full max-w-4xl flex-col gap-8 p-4 py-10">
@@ -58,9 +73,18 @@ export default async function ProjectOverviewPage({
         <Link href={PROJECT_ROUTES.list} className="text-sm text-muted-foreground hover:underline">
           {t("overview.back")}
         </Link>
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className="truncate text-2xl font-semibold tracking-tight">{project.name}</h1>
-          <ProjectStatusBadge status={project.status} />
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <RenameProjectField id={project.id} name={project.name} action={renameProjectAction} />
+          <div className="flex items-center gap-3">
+            <ProjectStatusBadge status={project.status} />
+            <ProjectLifecycleActions
+              id={project.id}
+              available={available}
+              archiveAction={archiveProjectAction}
+              restoreAction={restoreProjectAction}
+              deleteAction={deleteProjectAction}
+            />
+          </div>
         </div>
       </div>
 
