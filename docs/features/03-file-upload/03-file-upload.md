@@ -179,15 +179,14 @@ cache story simple (a key maps to exactly one immutable object).
     stops at `UPLOADED` and FT-040 owns picking files up. The seam is a single call site so
     FT-040 can slot in without touching this flow.
   - **`delete(userId, projectId, fileId)`** — owner-check via `ProjectService`, then remove the
-    row + object. **FT-030 only deletes files in `UPLOADED` state**; deleting a `PARSING`/
-    `PARSED`/`FAILED` file is **out of scope here** (rejected as `INVALID_LIFECYCLE`). The
-    delete policy for in-flight/parsed files — and whether FT-040's worker must tolerate a row
-    vanishing mid-parse — is **FT-040's decision**, so the two features stay decoupled. Object
-    delete is best-effort (same policy as cleanup above).
-- Wire into `server/di.ts`; inject `storage`, `projectService`, `now`, and the id/key generator.
-- **`UploadError` codes**: `NOT_FOUND` (project or file), `VALIDATION` (per-file: ext/size/
-  count/content), `INVALID_LIFECYCLE` (delete of a non-`UPLOADED` file), `STORAGE` (put/delete
-  failure), `INTERNAL`. A single `uploadErrorPresentation`
+    row + object. **A file may be deleted in any status** (`UPLOADED`/`PARSING`/`PARSED`/`FAILED`) —
+    storage shouldn't gate on parse state. The cost is a **contract on FT-040: its parser must
+    tolerate a row/object vanishing mid-parse** (treat a gone `UploadedFile` as a cancelled job,
+    not a crash). Object delete is best-effort (same policy as cleanup above).
+- Wire into `server/di.ts`; inject `storage`, `projectService`, and the id generator (app-side cuid).
+- **`UploadError` codes**: `NOT_FOUND` (project or file), `NO_FILES` / `TOO_MANY_FILES` (batch
+  count), `INTERNAL`. Per-file failures (ext/size/content **and** a storage `put` failure) are **not**
+  top-level codes — they ride in the per-file `rejected[]` (see R4). A single `uploadErrorPresentation`
   map (code → HTTP status + i18n key), non-enumerating — same pattern as FT-020's
   `projectErrorPresentation`.
 
@@ -259,8 +258,8 @@ list; the Server Action owns the dashboard adapter — no double-assert.
       `ProjectService.advanceStatus`; a later upload to a non-`DRAFT` project does **not** error.
 - [ ] A user **cannot** upload to, list, or delete files of another user's project
       (ownership-scoped through the project; foreign `projectId` → 404, no existence leak).
-- [ ] A user can delete one of their **`UPLOADED`** files (row + object removed); deleting a
-      file already in an FT-040 state is rejected (`INVALID_LIFECYCLE`).
+- [ ] A user can delete one of their files (row + object removed) — in **any** status; FT-040
+      tolerates a file vanishing mid-parse.
 - [ ] `prisma migrate` applies the `UploadedFile` schema against Neon (`DIRECT_URL`); a live
       query returns.
 - [ ] architecture-design §2 updated (`UploadedFile` → cuid, timestamps, cascade, enum).
@@ -291,10 +290,9 @@ list; the Server Action owns the dashboard adapter — no double-assert.
 - **Storage `put` fails** → that file is a `STORAGE` error; no `UploadedFile` row; other files
   in the batch are unaffected.
 - **Duplicate filename** in a project → allowed (keys are unique by `fileId`, not by name).
-- **Deleting a non-`UPLOADED` file** (`PARSING`/`PARSED`/`FAILED` — FT-040 states) → rejected
-  in FT-030 as `INVALID_LIFECYCLE`. FT-030 deletes only `UPLOADED` files; the policy for
-  in-flight/parsed files (and whether the FT-040 worker tolerates a row vanishing mid-parse)
-  is **FT-040's**, keeping the two features decoupled.
+- **Deleting a file in any status** (`UPLOADED`/`PARSING`/`PARSED`/`FAILED`) → allowed; storage
+  doesn't gate on parse state. The contract cost: **FT-040's parser must tolerate a row/object
+  disappearing mid-parse** (treat a gone `UploadedFile` as a cancelled job, not a crash).
 - **Rapid upload abuse** → **not** rate-limited in FT-030 (deferred, flagged — see Security).
 
 ---
@@ -308,7 +306,7 @@ list; the Server Action owns the dashboard adapter — no double-assert.
 - `UploadService` — mocked repo + `StorageService` + `ProjectService`: foreign project → 404,
   partial success (mixed batch), results in request order, **advance only when `DRAFT`**,
   orphan cleanup on DB-after-put failure (incl. cleanup-`delete` failure → best-effort/logged),
-  delete of a non-`UPLOADED` file → `INVALID_LIFECYCLE`, parse-seam left at `UPLOADED`.
+  delete allowed in any status, parse-seam left at `UPLOADED`.
 - Local `StorageService` driver — `put`/`delete` round-trip + opaque-key builder (keys unique).
 
 ### Transport-level / handler (Vitest)
@@ -441,8 +439,9 @@ via `UsageLimitService` (FT-100) without re-architecting the module.
   it in the shape it needs). **Keys are immutable** — never renamed/overwritten. ✅
 - **Cleanup on failure** — orphan-object `delete` is **best-effort** (logged; may leave a rare
   orphan for a future GC sweep); a DB row is never left dangling. ✅
-- **Delete scope** — FT-030 deletes only `UPLOADED` files; `PARSING`/`PARSED`/`FAILED` delete
-  policy is FT-040's (features stay decoupled). ✅
+- **Delete scope** — a file is deletable in **any** status (storage doesn't gate on parse state);
+  the contract cost is that **FT-040 must tolerate a file vanishing mid-parse**. (Reversed from an
+  earlier "UPLOADED-only" scope — R4.) ✅
 - **MIME** — recorded as a diagnostic hint only, **never** the validation gate. ✅
 
 ---
