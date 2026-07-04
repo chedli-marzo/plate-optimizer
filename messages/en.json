@@ -183,6 +183,13 @@
       "invalidLifecycle": "That action isn't available for this project's state.",
       "conflict": "This project was changed elsewhere. Please retry.",
       "generic": "Something went wrong. Please try again."
+    },
+    "status": {
+      "draft": "Draft",
+      "filesUploaded": "Files uploaded",
+      "partsReady": "Parts ready",
+      "nested": "Nested",
+      "reportReady": "Report generated"
     }
   }
 }

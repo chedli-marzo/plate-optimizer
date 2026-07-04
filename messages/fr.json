@@ -183,6 +183,13 @@
       "invalidLifecycle": "Cette action n'est pas disponible pour l'état de ce projet.",
       "conflict": "Ce projet a été modifié ailleurs. Veuillez réessayer.",
       "generic": "Une erreur s'est produite. Veuillez réessayer."
+    },
+    "status": {
+      "draft": "Brouillon",
+      "filesUploaded": "Fichiers importés",
+      "partsReady": "Pièces prêtes",
+      "nested": "Imbriqué",
+      "reportReady": "Rapport généré"
     }
   }
 }
