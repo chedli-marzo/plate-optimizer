@@ -17,11 +17,12 @@ the R2 `StorageService`, and `ProjectService`; the route + UI (R5/R6) are thin a
 
 ### Layering (unchanged from FT-020)
 
-`Route/Action → UploadService → { UploadedFileRepository, StorageService, ProjectService }`. The
+`Route/Action → UploadService → { UploadedFileRepository, StorageService, ProjectAccessPort }`. The
 repository is **dumb + project-scoped** (no policy); the service owns orchestration and maps every
 collaborator's `Result` to its own `UploadError`. Ownership is **not** re-checked in the repo — the
-service resolves the parent project through `ProjectService` first (owner-scoped → `NOT_FOUND` on
-foreign/missing), then all file queries are scoped by that `projectId`.
+service resolves the parent project through the injected **project port** first (owner-scoped →
+`NOT_FOUND` on foreign/missing), then all file queries are scoped by that `projectId`. (The port —
+not a direct `ProjectService` import — is the boundary; see below.)
 
 ### `UploadedFileRepository` (C1) — curried on `Db`, returns `Result<_, DbError>`
 
@@ -104,11 +105,41 @@ export interface UploadService {
 export function createUploadService(deps: {
   repo: UploadedFileRepository
   storage: StorageService
-  projects: Pick<ProjectService, "get" | "advanceStatus"> // narrow port — only what's used
+  projects: ProjectAccessPort // the capability uploads needs — NOT ProjectService (see below)
   newId: () => string // app-side cuid (createId); stubbed in tests
   limits: UploadLimits
 }): UploadService
 ```
+
+### Cross-module dependency — a local `ProjectAccessPort`, not `ProjectService`
+
+`modules/uploads` **does not import `ProjectService` from `modules/projects`** — the layer-boundary
+ESLint rule (`boundaries/dependencies`, ADR-012) forbids module-to-module imports. Instead the
+upload service depends on a **narrow port declared in `modules/uploads`** — the capability it needs,
+nothing more:
+
+```ts
+// modules/uploads/services/upload.service.ts
+export interface ProjectAccessPort {
+  get(userId: string, id: string): Promise<Result<{ status: ProjectStatus }, { code: string }>>
+  advanceStatus(
+    userId: string,
+    id: string,
+    to: ProjectStatus,
+  ): Promise<Result<void, { code: string }>>
+}
+```
+
+The concrete `ProjectService` **satisfies this structurally**, so `server/di.ts` injects it directly
+with no adapter (`projects: projectService`), and typecheck proves the match. This is a **design
+improvement over the original `Pick<ProjectService, …>` sketch**, not just an implementation detail:
+
+- **No cross-module import** — `modules/uploads` doesn't know `ProjectService` (or even
+  `modules/projects`) exists; it only imports `ProjectStatus` from `@/server/db`.
+- **Dependency inversion** — uploads declares the capability it requires; the wiring supplies
+  something that fits. The `{ code: string }` error shape (read only for `"NOT_FOUND"`) avoids
+  importing `ProjectError` too.
+- **Simpler tests** — the suite mocks `ProjectAccessPort` directly, no `ProjectService` stand-in.
 
 > **Persistence failures are per-file, not request failures — unlike FT-020.** In `ProjectService`
 > a repo `DbError` becomes `err(INTERNAL)` and aborts the operation. Here a `repo.create` failure for
@@ -301,21 +332,26 @@ a spot-check that `NOT_FOUND → 404` and `TOO_MANY_FILES → 400`.
 
 ## Definition of Done for R4
 
-- [ ] `UploadedFileRepository` (curried, project-scoped, `Result`-returning) + `bindUploadedFileRepository`.
-- [ ] `UploadService` (`upload`/`list`/`delete`) with the validate→store→persist→advance pipeline,
+- [x] `UploadedFileRepository` (curried, project-scoped, `Result`-returning) + `bindUploadedFileRepository`. _(C1)_
+- [x] `UploadService` (`upload`/`list`/`delete`) with the validate→store→persist→advance pipeline,
       partial success, order preservation, compensating best-effort cleanup (`logger.error`),
-      advance-once-if-`DRAFT`, **state-agnostic delete**; never throws across its boundary.
-- [ ] File id app-generated via `@paralleldrive/cuid2` `createId` (`newId` injected) and shared by
+      advance-once-if-`DRAFT`, **state-agnostic delete**; never throws across its boundary. _(C2)_
+- [x] File id app-generated via `@paralleldrive/cuid2` `createId` (`newId` injected) and shared by
       row + storage key; object Content-Type is the `DXF_CONTENT_TYPE` const, `mimeType` column is
-      the client hint.
-- [ ] `UploadError` (`NOT_FOUND`/`NO_FILES`/`TOO_MANY_FILES`/`INTERNAL`) + `uploadErrorPresentation`
-      (`satisfies Record<…>`, non-enumerating).
-- [ ] `server/di.ts` wires `uploadService` (repo + storage + projects + `newId` + env limits); no
-      unused `now` dep.
-- [ ] Load-bearing unit suite (repo + service + presentation) per Test Requirements.
-- [ ] `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm build`, `pnpm test` pass.
+      the client hint. _(C2)_
+- [x] `UploadError` (`NOT_FOUND`/`NO_FILES`/`TOO_MANY_FILES`/`INTERNAL`) + `uploadErrorPresentation`
+      (`satisfies Record<…>`, non-enumerating). _(C2)_
+- [x] `server/di.ts` wires `uploadService` (repo + storage + projects + `newId` + env limits); no
+      unused `now` dep. _(C2)_
+- [x] Load-bearing unit suite: repo (8) + service (18) + presentation (2) per Test Requirements.
+- [x] `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm build`, `pnpm test` (310) pass.
 
-**Status: PLANNED — not yet implemented. Awaiting `go c1`.**
+**Status: R4 COMPLETE (2026-07-04) — C1 (repository) + C2 (service + presentation + DI) shipped.
+`@paralleldrive/cuid2` added. 310 tests green (+28 for R4), build + format clean. `ProjectService`
+consumed via a local `ProjectAccessPort` (no cross-module import). Uncommitted.**
+
+> **Impl note:** a nested `beforeEach` setting the `repo.create` mock raced with the outer
+> reassignment of the mock objects; folded the default `create` impl into the outer `beforeEach`.
 
 > **Next:** R5 — `POST`/`GET /api/uploads` route + Server Action adapter (multipart parse, the
 > consistent `{ uploaded, rejected }` body, `201`/`400`/`401`/`404`).

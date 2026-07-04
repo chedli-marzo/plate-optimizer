@@ -1,5 +1,6 @@
 export {
   DXF_SNIFF_BYTES,
+  DXF_CONTENT_TYPE,
   hasDxfExtension,
   sniffDxf,
   sanitizeFilename,

@@ -18,6 +18,13 @@ import { err, ok, type Result } from "@/server/result"
 /** Bytes of the file head inspected by {@link sniffDxf}. Explicit, not a mystery "~1 KB". */
 export const DXF_SNIFF_BYTES = 1024
 
+/**
+ * Content-Type stored on the object in R2 — the **validated** type (every accepted file is a DXF),
+ * never the untrusted client hint (which is recorded only in `UploadedFile.mimeType`). A future
+ * format changes this one constant, not a literal scattered across the service.
+ */
+export const DXF_CONTENT_TYPE = "application/dxf"
+
 /** The binary-DXF file signature (AutoCAD). */
 const BINARY_DXF_SENTINEL = "AutoCAD Binary DXF"
 
