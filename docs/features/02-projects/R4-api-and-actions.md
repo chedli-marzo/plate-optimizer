@@ -262,23 +262,40 @@ feat(projects): add project dashboard Server Actions
 
 ## Definition of Done for R4
 
-- [ ] API routes call the existing `getServerSession()` (401 on `null`, no redirect);
+- [x] API routes call the existing `getServerSession()` (401 on `null`, no redirect);
       Server Actions call `requireUser()`. **No new auth guard** — one implementation.
-- [ ] `map-project-error.ts` — `projectErrorPresentation` exhaustive over `ProjectErrorCode`
+- [x] `map-project-error.ts` — `projectErrorPresentation` exhaustive over `ProjectErrorCode`
       (`status` + `key`), `satisfies`-guarded. No DTO (row returned as-is).
-- [ ] `app/api/projects/route.ts` (GET list / POST create) + `app/api/projects/[id]/route.ts`
+- [x] `app/api/projects/route.ts` (GET list / POST create) + `app/api/projects/[id]/route.ts`
       (GET / PATCH rename / DELETE soft): authenticate → validate (R3) → service → map. No
       business logic or ownership decision in the route.
-- [ ] Server Actions (create/rename/archive/restore/delete) over the **same** service,
+- [x] Server Actions (create/rename/archive/restore/delete) over the **same** service,
       `revalidatePath` on success, i18n-key errors.
-- [ ] Foreign/missing → 404 (non-enumerating); unauth → 401 (route) / redirect (action);
+- [x] Foreign/missing → 404 (non-enumerating); unauth → 401 (route) / redirect (action);
       validation → 400; bad cursor → 400; internal → 500 with `cause` logged not sent.
-- [ ] `messages/en.json` + `messages/fr.json` carry `projects.errors.*`; no orphaned key.
-- [ ] `advanceStatus` is not exposed as a route/action (later features drive it).
-- [ ] Unit tests green (C1 mappers/DTO, C3 actions); integration/e2e deferred to R7.
-- [ ] `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm build`, `pnpm test` pass.
+- [x] `messages/en.json` + `messages/fr.json` carry `projects.errors.*`; no orphaned key.
+- [x] `advanceStatus` is not exposed as a route/action (later features drive it).
+- [x] Unit tests green (C1 map, C3 actions); integration/e2e deferred to R7.
+- [x] `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm build`, `pnpm test` pass.
 
-**Status: PLANNED — not started.**
+**Status: R4 COMPLETE (2026-07-04) — C1 + C2 + C3 shipped; 203 tests green (+16 over R3's
+187). Committed on `feat/ft-020-r4-api-and-actions`.**
+
+### Deviations from the plan (accepted)
+
+- **`withRequestContext` generalized** to forward extra handler args (`(request, ...args)`),
+  so a dynamic route's `{ params }` context reaches the handler. Backward compatible (the
+  health route passes one arg). It only forwarded `request` before.
+- **Shared route helper `app/api/projects/http.ts`** (`unauthorized`/`badRequest`/
+  `noContent`/`projectErrorResponse`/`readJson`) — keeps the 5 handlers DRY instead of
+  inlining status/body in each. `projectErrorResponse` logs `cause` for 5xx only.
+- **Validation 400 body is `{ error: "VALIDATION" }`** and unauth is `{ error:
+"UNAUTHORIZED" }` — machine codes outside the `ProjectError` union (neither is a service
+  error), consistent with the `{ error: <code> }` contract.
+- **`createProjectAction` returns `{ ok: true, id }`** (the others return `{ ok: true }`) so
+  the R5 dialog can navigate to the new project without a refetch.
+- **Lifecycle actions share a private `runMutation` tail** (service call → error-key map →
+  revalidate → catch) — one place for the void-mutation glue.
 
 > **Next:** R5 — projects list UI (Server Component + DataTable, cursor "load more",
 > All/Active/Archived filter, `NewProjectDialog` using the R3 schema + the create action).
