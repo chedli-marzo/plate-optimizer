@@ -74,4 +74,33 @@ describe("server env validation", () => {
     expect(env.STORAGE_DRIVER).toBe("r2")
     expect(env.R2_BUCKET).toBe("bucket")
   })
+
+  it("defaults the upload limits when unset (FT-030 · R3)", async () => {
+    vi.resetModules()
+
+    const { env } = await import("./env")
+    expect(env.MAX_UPLOAD_BYTES).toBe(26_214_400)
+    expect(env.MAX_UPLOAD_FILES).toBe(20)
+  })
+
+  it("coerces upload limits from strings (FT-030 · R3)", async () => {
+    vi.stubEnv("MAX_UPLOAD_FILES", "5")
+    vi.stubEnv("MAX_UPLOAD_BYTES", "1048576")
+    vi.resetModules()
+
+    const { env } = await import("./env")
+    expect(env.MAX_UPLOAD_FILES).toBe(5)
+    expect(env.MAX_UPLOAD_BYTES).toBe(1_048_576)
+  })
+
+  it("rejects a non-positive or non-integer upload limit (FT-030 · R3)", async () => {
+    vi.stubEnv("MAX_UPLOAD_FILES", "0")
+    vi.resetModules()
+    await expect(import("./env")).rejects.toThrow(/MAX_UPLOAD_FILES/)
+
+    vi.unstubAllEnvs()
+    vi.stubEnv("MAX_UPLOAD_BYTES", "1.5")
+    vi.resetModules()
+    await expect(import("./env")).rejects.toThrow(/MAX_UPLOAD_BYTES/)
+  })
 })

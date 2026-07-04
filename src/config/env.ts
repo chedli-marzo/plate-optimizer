@@ -38,6 +38,11 @@ const serverSchema = z
     R2_ACCESS_KEY_ID: z.string().optional(),
     R2_SECRET_ACCESS_KEY: z.string().optional(),
     R2_BUCKET: z.string().optional(),
+    // Upload limits (FT-030 · R3) — configurable per deploy, not magic values. Coerced from
+    // the string env; defaults 25 MB / 20 files. Wired into the upload validators at the call
+    // site (R4), never read inside the pure validator module.
+    MAX_UPLOAD_BYTES: z.coerce.number().int().positive().default(26_214_400),
+    MAX_UPLOAD_FILES: z.coerce.number().int().positive().default(20),
   })
   .superRefine((val, ctx) => {
     if (val.STORAGE_DRIVER !== "r2") return
