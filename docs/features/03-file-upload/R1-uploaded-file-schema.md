@@ -233,15 +233,14 @@ Per the R-doc convention (Unit/Integration/E2E; heavy suites finalize in R7).
 - [x] `server/db` barrel re-exports `UploadedFile` + `FileStatus` (type-only, ADR-012).
       _(Commit 1)_
 - [x] `pnpm db:generate` run; generated client exports the new model + enum. _(Commit 1)_
-- [ ] `add_uploaded_files` migration generated + committed; applied to Neon via `DIRECT_URL`
-      (`db:deploy`); `migrate status` up to date; live `UploadedFile` query returns. _(Commit 2)_
-- [ ] architecture-design §2 `UploadedFile` table synced to `cuid`, timestamps, unique
-      `storageKey`, MIME-as-hint, cascade. _(Commit 2)_
-- [x] `pnpm typecheck`, `pnpm lint`, `pnpm build` pass (`pnpm test`: unchanged — no runtime code
-      references the model yet).
+- [x] `add_uploaded_files` migration generated (`prisma/migrations/20260704120000_add_uploaded_files/`) + **applied to Neon** via `db:deploy`; `migrate status` up to date; live diff = no drift
+      (schema matches, incl. `UploadedFile`). _(Commit 2)_
+- [x] architecture-design §2 `UploadedFile` table synced to `cuid`, timestamps, unique
+      `storageKey`, MIME-as-hint, cascade; §2 preamble `uuid`→`cuid` corrected. _(Commit 2)_
+- [x] `pnpm typecheck`, `pnpm lint`, `pnpm build`, `pnpm test` (245), `format:check` pass.
 
-**Status: C1 DONE (2026-07-04) — schema + enum + back-relation + barrel + client generated;
-typecheck/lint/build green. Uncommitted. Awaiting `go c2` (migration + arch §2 sync).**
+**Status: R1 COMPLETE (2026-07-04) — C1 + C2 shipped, `add_uploaded_files` applied to Neon,
+245 tests green, format clean. Uncommitted (pending user commits).**
 
 > **Next:** R2 — `StorageService` interface (`put`/`delete`, immutable-key builder) + R2
 > production driver + local/test driver + DI wiring.

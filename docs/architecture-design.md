@@ -166,9 +166,11 @@ built as their owning features land.
 
 ## 2. Database Schema
 
-PostgreSQL via Prisma. UUID primary keys, `createdAt`/`updatedAt` on every table,
-soft delete (`deletedAt`) on user-owned aggregates. Expressed as tables below;
-the authoritative definition lives in `prisma/schema.prisma`.
+PostgreSQL via Prisma. **`cuid` primary keys** (settled at FT-020 · R1 — the tables
+below that still read `uuid` predate that and are corrected as each feature lands),
+`createdAt`/`updatedAt` on every table, soft delete (`deletedAt`) on user-owned
+aggregates. Expressed as tables below; the authoritative definition lives in
+`prisma/schema/` (multi-file).
 
 ### User
 
@@ -215,16 +217,23 @@ keyset-paginated list query (FT-020 · R1). `status` is written only via
 
 ### UploadedFile
 
-| field        | type                                    | notes                         |
-| ------------ | --------------------------------------- | ----------------------------- |
-| id           | uuid PK                                 |                               |
-| projectId    | uuid FK -> Project                      | cascade delete                |
-| storageKey   | text                                    | object-storage key, not a URL |
-| originalName | text                                    | sanitized                     |
-| mimeType     | text                                    | validated                     |
-| sizeBytes    | int                                     |                               |
-| status       | enum(UPLOADED, PARSING, PARSED, FAILED) |                               |
-| parseError   | text?                                   |                               |
+Owned transitively through `Project` (no `userId` column); ownership enforced in
+`UploadService`/`ProjectService` (FT-030). Cascade-deleted with its project.
+
+| field        | type                                    | notes                                                                        |
+| ------------ | --------------------------------------- | ---------------------------------------------------------------------------- |
+| id           | cuid PK                                 | matches `Project.id` (FT-020)                                                |
+| projectId    | cuid FK -> Project                      | cascade delete; indexed                                                      |
+| storageKey   | text                                    | opaque object-storage key, **unique**, not a URL; immutable                  |
+| originalName | text                                    | sanitized (display only)                                                     |
+| mimeType     | text                                    | client-supplied hint, recorded for diagnostics — **not** the validation gate |
+| sizeBytes    | int                                     | validated byte length                                                        |
+| status       | enum(UPLOADED, PARSING, PARSED, FAILED) | default `UPLOADED`; FT-030 writes only `UPLOADED`, FT-040 owns the rest      |
+| parseError   | text?                                   | FT-040 failure reason; null in FT-030                                        |
+| createdAt    | timestamptz                             |                                                                              |
+| updatedAt    | timestamptz                             |                                                                              |
+
+Index `(projectId, createdAt DESC)` for the per-project file list (FT-030 · R1).
 
 ### Part — internal contract (architecture §13)
 
