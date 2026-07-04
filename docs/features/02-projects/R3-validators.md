@@ -212,24 +212,36 @@ feat(projects): add project payload and list-query validators
 
 ## Definition of Done for R3
 
-- [ ] `domain/project.types.ts` owns `ProjectFilter` + `ListQuery`; repository + service
+- [x] `domain/project.types.ts` owns `ProjectFilter` + `ListQuery`; repository + service
       import them from the domain (no validator → service dependency). _(C1)_
-- [ ] Malformed cursor maps to `INVALID_CURSOR` end-to-end (repo distinct signal → service
+- [x] Malformed cursor maps to `INVALID_CURSOR` end-to-end (repo distinct signal → service
       → R4 400), never `INTERNAL`; `ProjectErrorCode` includes `INVALID_CURSOR`. _(C1)_
-- [ ] `project-validators.ts` — `create` / `rename` (`name` trim + 1–120), `idParam`
+- [x] `project-validators.ts` — `create` / `rename` (`name` trim + 1–120), `idParam`
       (cuid), `listQuery` (`filter` default `active`, `cursor` opaque optional, `limit`
       coerced 1–100 default 20); all `.strip()`; `DEFAULT_LIST_LIMIT`/`MAX_LIST_LIMIT`
       exported; grouped `projectValidators`; `z.infer` types exported. _(C2)_
-- [ ] `validators/index.ts` barrel re-exports the const, the limit constants, and the four
+- [x] `validators/index.ts` barrel re-exports the const, the limit constants, and the four
       input types. _(C2)_
-- [ ] Parsed `listQuery` `satisfies` the domain `ListQuery` (no adapter in R4). _(C2)_
-- [ ] `messages/en.json` + `messages/fr.json` carry `projects.validation.*`; no orphaned key.
-- [ ] Validators hold **no** authorization / domain logic; no Prisma, `next/headers`, or
+- [x] Parsed `listQuery` `satisfies` the domain `ListQuery` (no adapter in R4). _(C2)_
+- [x] `messages/en.json` + `messages/fr.json` carry `projects.validation.*`; no orphaned key.
+- [x] Validators hold **no** authorization / domain logic; no Prisma, `next/headers`, or
       session import (payload validation only).
-- [ ] Unit tests green (C1 cursor mapping; C2 create/rename/idParam/listQuery).
-- [ ] `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm build`, `pnpm test` pass.
+- [x] Unit tests green (C1 cursor mapping; C2 create/rename/idParam/listQuery).
+- [x] `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm build`, `pnpm test` pass.
 
-**Status: PLANNED — not started.**
+**Status: R3 COMPLETE (2026-07-04) — C1 + C2 shipped; 185 tests green (+16 over R2's 169).
+Pending user commits.**
+
+### Deviations from the plan (accepted)
+
+- **`CursorError` is a distinct type widening only `findMany`'s error union**, not a new
+  `DbError` code — the db layer stays purely infra; the repo owns detection (it owns the
+  encoding), the service owns the `INVALID_CURSOR` mapping.
+- **`limitMax` message hardcodes `100`** (not a `{max}` interpolation) — the message is
+  only reachable via raw API / a hand-edited query, never the R5 page-size control, so it
+  needs no runtime var from the form.
+- **Extra i18n keys beyond `nameRequired`/`nameMax`** — added `idInvalid`, `limitInvalid`,
+  `limitMax` to cover every rejecting rule (the plan named only the two name keys).
 
 > **Next:** R4 — API routes (`GET`/`POST /api/projects`, `GET`/`PATCH`/`DELETE
 /api/projects/[id]`) + Server Actions, each `requireUser` → validate (these schemas,
