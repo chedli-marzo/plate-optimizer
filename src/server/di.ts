@@ -1,11 +1,17 @@
 import "server-only"
 
+import { bindProjectRepository } from "@/modules/projects/repositories/project.repository"
+import {
+  createProjectService,
+  type ProjectService,
+} from "@/modules/projects/services/project.service"
 import { auth } from "@/server/auth/auth"
 import {
   type AuthProfileGateway,
   createProfileService,
   type ProfileService,
 } from "@/server/auth/profile.service"
+import { prisma } from "@/server/db"
 
 /**
  * Composition root (ADR-012) — wires feature services to their real infrastructure. Application
@@ -28,3 +34,12 @@ const authProfileGateway: AuthProfileGateway = {
 }
 
 export const profileService: ProfileService = createProfileService({ auth: authProfileGateway })
+
+/**
+ * Real {@link ProjectService}: the repository bound to the Prisma singleton, plus a live
+ * clock. `now` is injected (not read inside the service) so unit tests stay deterministic.
+ */
+export const projectService: ProjectService = createProjectService({
+  repo: bindProjectRepository(prisma),
+  now: () => new Date(),
+})

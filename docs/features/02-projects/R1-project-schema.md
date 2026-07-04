@@ -205,18 +205,20 @@ Per the R-doc convention (Unit/Integration/E2E; heavy suites finalize in R7).
 
 ## Definition of Done for R1
 
-- [ ] `prisma/schema/project.prisma` adds `Project` + `ProjectStatus` (5 states,
+- [x] `prisma/schema/project.prisma` adds `Project` + `ProjectStatus` (5 states,
       default `DRAFT`); `userId` FK to `User` with `onDelete: Cascade`; `archivedAt`,
       `deletedAt`, `createdAt`, `updatedAt`; composite index. _(Commit 1)_
-- [ ] `User.projects` back-relation added in `auth.prisma`. _(Commit 1)_
-- [ ] `pnpm db:generate` run; generated client exports the new model + enum. _(Commit 1)_
-- [ ] `add_projects` migration generated + committed; applied to Neon via `DIRECT_URL`
+- [x] `User.projects` back-relation added in `auth.prisma`. _(Commit 1)_
+- [x] `pnpm db:generate` run; generated client exports the new model + enum. _(Commit 1)_
+- [x] `add_projects` migration generated + committed; applied to Neon via `DIRECT_URL`
       (`db:deploy`); `migrate status` up to date; live `Project` query returns. _(Commit 2)_
-- [ ] architecture-design §2 `Project` table + relations synced to the 5-state enum +
+- [x] architecture-design §2 `Project` table + relations synced to the 5-state enum +
       lifecycle/timestamp columns. _(Commit 2)_
-- [ ] `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm build`, `pnpm test` pass.
+- [x] `pnpm typecheck`, `pnpm lint`, `pnpm build`, `pnpm test` pass. _(format:check: only
+      the plan `.md` docs warn — deferred to the user's doc-format pass.)_
 
-**Status: R1 PLANNED — not started.**
+**Status: R1 COMPLETE (2026-07-03) — C1 + C2 shipped, `add_projects` applied to Neon,
+146 tests green. Pending user commits.**
 
-> **Next:** R2 — `project.repository` (dumb data access) + `ProjectService`
-> (`assertOwnership`, `advanceStatus`, keyset `list`) + DI wiring.
+> **Next:** R2 — `domain/project-status.ts` state machine + `project.repository` (dumb
+> data access) + `ProjectService` (ownership policy, `advanceStatus`, keyset `list`) + DI.
