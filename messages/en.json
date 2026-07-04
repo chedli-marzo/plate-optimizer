@@ -175,6 +175,14 @@
       "idInvalid": "Invalid project identifier.",
       "limitInvalid": "Page size must be a whole number of at least 1.",
       "limitMax": "Page size must be 100 or fewer."
+    },
+    "errors": {
+      "notFound": "Project not found.",
+      "invalidCursor": "Invalid pagination cursor.",
+      "invalidTransition": "That status change isn't allowed.",
+      "invalidLifecycle": "That action isn't available for this project's state.",
+      "conflict": "This project was changed elsewhere. Please retry.",
+      "generic": "Something went wrong. Please try again."
     }
   }
 }
