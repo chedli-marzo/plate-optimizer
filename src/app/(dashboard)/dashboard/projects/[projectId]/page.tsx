@@ -1,0 +1,101 @@
+import Link from "next/link"
+import { notFound } from "next/navigation"
+import { getFormatter, getTranslations } from "next-intl/server"
+
+import { ProjectStatusBadge } from "@/modules/projects/components/project-status-badge"
+import { StatusStepper } from "@/modules/projects/components/status-stepper"
+import { PROJECT_ROUTES } from "@/modules/projects/constants/project-routes"
+import { projectErrorPresentation } from "@/modules/projects/map-project-error"
+import { statusPresentation } from "@/modules/projects/status-presentation"
+import { projectValidators } from "@/modules/projects/validators"
+import { requireUser } from "@/server/auth/session"
+import { projectService } from "@/server/di"
+
+/**
+ * Project overview (FT-020 · R6). Server Component: guard → validate `projectId` with the
+ * shared `idParam` (a non-cuid → `notFound()`, no DB round-trip) → `projectService.get`.
+ * Ownership is the R2 policy at the UI boundary: **missing or foreign** both collapse to
+ * `notFound()` — non-enumerating, no 403, no existence leak. Any other error (`INTERNAL`)
+ * renders a localized inline message (never the `cause`); it is **not** a 404.
+ *
+ * C1 is read-only (name, badge, workflow stepper, summary). The lifecycle actions + inline
+ * rename land in C2.
+ */
+export default async function ProjectOverviewPage({
+  params,
+}: {
+  params: Promise<{ projectId: string }>
+}) {
+  const { user } = await requireUser()
+  const { projectId } = await params
+
+  const parsed = projectValidators.idParam.safeParse({ id: projectId })
+  if (!parsed.success) notFound()
+
+  const t = await getTranslations("projects")
+  const result = await projectService.get(user.id, parsed.data.id)
+
+  if (!result.ok) {
+    if (result.error.code === "NOT_FOUND") notFound()
+    return (
+      <main className="mx-auto flex w-full max-w-4xl flex-col gap-6 p-4 py-10">
+        <Link href={PROJECT_ROUTES.list} className="text-sm text-muted-foreground hover:underline">
+          {t("overview.back")}
+        </Link>
+        <p role="alert" className="text-sm text-destructive">
+          {t(projectErrorPresentation[result.error.code].key)}
+        </p>
+      </main>
+    )
+  }
+
+  const project = result.value
+  const format = await getFormatter()
+
+  return (
+    <main className="mx-auto flex w-full max-w-4xl flex-col gap-8 p-4 py-10">
+      <div className="flex flex-col gap-4">
+        <Link href={PROJECT_ROUTES.list} className="text-sm text-muted-foreground hover:underline">
+          {t("overview.back")}
+        </Link>
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="truncate text-2xl font-semibold tracking-tight">{project.name}</h1>
+          <ProjectStatusBadge status={project.status} />
+        </div>
+      </div>
+
+      <StatusStepper status={project.status} />
+
+      <dl className="grid gap-4 sm:grid-cols-2">
+        <div className="flex flex-col gap-1">
+          <dt className="text-xs font-medium text-muted-foreground">
+            {t("overview.summary.status")}
+          </dt>
+          <dd className="text-sm">{t(statusPresentation[project.status].labelKey)}</dd>
+        </div>
+        <div className="flex flex-col gap-1">
+          <dt className="text-xs font-medium text-muted-foreground">
+            {t("overview.summary.created")}
+          </dt>
+          <dd className="text-sm">{format.dateTime(project.createdAt, { dateStyle: "medium" })}</dd>
+        </div>
+        <div className="flex flex-col gap-1">
+          <dt className="text-xs font-medium text-muted-foreground">
+            {t("overview.summary.updated")}
+          </dt>
+          <dd className="text-sm">{format.dateTime(project.updatedAt, { dateStyle: "medium" })}</dd>
+        </div>
+        {project.archivedAt && (
+          <div className="flex flex-col gap-1">
+            <dt className="text-xs font-medium text-muted-foreground">
+              {t("overview.summary.archived")}
+            </dt>
+            <dd className="text-sm">
+              {format.dateTime(project.archivedAt, { dateStyle: "medium" })}
+            </dd>
+          </div>
+        )}
+      </dl>
+    </main>
+  )
+}

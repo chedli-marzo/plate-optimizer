@@ -219,6 +219,18 @@
         "nameLabel": "Project name",
         "submit": "Create"
       }
+    },
+    "overview": {
+      "back": "Back to projects",
+      "stepper": {
+        "label": "Workflow progress"
+      },
+      "summary": {
+        "status": "Status",
+        "created": "Created",
+        "updated": "Updated",
+        "archived": "Archived"
+      }
     }
   }
 }

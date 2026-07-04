@@ -219,6 +219,18 @@
         "nameLabel": "Nom du projet",
         "submit": "Créer"
       }
+    },
+    "overview": {
+      "back": "Retour aux projets",
+      "stepper": {
+        "label": "Progression du flux"
+      },
+      "summary": {
+        "status": "Statut",
+        "created": "Créé le",
+        "updated": "Mis à jour le",
+        "archived": "Archivé le"
+      }
     }
   }
 }
