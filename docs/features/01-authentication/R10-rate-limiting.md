@@ -323,9 +323,13 @@ en/fr, 4 new tests → **129 total green**). typecheck · lint · format · buil
   so the component 429 test lives on **login**.
 - **`retryAfter` not plumbed** — deferred (see DoD).
 
-**Deferred to R11:** the rate-limit **rejection integration test** (drive `/sign-in/email` past
-the limit → assert 429) and any E2E 429 surfacing. **Not manually exercised** against a live
-limiter/Neon — the migration must be applied first (`pnpm db:migrate`).
+**Closed in R11 (2026-07-03):** the rate-limit **rejection integration test** shipped in
+R11 · C2 — an isolated in-memory instance (`storage: "memory"`) driven through
+`auth.handler(Request)` (the limiter is HTTP middleware, so `auth.api.*` bypasses it), asserting
+a `429` once `/sign-in/email` exceeds the built-in 3-per-window rule. **Still not manually
+exercised** against the live DB-backed limiter on Neon — the `RateLimit` migration must be
+applied first (`pnpm db:migrate`). E2E 429 surfacing was not added (timing-sensitive; the
+integration test is the authoritative rejection check).
 
 ---
 
