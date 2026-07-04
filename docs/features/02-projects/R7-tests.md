@@ -226,20 +226,20 @@ test: align test filenames with the layer naming convention
 
 ## Definition of Done for R7
 
-- [ ] REST route tests: full status matrix + body shape (current no-DTO contract) + JSON
+- [x] REST route tests: full status matrix + body shape (current no-DTO contract) + JSON
       `content-type` + `204` empty body + **foreign → 404** + `cause` never in the body, for both
       `route.ts` and `[id]/route.ts`.
-- [ ] `loadMoreProjectsAction` tested (validation / error→key / success shape / session forwarded).
-- [ ] Server-Action lifecycle coverage confirmed complete (create/rename/archive/restore/delete).
-- [ ] `projects-auth.spec.ts` e2e: the `(dashboard)` guard redirects the projects routes when
+- [x] `loadMoreProjectsAction` tested (validation / error→key / success shape / session forwarded).
+- [x] Server-Action lifecycle coverage confirmed complete (create/rename/archive/restore/delete).
+- [x] `projects-auth.spec.ts` e2e: the `(dashboard)` guard redirects the projects routes when
       unauthenticated.
-- [ ] `02-projects.md` R7 reworded to the transport split; **Acceptance Criteria** flipped;
+- [x] `02-projects.md` R7 reworded to the transport split; **Acceptance Criteria** flipped;
       FT-020 marked complete; deferred gaps (rate-limit/CSRF, real-Postgres repo test) restated.
-- [ ] Test filenames audited against the convention (§ Commit 3); any mislabeled file renamed
-      (audit currently finds the suite conforming).
-- [ ] `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm build`, `pnpm test`, `pnpm e2e` pass.
+- [x] Test filenames audited against the convention (§ Commit 3); the suite already conforms —
+      no renames (audit folded into Commit 2 rather than an empty commit).
+- [x] `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm build`, `pnpm test`, `pnpm e2e` pass.
 
-**Status: PLANNED — not started.**
+**Status: IMPLEMENTED — C1 + C2 done, gates green. Commit 3 folded into C2 (no renames). Pending commit.**
 
 > **Next:** FT-020 complete after R7. Follow-ups tracked in `02-projects.md`: a shared HTTP
 > rate-limiter + CSRF for `/api/projects`, a real-Postgres repository integration test, and the
