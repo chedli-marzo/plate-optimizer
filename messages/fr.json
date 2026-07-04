@@ -175,6 +175,14 @@
       "idInvalid": "Identifiant de projet invalide.",
       "limitInvalid": "La taille de page doit être un entier d'au moins 1.",
       "limitMax": "La taille de page ne doit pas dépasser 100."
+    },
+    "errors": {
+      "notFound": "Projet introuvable.",
+      "invalidCursor": "Curseur de pagination invalide.",
+      "invalidTransition": "Ce changement de statut n'est pas autorisé.",
+      "invalidLifecycle": "Cette action n'est pas disponible pour l'état de ce projet.",
+      "conflict": "Ce projet a été modifié ailleurs. Veuillez réessayer.",
+      "generic": "Une erreur s'est produite. Veuillez réessayer."
     }
   }
 }

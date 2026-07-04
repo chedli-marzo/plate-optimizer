@@ -11,10 +11,15 @@ import { runWithRequestId } from "./request-context"
  * stamps every record with it.
  *
  *   export const GET = withRequestContext(async (request) => { ... })
+ *
+ * Extra handler arguments are forwarded, so a dynamic route's context
+ * (`{ params }`) reaches the handler unchanged:
+ *
+ *   export const GET = withRequestContext(async (request, ctx) => { ... })
  */
 export const withRequestContext =
-  <T>(handler: (request: Request) => Promise<T>) =>
-  (request: Request): Promise<T> => {
+  <T, A extends unknown[]>(handler: (request: Request, ...args: A) => Promise<T>) =>
+  (request: Request, ...args: A): Promise<T> => {
     const requestId = request.headers.get(REQUEST_ID_HEADER) ?? crypto.randomUUID()
-    return runWithRequestId(requestId, () => handler(request))
+    return runWithRequestId(requestId, () => handler(request, ...args))
   }
