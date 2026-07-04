@@ -211,16 +211,15 @@ presentation are unrelated concerns; separate files scale better as reasons grow
       **200**); `{ error: code }` for pre-processing failures; `cause` never in a body.
 - [x] `UploadedFileView` + `toUploadedFileView` — list responses omit `storageKey`/`parseError`.
 - [x] `app/api/uploads/http.ts` (`unauthorized`/`badRequest`/`payloadTooLarge`/`uploadErrorResponse`).
-- [ ] `uploadFilesAction` (`{ ok; result } | { ok:false; error }`) + `deleteUploadedFileAction` —
-      `requireUser`, validate, delegate, `revalidatePath(detail)`, i18n-key errors, session id only. _(C2)_
+- [x] `uploadFilesAction` (`{ ok; result } | { ok:false; error }`) + `deleteUploadedFileAction` —
+      `requireUser`, validate, delegate, `revalidatePath(detail)`, i18n-key errors, session id only.
 - [x] `uploads` i18n namespace (errors + validation + per-file reasons) in `en` + `fr`;
       `uploadReasonKey` in its own `map-upload-reason.ts`.
-- [x] Handler + `toUploadedFileView` + `uploadReasonKey` tests green _(action tests: C2)_.
-- [x] `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm build`, `pnpm test` pass (327).
+- [x] Handler + action + `toUploadedFileView` + `uploadReasonKey` tests green.
+- [x] `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm build`, `pnpm test` pass (337).
 
-**Status: C1 COMPLETE — route + `http.ts` + `UploadedFileView` + `uploadReasonKey` + `uploads` i18n
-
-- handler/mapper tests (327 green). Awaiting `go c2` for the Server Actions.**
+**Status: R5 COMPLETE — C1 route/`http.ts`/`UploadedFileView`/`uploadReasonKey`/i18n + C2 Server
+Actions (`uploadFilesAction`/`deleteUploadedFileAction`). 337 tests green. Next: R6 (upload UI).**
 
 ## Out of Scope (R5)
 
