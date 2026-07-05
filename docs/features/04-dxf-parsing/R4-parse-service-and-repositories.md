@@ -393,7 +393,10 @@ change yet).
    - mapper. `bindConfirmedPartRepository(db)`.
 
 **Verify** — `pnpm typecheck`, `pnpm lint`, `pnpm test` pass; the repos never throw across their
-boundary (every path maps `fromPrismaError`). Integration tests (below) green against a real DB client.
+boundary (every path maps `fromPrismaError`). Unit tests use a **mock `Db`** (query-shape + Json↔view
+
+- error mapping), matching the `uploaded-file.repository.test.ts` precedent; real-Postgres integration
+  is deferred to R7 (see Test Requirements).
 
 **Commit** — `feat(parts): add DetectedPart + ConfirmedPart repositories (Json↔value, SQL ordering)`
 
@@ -517,19 +520,32 @@ Per the R-doc convention (Unit / Integration / E2E).
 - **validators** — quantity `< 1`/non-int, thickness `≤ 0`/non-finite, material empty/`> 64`, rotation
   `< 0`/`≥ 360` all rejected; a valid set passes.
 
-### Integration (repositories, real DB client — the `.integration.test.ts` suite)
+### Unit (repositories, mock `Db` — the codebase precedent)
 
-- **`DetectedPartRepository`** — `createMany` (out-of-order handles) then `listByFile` returns rows in
-  **`COLLATE "C"` byte order** regardless of insert order (proves SQL ordering on the collated column,
-  not insert order); the order **matches** what `bySourceEntityHandle` would produce for the same
-  handles (confirms the pure/persisted orders coincide for ASCII hex); `deleteByFile` removes only that
-  file's set; `findByIdInProject` returns a part only for its owning project (join scope); `Json`
-  round-trips to `Polygon`/`BoundingBox` (deep-equal).
-- **`ConfirmedPartRepository`** — `create` → `listByProject` (`createdAt DESC`); `countByProject`;
-  `update`/`delete` scoped by `projectId` (a foreign `projectId` affects `0` rows);
-  `findByIdInProject` scope.
-- **uploads seam** — `acquireParseLock` flips `UPLOADED→PARSING` (count 1) and returns `0` from
-  `PARSING`; `PARSED`/`FAILED` are lockable (count 1); `findById` projection.
+The repos are unit-tested against a **mock `Db`** (vi.fn delegates), exactly like
+`uploaded-file.repository.test.ts` / the project repo — assert the **query shape** (scope, `orderBy`,
+the Json cast in `createMany`/`create`), the **Json↔view** re-typing on read, and `DbError` mapping
+(never throws). A mock can't execute a real `ORDER BY … COLLATE "C"`, so the actual byte ordering is
+**not** asserted here — it was verified **live against Neon in C1** (`10,2,B,a`).
+
+- **`DetectedPartRepository`** — `listByFile` calls `findMany` with `where {uploadedFileId}` +
+  `orderBy {sourceEntityHandle: asc}` and re-types `Json → Polygon`/`BoundingBox`; `findByIdInProject`
+  queries `where { id, uploadedFile: { projectId } }` (the join scope) and returns `null` when absent;
+  `deleteByFile` returns the count; `createMany` maps candidate → row (fileId attached, geometry cast,
+  entity kind passed through); thrown error → `DbError`.
+- **`ConfirmedPartRepository`** — `create` persists the snapshot + fields (Json cast) and re-types the
+  view; `listByProject` uses `orderBy {createdAt: desc}`; `countByProject`; `findByIdInProject` is
+  directly project-scoped (no join); `update`/`delete` scope by `{ id, projectId }` and return rows
+  affected (`0` when foreign → service maps `NOT_FOUND`).
+
+### Integration (real Postgres — deferred to R7)
+
+- _Deferred to R7_ — consistent with the codebase (`uploaded-file`/`project` repos defer real-DB tests
+  to R7; there is no test-Postgres harness). R7 will exercise the actual `COLLATE "C"` byte ordering
+  (that `listByFile` order **matches** `bySourceEntityHandle` for ASCII hex), the cascade, the
+  `findByIdInProject` join scope executing, and `Json` round-trips against a live DB. The **uploads
+  seam** (`acquireParseLock` compare-and-set, `findById` projection) is unit-tested with a mock `Db` in
+  C3 and its real-DB behavior lands in R7 too.
 
 ### E2E
 
@@ -544,7 +560,7 @@ Per the R-doc convention (Unit / Integration / E2E).
       go-ahead); a live `ORDER BY sourceEntityHandle` returns deterministic byte order. _(C1)_
 - [ ] `DetectedPartRepository` + `ConfirmedPartRepository` (curried on `Db`, `Json`↔view mapping, never
       throw; repos never start their own txn); `listByFile` orders via **SQL** `ORDER BY
-    sourceEntityHandle` (C-collated column) — no in-process sort; the pure detector's
+  sourceEntityHandle` (C-collated column) — no in-process sort; the pure detector's
       `bySourceEntityHandle` is not imported by the repo. _(C2)_
 - [ ] Uploads repo gains `findById` (unscoped) + `acquireParseLock` (atomic conditional → `PARSING`),
       on the port + binder; `setStatus` reused. _(C3)_
@@ -563,8 +579,8 @@ Per the R-doc convention (Unit / Integration / E2E).
 - [ ] `parseService` wired in `di.ts` (DxfParser with R2 caps — the deferred wiring; `detectParts` via
       `DXF_CIRCLE_SEGMENTS`); `createDxfParser` only at that call site; parent doc updated with the
       persist-then-return-views clarification. _(C5)_
-- [ ] `pnpm typecheck`, `pnpm lint`, `pnpm build`, `pnpm test`, `format:check` pass; unit + integration
-      tests green.
+- [ ] `pnpm typecheck`, `pnpm lint`, `pnpm build`, `pnpm test`, `format:check` pass; unit tests green
+      (repos mock-`Db`, service fakes); real-Postgres integration deferred to R7 (codebase precedent).
 
 **Status: R4 PLANNED — not started.**
 
