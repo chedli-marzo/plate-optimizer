@@ -9,11 +9,20 @@ vi.mock("next-intl", () => ({
   useFormatter: () => ({ dateTime: () => "4 Jul 2026" }),
   useLocale: () => "en-US",
 }))
+// Stub the client delete leaf — its own behavior is covered in delete-file-button.test.tsx.
+vi.mock("./delete-file-button", () => ({
+  DeleteFileButton: ({ fileId }: { fileId: string }) => (
+    <button data-testid="delete" data-file-id={fileId} />
+  ),
+}))
 
 import { UploadedFileList } from "./uploaded-file-list"
 import type { UploadedFileView } from "../uploaded-file-view"
 
 afterEach(cleanup)
+
+const noopDelete = async () => ({ ok: true }) as const
+const PROJECT = "clh1234567890abcdefghijkl"
 
 const files: UploadedFileView[] = [
   {
@@ -34,15 +43,17 @@ const files: UploadedFileView[] = [
 
 describe("UploadedFileList", () => {
   it("renders the empty state when there are no files", () => {
-    render(<UploadedFileList files={[]} />)
+    render(<UploadedFileList files={[]} projectId={PROJECT} deleteAction={noopDelete} />)
 
     expect(screen.getByText("list.empty.title")).toBeTruthy()
     expect(screen.getByText("list.empty.description")).toBeTruthy()
     expect(screen.queryByRole("table")).toBeNull()
   })
 
-  it("renders a row per file with name, formatted size, and status", () => {
-    const { container } = render(<UploadedFileList files={files} />)
+  it("renders a row per file with name, formatted size, status, and a delete button", () => {
+    const { container } = render(
+      <UploadedFileList files={files} projectId={PROJECT} deleteAction={noopDelete} />,
+    )
 
     // One header row + one row per file.
     expect(container.querySelectorAll("tbody tr")).toHaveLength(2)
@@ -50,10 +61,13 @@ describe("UploadedFileList", () => {
     expect(screen.getByText("plate.dxf")).toBeTruthy()
     expect(screen.getByText("2 KB")).toBeTruthy()
     expect(screen.getByText("1 MB")).toBeTruthy()
+    expect(screen.getAllByTestId("delete")).toHaveLength(2)
   })
 
   it("never renders internal fields (storageKey / parseError)", () => {
-    const { container } = render(<UploadedFileList files={files} />)
+    const { container } = render(
+      <UploadedFileList files={files} projectId={PROJECT} deleteAction={noopDelete} />,
+    )
 
     expect(container.textContent).not.toContain("storageKey")
     expect(container.textContent).not.toContain("parseError")

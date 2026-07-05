@@ -240,4 +240,15 @@ describe("list", () => {
     expect(res.ok).toBe(true)
     if (res.ok) expect(res.value).toBe(rows)
   })
+
+  it("repo failure → INTERNAL (carries the cause)", async () => {
+    const cause = new Error("db down")
+    repo.findByProject.mockResolvedValue(err({ code: "UNKNOWN", cause }))
+    const res = await build().list(USER, PROJECT)
+    expect(res.ok).toBe(false)
+    if (!res.ok) {
+      expect(res.error.code).toBe("INTERNAL")
+      expect(res.error.cause).toBe(cause)
+    }
+  })
 })

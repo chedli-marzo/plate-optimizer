@@ -292,11 +292,28 @@
         "name": "Nom",
         "size": "Taille",
         "status": "Statut",
-        "uploaded": "Téléversé le"
+        "uploaded": "Téléversé le",
+        "actions": "Actions"
       },
       "empty": {
         "title": "Aucun fichier",
         "description": "Téléversez des fichiers DXF pour commencer l'imbrication des pièces."
+      }
+    },
+    "dropzone": {
+      "label": "Glissez-déposez des fichiers DXF ici",
+      "browse": "Parcourir les fichiers",
+      "uploading": "Téléversement de {name}…",
+      "rejectedTitle": "Certains fichiers n'ont pas été ajoutés"
+    },
+    "delete": {
+      "label": "Supprimer",
+      "trigger": "Supprimer {name}",
+      "confirm": {
+        "title": "Supprimer ce fichier ?",
+        "description": "Cette action supprime définitivement {name} et ses données stockées. Elle est irréversible.",
+        "confirm": "Supprimer",
+        "cancel": "Annuler"
       }
     }
   }

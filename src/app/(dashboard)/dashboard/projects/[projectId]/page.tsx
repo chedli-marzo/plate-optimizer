@@ -11,9 +11,11 @@ import { canArchive, canDelete, canRestore } from "@/modules/projects/domain/pro
 import { projectErrorPresentation } from "@/modules/projects/map-project-error"
 import { statusPresentation } from "@/modules/projects/status-presentation"
 import { projectValidators } from "@/modules/projects/validators"
+import { FileUpload } from "@/modules/uploads/components/file-upload"
 import { UploadedFileList } from "@/modules/uploads/components/uploaded-file-list"
 import { uploadErrorPresentation } from "@/modules/uploads/map-upload-error"
 import { toUploadedFileView } from "@/modules/uploads/uploaded-file-view"
+import { env } from "@/config/env"
 import { requireUser } from "@/server/auth/session"
 import { projectService, uploadService } from "@/server/di"
 
@@ -23,6 +25,7 @@ import {
   renameProjectAction,
   restoreProjectAction,
 } from "../actions"
+import { deleteUploadedFileAction, uploadFilesAction } from "./upload-actions"
 
 /**
  * Project overview (FT-020 · R6). Server Component: guard → validate `projectId` with the
@@ -131,8 +134,17 @@ export default async function ProjectOverviewPage({
 
       <section className="flex flex-col gap-4">
         <h2 className="text-lg font-semibold">{tUploads("list.title")}</h2>
+        <FileUpload
+          projectId={project.id}
+          action={uploadFilesAction}
+          limits={{ maxBytes: env.MAX_UPLOAD_BYTES, maxFiles: env.MAX_UPLOAD_FILES }}
+        />
         {filesResult.ok ? (
-          <UploadedFileList files={filesResult.value.map(toUploadedFileView)} />
+          <UploadedFileList
+            files={filesResult.value.map(toUploadedFileView)}
+            projectId={project.id}
+            deleteAction={deleteUploadedFileAction}
+          />
         ) : (
           <p role="alert" className="text-sm text-destructive">
             {tUploads(uploadErrorPresentation[filesResult.error.code].key)}

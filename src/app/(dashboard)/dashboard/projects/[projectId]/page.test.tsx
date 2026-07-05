@@ -48,6 +48,14 @@ vi.mock("@/modules/uploads/components/uploaded-file-list", () => ({
     <div data-testid="file-list" data-count={files.length} />
   ),
 }))
+vi.mock("@/modules/uploads/components/file-upload", () => ({
+  FileUpload: () => <div data-testid="file-upload" />,
+}))
+vi.mock("@/config/env", () => ({ env: { MAX_UPLOAD_BYTES: 100, MAX_UPLOAD_FILES: 3 } }))
+vi.mock("./upload-actions", () => ({
+  uploadFilesAction: vi.fn(),
+  deleteUploadedFileAction: vi.fn(),
+}))
 
 const { default: ProjectOverviewPage } = await import("./page")
 

@@ -200,20 +200,21 @@ Added to **both** `messages/en.json` and `messages/fr.json`. Per-file rejection 
 
 - [x] Project detail lists a project's files (name, size, status badge, uploaded-at), newest first,
       mapping `UploadedFileView` — **no `storageKey`/`parseError` in the client**.
-- [ ] Dropzone uploads `.dxf` files via `uploadFilesAction`; client pre-checks (ext/size/count) are
-      **UX-only**, server re-validates; partial-success rejections render inline with their reason. _(C2)_
-- [ ] Per-file delete via `deleteUploadedFileAction` behind a confirm dialog. _(C2)_
-- [x] Empty state, inline `list` error state (pending feedback: C2).
-- [x] i18n `uploads.list`/`status` keys in `en` + `fr` (`dropzone`/`delete`: C2); no hardcoded strings.
+- [x] Dropzone uploads `.dxf` files via `uploadFilesAction`; client pre-checks (ext/size/count) are
+      **UX-only**, server re-validates; partial-success rejections render inline with their reason.
+- [x] Per-file delete via `deleteUploadedFileAction` behind a confirm dialog.
+- [x] Empty state, indeterminate pending feedback, inline `list` error state.
+- [x] i18n `uploads.list`/`status`/`dropzone`/`delete` keys in `en` + `fr`; no hardcoded strings.
 - [x] Dark mode + responsive (semantic tokens, mobile-first) — table `overflow-x-auto`, dashed empty state.
 - [x] Components take the Server Actions as **props** (no `@/server/di` import); byte formatter +
       status presentation are pure/tested.
-- [x] Component tests green (C1: `formatBytes`, `FileStatusBadge`, `UploadedFileList`, page wiring).
-- [x] `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm build`, `pnpm test` pass (349).
+- [x] Component tests green (`formatBytes`, `FileStatusBadge`, `UploadedFileList`, `FileUpload`,
+      `DeleteFileButton`, page wiring).
+- [x] `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm build`, `pnpm test` pass (359).
 
-**Status: C1 COMPLETE — RSC file list + `FileStatusBadge` + `formatBytes` + empty/error states +
-`uploads.list`/`status` i18n + page wiring (349 tests green). Awaiting `go c2` for the dropzone +
-per-file delete.**
+**Status: R6 COMPLETE — C1 display (RSC list + badge + formatter + empty/error) + C2 interactive
+(`FileUpload` dropzone + `DeleteFileButton`), i18n `en`/`fr`, 359 tests green. Next: R7 (e2e
+auth-wiring spec + FT-030 wrap-up).**
 
 ## Out of Scope (R6)
 

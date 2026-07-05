@@ -11,18 +11,28 @@ import {
 
 import { formatBytes } from "../format-bytes"
 import type { UploadedFileView } from "../uploaded-file-view"
+import { DeleteFileButton } from "./delete-file-button"
 import { FileStatusBadge } from "./file-status-badge"
 
 /**
- * The project's uploaded-file list (FT-030 · R6 · C1) — a presentational, server-renderable table
- * of `UploadedFileView`s (name, size, status, uploaded-at). It renders the **view model only**, so
- * `storageKey`/`parseError` never enter the client. Newest-first ordering comes from the service
- * (the RSC passes rows through unchanged). An empty list renders the empty state instead of a bare
- * table. Isomorphic (`useTranslations`/`useFormatter`), so it renders in the RSC page.
- *
- * The per-file delete action is added in C2 (a client button in an extra cell); C1 is read-only.
+ * The project's uploaded-file list (FT-030 · R6) — a presentational, server-renderable table of
+ * `UploadedFileView`s (name, size, status, uploaded-at) plus a per-row delete (C2). It renders the
+ * **view model only**, so `storageKey`/`parseError` never enter the client. Newest-first ordering
+ * comes from the service (the RSC passes rows through unchanged). An empty list renders the empty
+ * state instead of a bare table. Isomorphic (`useTranslations`/`useFormatter`), so it renders in the
+ * RSC page; the delete button is the one client leaf, taking the R5 action as a prop.
  */
-export function UploadedFileList({ files }: { files: UploadedFileView[] }) {
+type DeleteResult = { readonly ok: true } | { readonly ok: false; readonly error: string }
+
+export function UploadedFileList({
+  files,
+  projectId,
+  deleteAction,
+}: {
+  files: UploadedFileView[]
+  projectId: string
+  deleteAction: (projectId: string, fileId: string) => Promise<DeleteResult>
+}) {
   const t = useTranslations("uploads")
   const format = useFormatter()
   const locale = useLocale()
@@ -45,6 +55,9 @@ export function UploadedFileList({ files }: { files: UploadedFileView[] }) {
             <TableHead>{t("list.columns.size")}</TableHead>
             <TableHead>{t("list.columns.status")}</TableHead>
             <TableHead>{t("list.columns.uploaded")}</TableHead>
+            <TableHead className="w-0">
+              <span className="sr-only">{t("list.columns.actions")}</span>
+            </TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -59,6 +72,14 @@ export function UploadedFileList({ files }: { files: UploadedFileView[] }) {
               </TableCell>
               <TableCell className="text-muted-foreground">
                 {format.dateTime(new Date(file.createdAt), { dateStyle: "medium" })}
+              </TableCell>
+              <TableCell className="text-right">
+                <DeleteFileButton
+                  projectId={projectId}
+                  fileId={file.id}
+                  fileName={file.name}
+                  action={deleteAction}
+                />
               </TableCell>
             </TableRow>
           ))}
