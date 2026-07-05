@@ -1,0 +1,30 @@
+// ─── Uploaded files (FT-030 · R1) ───────────────────────────────────────────
+// First child of the Project aggregate. Holds file METADATA + an opaque object key
+// only — never the bytes (those live in object storage, reached via StorageService,
+// R2). Ownership is transitive through Project and enforced in UploadService (R4),
+// NEVER here — this schema is authorization-ignorant (no userId column by design).
+// FT-030 only ever writes status=UPLOADED; PARSING/PARSED/FAILED are FT-040's.
+// See docs/features/03-file-upload/03-file-upload.md § Domain Model.
+
+enum FileStatus {
+  UPLOADED
+  PARSING
+  PARSED
+  FAILED
+}
+
+model UploadedFile {
+  id           String     @id @default(cuid())
+  projectId    String
+  project      Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  storageKey   String     @unique // opaque, server-generated, immutable; never a URL
+  originalName String // sanitized by the service; display only
+  mimeType     String // client-supplied hint, recorded for diagnostics — NEVER the gate
+  sizeBytes    Int
+  status       FileStatus @default(UPLOADED)
+  parseError   String? // reserved for FT-040; null in FT-030
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  @@index([projectId, createdAt(sort: Desc)])
+}

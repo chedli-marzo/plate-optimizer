@@ -8,8 +8,8 @@ export type { Db } from "./types"
 export type { DbError, DbErrorCode } from "./errors"
 // Schema-derived enum/model types — the sanctioned seam so callers never import the
 // restricted `@/generated/prisma` path directly (ADR-012). Type-only, erased at build.
-export type { ProjectStatus } from "@/generated/prisma/enums"
-export type { Project } from "@/generated/prisma/client"
+export type { ProjectStatus, FileStatus } from "@/generated/prisma/enums"
+export type { Project, UploadedFile } from "@/generated/prisma/client"
 export { dbError, fromPrismaError } from "./errors"
 // Result is shared server infra (also used by the email layer); re-exported here so
 // existing `@/server/db` importers keep working.
