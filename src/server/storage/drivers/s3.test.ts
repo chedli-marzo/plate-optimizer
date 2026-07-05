@@ -1,13 +1,14 @@
 import { DeleteObjectCommand, PutObjectCommand, type S3Client } from "@aws-sdk/client-s3"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-import { createR2StorageDriver } from "./r2"
+import { createS3StorageDriver } from "./s3"
 
 // A minimal stand-in for the injected S3Client — the driver only calls `send`. Casting keeps
-// the real types at the boundary without constructing a network client.
+// the real types at the boundary without constructing a network client. The driver is backend-
+// agnostic (AWS S3 or Cloudflare R2), so this suite covers both.
 const send = vi.fn()
 const client = { send } as unknown as S3Client
-const storage = createR2StorageDriver({ client, bucket: "test-bucket" })
+const storage = createS3StorageDriver({ client, bucket: "test-bucket" })
 
 const bytes = new TextEncoder().encode("0\nSECTION\n")
 
@@ -15,7 +16,7 @@ beforeEach(() => {
   vi.clearAllMocks()
 })
 
-describe("r2 storage driver", () => {
+describe("s3 storage driver", () => {
   it("put issues a PutObjectCommand with the right fields and surfaces the ETag", async () => {
     send.mockResolvedValue({ ETag: '"abc123"' })
 

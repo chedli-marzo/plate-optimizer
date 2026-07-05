@@ -1,9 +1,9 @@
 # FT-030 — File Upload
 
-**Status:** Planned — R-split defined, decisions locked, not yet implemented.
+**Status:** Implemented (R1–R7) — all requirements shipped; deferred items listed below.
 **Depends on:** FT-020 (a project owns files; the `ProjectService` ownership + status seam)
 **Core modules:** `modules/uploads`, `server/storage`, `server/db`, `app/(dashboard)/dashboard/projects/[projectId]`
-**Last Updated:** 2026-07-04
+**Last Updated:** 2026-07-05
 
 > The first feature that puts **user-supplied binary data** into the system and the first
 > to touch **object storage**. Lets a user attach one or more **DXF** files to a project;
@@ -246,26 +246,28 @@ list; the Server Action owns the dashboard adapter — no double-assert.
 
 ## Acceptance Criteria
 
-- [ ] An authenticated user can upload one or more `.dxf` files to **their own** project;
-      each stored file appears in that project's file list.
-- [ ] Files are validated **server-side before storage** — extension, size (≤ configurable
+- [x] An authenticated user can upload one or more `.dxf` files to **their own** project;
+      each stored file appears in that project's file list. _(R5/R6)_
+- [x] Files are validated **server-side before storage** — extension, size (≤ configurable
       cap), count (≤ configurable max), and a best-effort content sniff; the client MIME
-      header is never the gate.
-- [ ] A mixed batch is **partial-success**: valid files are stored, invalid files are rejected
-      with a per-file reason; one bad file does not sink the batch.
-- [ ] A rejected file leaves **no** `UploadedFile` row and **no** orphan object in storage.
-- [ ] Stored objects use opaque, server-generated keys in a **private** bucket; the original
-      filename is sanitized and used for display only.
-- [ ] The first successful upload advances the project `DRAFT → FILES_UPLOADED` via
-      `ProjectService.advanceStatus`; a later upload to a non-`DRAFT` project does **not** error.
-- [ ] A user **cannot** upload to, list, or delete files of another user's project
-      (ownership-scoped through the project; foreign `projectId` → 404, no existence leak).
-- [ ] A user can delete one of their files (row + object removed) — in **any** status; FT-040
-      tolerates a file vanishing mid-parse.
-- [ ] `prisma migrate` applies the `UploadedFile` schema against Neon (`DIRECT_URL`); a live
-      query returns.
-- [ ] architecture-design §2 updated (`UploadedFile` → cuid, timestamps, cascade, enum).
-- [ ] All FT-000 gates pass: typecheck, lint, format, `pnpm test`, `pnpm e2e`, build.
+      header is never the gate. _(R3/R4)_
+- [x] A mixed batch is **partial-success**: valid files are stored, invalid files are rejected
+      with a per-file reason; one bad file does not sink the batch. _(R4)_
+- [x] A rejected file leaves **no** `UploadedFile` row and **no** orphan object in storage
+      (validate-before-put; compensating delete on DB-after-put failure). _(R4)_
+- [x] Stored objects use opaque, server-generated keys in a **private** bucket; the original
+      filename is sanitized and used for display only. _(R2/R3; live-bucket privacy is R2 config —
+      real integration deferred, see below)_
+- [x] The first successful upload advances the project `DRAFT → FILES_UPLOADED` via
+      `ProjectService.advanceStatus`; a later upload to a non-`DRAFT` project does **not** error. _(R4)_
+- [x] A user **cannot** upload to, list, or delete files of another user's project
+      (ownership-scoped through the project; foreign `projectId` → 404, no existence leak). _(R4/R5)_
+- [x] A user can delete one of their files (row + object removed) — in **any** status; FT-040
+      tolerates a file vanishing mid-parse. _(R4/R6)_
+- [x] `prisma migrate` applies the `UploadedFile` schema against Neon (`DIRECT_URL`); a live
+      query returns. _(R1 — `migrate status`: up to date; verified via raw query)_
+- [x] architecture-design §2 updated (`UploadedFile` → cuid, timestamps, cascade, enum). _(R1)_
+- [x] All FT-000 gates pass: typecheck, lint, format, `pnpm test`, `pnpm e2e`, build.
 
 ---
 
@@ -368,27 +370,27 @@ the stored files into parts.**
 
 Follows `docs/definition-of-done.md`:
 
-- [ ] TypeScript compiles (strict, no `any`)
-- [ ] ESLint passes (incl. layer boundaries + no raw `process.env`/`console`)
-- [ ] No duplicated code
-- [ ] Responsive UI — dropzone + file list mobile-first
-- [ ] Dark mode — semantic tokens, no hardcoded colors
-- [ ] i18n — `en`/`fr`, no hardcoded user-facing strings
-- [ ] Error handling — meaningful, non-enumerating; per-file rejection reasons; no internal detail
-- [ ] Loading states — dropzone, per-file progress, async actions
-- [ ] Empty states — no files yet
-- [ ] Tests — unit + transport-level handler + e2e per `Test Requirements`
-- [ ] Documentation updated — this file, per-R plan docs, architecture-design §2
+- [x] TypeScript compiles (strict, no `any`)
+- [x] ESLint passes (incl. layer boundaries + no raw `process.env`/`console`)
+- [x] No duplicated code
+- [x] Responsive UI — dropzone + file list mobile-first (table `overflow-x-auto`, dashed empty state)
+- [x] Dark mode — semantic tokens, no hardcoded colors
+- [x] i18n — `en`/`fr`, no hardcoded user-facing strings
+- [x] Error handling — meaningful, non-enumerating; per-file rejection reasons; no internal detail
+- [x] Loading states — dropzone indeterminate pending feedback, async actions in `useTransition`
+- [x] Empty states — no files yet
+- [x] Tests — unit + transport-level handler + e2e per `Test Requirements`
+- [x] Documentation updated — this file, per-R plan docs (R1–R7), architecture-design §2
 
 ### Architecture gates
 
-- [ ] No business logic in UI or routes (services own it)
-- [ ] Data access only via `server/db` + `modules/uploads` repository (ADR-012)
-- [ ] Object storage only via `StorageService` — no direct SDK call from a module (R10)
-- [ ] Ownership resolved through `ProjectService` (owner-scoped) — never a project-by-id-alone
+- [x] No business logic in UI or routes (services own it)
+- [x] Data access only via `server/db` + `modules/uploads` repository (ADR-012)
+- [x] Object storage only via `StorageService` — no direct SDK call from a module (R10)
+- [x] Ownership resolved through `ProjectService` (owner-scoped) — never a project-by-id-alone
       query in `modules/uploads`; no client-supplied owner
-- [ ] Project status written only via `ProjectService.advanceStatus` (FT-020 invariant)
-- [ ] REST route canonical; Server Action a thin adapter over the same `UploadService`
+- [x] Project status written only via `ProjectService.advanceStatus` (FT-020 invariant)
+- [x] REST route canonical; Server Action a thin adapter over the same `UploadService`
 
 ---
 
@@ -429,8 +431,10 @@ via `UsageLimitService` (FT-100) without re-architecting the module.
   (no queue infra in the MVP). ✅
 - **Id type** — `cuid` (matches FT-020's `Project.id`; supersedes architecture §2's stale
   `uuid`); architecture §2 corrected in R1. ✅
-- **Storage driver** — R2 (S3-compatible) in prod + a local/test driver behind one interface;
-  SDK isolated to the driver (R10). ✅
+- **Storage driver** — one S3-compatible driver behind the interface, selected by
+  `STORAGE_DRIVER` (`r2` | `s3` | `fs`); R2 and AWS S3 share it via provider-neutral `STORAGE_*`
+  env (region/endpoint/credentials differ by provider — S3 supports the IAM default credential
+  chain), local/test on `fs`. SDK isolated to `drivers/s3.ts` (R10). Switching R2↔S3 is config-only. ✅
 - **Rate limiting** — deferred (as FT-020) but flagged as the highest-priority endpoint for
   the first shared limiter. ✅
 - **Response shape** — a processed `POST` always returns `{ uploaded, rejected }` (shape never

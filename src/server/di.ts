@@ -51,8 +51,8 @@ export const projectService: ProjectService = createProjectService({
 })
 
 /**
- * Real {@link StorageService}: the driver chosen by `env.STORAGE_DRIVER` (`r2` in production,
- * `fs` locally). The S3 SDK stays isolated inside the R2 driver (architecture §10, risk R10).
+ * Real {@link StorageService}: the driver chosen by `env.STORAGE_DRIVER` (`r2`/`s3` in production,
+ * `fs` locally). The S3 SDK stays isolated inside the S3-compatible driver (architecture §10, R10).
  */
 export const storageService: StorageService = createStorageService(env)
 

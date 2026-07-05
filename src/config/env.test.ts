@@ -55,24 +55,52 @@ describe("server env validation", () => {
     expect(env.LOCAL_STORAGE_DIR).toBe(".storage/objects")
   })
 
-  it("requires the R2_* vars when STORAGE_DRIVER=r2 (FT-030 · R2)", async () => {
+  it("requires the STORAGE_* vars when STORAGE_DRIVER=r2 (FT-030 · R2)", async () => {
     vi.stubEnv("STORAGE_DRIVER", "r2")
     vi.resetModules()
 
-    await expect(import("./env")).rejects.toThrow(/R2_ENDPOINT/)
+    await expect(import("./env")).rejects.toThrow(/STORAGE_ENDPOINT/)
   })
 
-  it("accepts STORAGE_DRIVER=r2 when all R2_* vars are present (FT-030 · R2)", async () => {
+  it("accepts STORAGE_DRIVER=r2 with an endpoint + static credentials (FT-030 · R2)", async () => {
     vi.stubEnv("STORAGE_DRIVER", "r2")
-    vi.stubEnv("R2_ENDPOINT", "https://acc.r2.cloudflarestorage.com")
-    vi.stubEnv("R2_ACCESS_KEY_ID", "key")
-    vi.stubEnv("R2_SECRET_ACCESS_KEY", "secret")
-    vi.stubEnv("R2_BUCKET", "bucket")
+    vi.stubEnv("STORAGE_ENDPOINT", "https://acc.r2.cloudflarestorage.com")
+    vi.stubEnv("STORAGE_ACCESS_KEY_ID", "key")
+    vi.stubEnv("STORAGE_SECRET_ACCESS_KEY", "secret")
+    vi.stubEnv("STORAGE_BUCKET", "bucket")
     vi.resetModules()
 
     const { env } = await import("./env")
     expect(env.STORAGE_DRIVER).toBe("r2")
-    expect(env.R2_BUCKET).toBe("bucket")
+    expect(env.STORAGE_BUCKET).toBe("bucket")
+  })
+
+  it("requires STORAGE_REGION + STORAGE_BUCKET when STORAGE_DRIVER=s3 (FT-030 · R2)", async () => {
+    vi.stubEnv("STORAGE_DRIVER", "s3")
+    vi.resetModules()
+
+    await expect(import("./env")).rejects.toThrow(/STORAGE_REGION/)
+  })
+
+  it("accepts STORAGE_DRIVER=s3 with just region + bucket (default credential chain) (FT-030 · R2)", async () => {
+    vi.stubEnv("STORAGE_DRIVER", "s3")
+    vi.stubEnv("STORAGE_REGION", "eu-central-1")
+    vi.stubEnv("STORAGE_BUCKET", "bucket")
+    vi.resetModules()
+
+    const { env } = await import("./env")
+    expect(env.STORAGE_DRIVER).toBe("s3")
+    expect(env.STORAGE_REGION).toBe("eu-central-1")
+  })
+
+  it("rejects half-configured s3 credentials (id without secret) (FT-030 · R2)", async () => {
+    vi.stubEnv("STORAGE_DRIVER", "s3")
+    vi.stubEnv("STORAGE_REGION", "eu-central-1")
+    vi.stubEnv("STORAGE_BUCKET", "bucket")
+    vi.stubEnv("STORAGE_ACCESS_KEY_ID", "key") // secret intentionally omitted
+    vi.resetModules()
+
+    await expect(import("./env")).rejects.toThrow(/STORAGE_SECRET_ACCESS_KEY/)
   })
 
   it("defaults the upload limits when unset (FT-030 · R3)", async () => {
