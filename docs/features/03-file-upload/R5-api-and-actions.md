@@ -30,10 +30,8 @@ mapping). Both: authenticate → validate (R3 `projectIdParamSchema`) → `uploa
 
 **Validation responsibility — explicit.** The **transport** validates request _well-formedness_
 (missing/non-cuid `projectId` → 400, malformed body → 400); the **service** validates _business
-rules_ (project ownership → `NOT_FOUND`, per-file content, count). The `projectId` check appears in
-both transports because both take it from an untrusted edge (a form field / an action arg the client
-controls); it's the same `projectIdParamSchema`, reused — the layering principle, not duplicated
-logic. (A malformed id that slipped past would still be safe: the service resolves it to `NOT_FOUND`.)
+rules_ (project ownership → `NOT_FOUND`, per-file content, count). The same `projectIdParamSchema`
+is reused by both transports because both receive untrusted client input.
 
 ### `POST /api/uploads` — multipart
 
@@ -120,7 +118,7 @@ presentation are unrelated concerns; separate files scale better as reasons grow
 
 ---
 
-## Commit 1 — REST route + `http.ts` + `FileView` + handler tests + i18n
+## Commit 1 — REST route + `http.ts` + `UploadedFileView` + handler tests + i18n
 
 **Steps**
 
@@ -163,6 +161,9 @@ presentation are unrelated concerns; separate files scale better as reasons grow
 - **Mixed `formData` entries** (e.g. `[text, File, number, File]` under `files`) → the route
   **filters to `File` instances and continues** with the real files; non-File entries are ignored,
   not an error.
+- **Duplicate `projectId` form fields** (`projectId=a&projectId=b`) → `form.get("projectId")`
+  returns the **first**; the extras are ignored. No error — the first value is validated/owner-checked
+  as usual.
 - **`Content-Length` over `maxBytes × maxFiles`** → 413 before parsing (coarse); a spoofed/absent
   header still hits the per-file cap post-parse.
 - **Mixed batch** → 201 `{ uploaded:[…], rejected:[…] }` (order preserved by the service).
@@ -229,4 +230,4 @@ direct-to-R2 (architecture P2, deferred). Download/serve-back of a stored object
 server-side by key; no user-facing download in FT-030).
 
 > **Next:** R6 — the upload UI on the project detail (dropzone, per-file progress, file list,
-> delete), consuming these actions + `FileView`.
+> delete), consuming these actions + `UploadedFileView`.

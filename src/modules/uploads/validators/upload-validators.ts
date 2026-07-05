@@ -19,9 +19,10 @@ import { err, ok, type Result } from "@/server/result"
 export const DXF_SNIFF_BYTES = 1024
 
 /**
- * Content-Type stored on the object in R2 — the **validated** type (every accepted file is a DXF),
- * never the untrusted client hint (which is recorded only in `UploadedFile.mimeType`). A future
- * format changes this one constant, not a literal scattered across the service.
+ * Content-Type the server **assigns** to the stored object in R2 — always `application/dxf`, never
+ * copied from the client hint (which is recorded only in `UploadedFile.mimeType`). The validator
+ * proves the bytes are DXF; the service then assigns this type unconditionally. A future format
+ * changes this one constant, not a literal scattered across the service.
  */
 export const DXF_CONTENT_TYPE = "application/dxf"
 

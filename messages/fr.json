@@ -279,6 +279,25 @@
       "tooLarge": "Le fichier est trop volumineux.",
       "notDxfContent": "Ce fichier n'est pas un DXF valide.",
       "storage": "Impossible de stocker le fichier. Veuillez réessayer."
+    },
+    "status": {
+      "uploaded": "Téléversé",
+      "parsing": "Analyse",
+      "parsed": "Analysé",
+      "failed": "Échec"
+    },
+    "list": {
+      "title": "Fichiers",
+      "columns": {
+        "name": "Nom",
+        "size": "Taille",
+        "status": "Statut",
+        "uploaded": "Téléversé le"
+      },
+      "empty": {
+        "title": "Aucun fichier",
+        "description": "Téléversez des fichiers DXF pour commencer l'imbrication des pièces."
+      }
     }
   }
 }

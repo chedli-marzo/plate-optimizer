@@ -4,7 +4,7 @@ import { cleanup, render, screen } from "@testing-library/react"
 
 import type { ServerSession } from "@/server/auth/session"
 import { requireUser } from "@/server/auth/session"
-import { projectService } from "@/server/di"
+import { projectService, uploadService } from "@/server/di"
 import { notFound } from "next/navigation"
 import { err, ok } from "@/server/result"
 import type { Project } from "@/server/db"
@@ -18,7 +18,10 @@ import type { Project } from "@/server/db"
  */
 
 vi.mock("@/server/auth/session", () => ({ requireUser: vi.fn() }))
-vi.mock("@/server/di", () => ({ projectService: { get: vi.fn() } }))
+vi.mock("@/server/di", () => ({
+  projectService: { get: vi.fn() },
+  uploadService: { list: vi.fn() },
+}))
 vi.mock("next/navigation", () => ({
   notFound: vi.fn(() => {
     throw new Error("NEXT_NOT_FOUND")
@@ -39,6 +42,11 @@ vi.mock("@/modules/projects/components/rename-project-field", () => ({
 }))
 vi.mock("@/modules/projects/components/project-lifecycle-actions", () => ({
   ProjectLifecycleActions: () => <div data-testid="actions" />,
+}))
+vi.mock("@/modules/uploads/components/uploaded-file-list", () => ({
+  UploadedFileList: ({ files }: { files: unknown[] }) => (
+    <div data-testid="file-list" data-count={files.length} />
+  ),
 }))
 
 const { default: ProjectOverviewPage } = await import("./page")
@@ -62,10 +70,12 @@ const aProject: Project = {
 
 const requireUserMock = vi.mocked(requireUser)
 const get = vi.mocked(projectService.get)
+const listFiles = vi.mocked(uploadService.list)
 const notFoundMock = vi.mocked(notFound)
 
 beforeEach(() => {
   requireUserMock.mockResolvedValue(authedSession)
+  listFiles.mockResolvedValue(ok([]))
 })
 
 afterEach(() => {
@@ -103,13 +113,28 @@ describe("ProjectOverviewPage", () => {
     expect(notFoundMock).not.toHaveBeenCalled()
   })
 
-  it("renders the overview when the project loads", async () => {
+  it("renders the overview and the file list when the project loads", async () => {
     get.mockResolvedValue(ok(aProject))
 
     render(await ProjectOverviewPage({ params: Promise.resolve({ projectId: A_CUID }) }))
 
     expect(screen.getByRole("heading", { name: "Bracket batch" })).toBeTruthy()
     expect(screen.getByTestId("stepper")).toBeTruthy()
+    expect(screen.getByTestId("file-list")).toBeTruthy()
+    expect(listFiles).toHaveBeenCalledWith("user_1", A_CUID)
+    expect(notFoundMock).not.toHaveBeenCalled()
+  })
+
+  it("renders an inline file-section error when the list fails — not a 404", async () => {
+    get.mockResolvedValue(ok(aProject))
+    listFiles.mockResolvedValue(err({ code: "INTERNAL" }))
+
+    render(await ProjectOverviewPage({ params: Promise.resolve({ projectId: A_CUID }) }))
+
+    // The project summary still renders; the file section shows the mapped error key.
+    expect(screen.getByRole("heading", { name: "Bracket batch" })).toBeTruthy()
+    expect(screen.getByRole("alert").textContent).toBe("errors.generic")
+    expect(screen.queryByTestId("file-list")).toBeNull()
     expect(notFoundMock).not.toHaveBeenCalled()
   })
 })

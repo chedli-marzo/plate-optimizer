@@ -279,6 +279,25 @@
       "tooLarge": "The file is too large.",
       "notDxfContent": "This file isn't a valid DXF.",
       "storage": "Couldn't store the file. Please try again."
+    },
+    "status": {
+      "uploaded": "Uploaded",
+      "parsing": "Parsing",
+      "parsed": "Parsed",
+      "failed": "Failed"
+    },
+    "list": {
+      "title": "Files",
+      "columns": {
+        "name": "Name",
+        "size": "Size",
+        "status": "Status",
+        "uploaded": "Uploaded"
+      },
+      "empty": {
+        "title": "No files yet",
+        "description": "Upload DXF files to start nesting parts."
+      }
     }
   }
 }
