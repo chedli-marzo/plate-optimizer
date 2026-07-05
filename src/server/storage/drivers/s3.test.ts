@@ -1,4 +1,9 @@
-import { DeleteObjectCommand, PutObjectCommand, type S3Client } from "@aws-sdk/client-s3"
+import {
+  DeleteObjectCommand,
+  GetObjectCommand,
+  PutObjectCommand,
+  type S3Client,
+} from "@aws-sdk/client-s3"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { createS3StorageDriver } from "./s3"
@@ -69,6 +74,54 @@ describe("s3 storage driver", () => {
     send.mockRejectedValue(new Error("getaddrinfo ENOTFOUND"))
 
     const res = await storage.delete("k")
+
+    expect(res.ok).toBe(false)
+    if (!res.ok) expect(res.error.code).toBe("SERVICE_UNAVAILABLE")
+  })
+
+  it("get issues a GetObjectCommand and returns the body bytes via transformToByteArray", async () => {
+    const bodyBytes = new TextEncoder().encode("0\nEOF\n")
+    send.mockResolvedValue({ Body: { transformToByteArray: () => Promise.resolve(bodyBytes) } })
+
+    const res = await storage.get("projects/p/uploads/f.dxf")
+
+    expect(res.ok).toBe(true)
+    if (res.ok) expect(res.value).toEqual(bodyBytes)
+    const command = send.mock.lastCall?.[0]
+    expect(command).toBeInstanceOf(GetObjectCommand)
+    if (command instanceof GetObjectCommand) {
+      expect(command.input).toMatchObject({
+        Bucket: "test-bucket",
+        Key: "projects/p/uploads/f.dxf",
+      })
+    }
+  })
+
+  it("maps an absent object (404) to NOT_FOUND, not READ_FAILED", async () => {
+    send.mockRejectedValue({ name: "NoSuchKey", $metadata: { httpStatusCode: 404 } })
+
+    const res = await storage.get("k")
+
+    expect(res.ok).toBe(false)
+    if (!res.ok) expect(res.error.code).toBe("NOT_FOUND")
+  })
+
+  it("maps a reached-backend read failure (non-404 status) to READ_FAILED", async () => {
+    send.mockRejectedValue({ name: "InternalError", $metadata: { httpStatusCode: 500 } })
+
+    const res = await storage.get("k")
+
+    expect(res.ok).toBe(false)
+    if (!res.ok) {
+      expect(res.error.code).toBe("READ_FAILED")
+      expect(res.error.message).not.toContain("500") // safe message only
+    }
+  })
+
+  it("maps a no-response read failure to SERVICE_UNAVAILABLE", async () => {
+    send.mockRejectedValue(new Error("socket hang up"))
+
+    const res = await storage.get("k")
 
     expect(res.ok).toBe(false)
     if (!res.ok) expect(res.error.code).toBe("SERVICE_UNAVAILABLE")

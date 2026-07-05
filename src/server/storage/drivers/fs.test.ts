@@ -45,6 +45,33 @@ describe("fs storage driver", () => {
     expect(res.ok).toBe(true)
   })
 
+  it("get returns the stored bytes verbatim", async () => {
+    await storage.put(key, bytes, "application/dxf")
+
+    const res = await storage.get(key)
+
+    expect(res.ok).toBe(true)
+    if (res.ok) expect(new Uint8Array(res.value)).toEqual(bytes)
+  })
+
+  it("get of a missing key → NOT_FOUND", async () => {
+    const res = await storage.get("projects/none/uploads/missing.dxf")
+
+    expect(res.ok).toBe(false)
+    if (!res.ok) expect(res.error.code).toBe("NOT_FOUND")
+  })
+
+  it("get whose key is a directory (not a file) → READ_FAILED", async () => {
+    // Store an object so its parent dir exists, then read the DIRECTORY key — readFile on a
+    // directory throws EISDIR (not ENOENT), so it maps to READ_FAILED, not NOT_FOUND.
+    await storage.put("dir/child.dxf", bytes, "application/dxf")
+
+    const res = await storage.get("dir")
+
+    expect(res.ok).toBe(false)
+    if (!res.ok) expect(res.error.code).toBe("READ_FAILED")
+  })
+
   it("put whose parent path is blocked by a file → WRITE_FAILED", async () => {
     // Write a plain file, then try to store an object *under* it — the recursive mkdir of the
     // parent fails because a file sits where a directory must be. Deterministic, cross-platform.
