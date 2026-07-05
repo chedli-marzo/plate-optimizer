@@ -191,7 +191,9 @@ export function createUploadService({
       if (!project.ok) return project
 
       const files = await repo.findByProject({ projectId })
-      return files.ok ? files : err(uploadError("INTERNAL", files.error.cause))
+      if (files.ok) return files
+      logger.error(files.error.cause ?? new Error("list: findByProject failed"))
+      return err(uploadError("INTERNAL", files.error.cause))
     },
 
     async delete(userId, projectId, fileId) {

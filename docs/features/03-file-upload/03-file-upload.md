@@ -198,12 +198,14 @@ cache story simple (a key maps to exactly one immutable object).
 - `app/api/uploads/route.ts` — `POST` (multipart/form-data; `projectId` + one or more files),
   `GET` (list a project's files: `?projectId=`). Auth via `getServerSession()` (401, no
   redirect). `runtime = "nodejs"` (file handling), body-size guard aligned with the limits.
-- **Consistent response shape (partial success):** `POST` **always** returns the same body —
-  `{ uploaded: [...], rejected: [{ name, reason }] }` — never a shape that changes with the
-  outcome, so the UI has one code path. Status: **201** when ≥1 file landed, **400** when
-  every file was rejected (nothing created), **404** foreign/missing project, **401**
-  unauthenticated. (Partial success — some uploaded, some rejected — is still `201`: the body,
-  not the status, carries per-file detail.)
+- **Consistent response shape (partial success):** a request that reaches per-file processing
+  **always** returns the same body — `{ uploaded: [...], rejected: [{ name, reason }] }` — with a
+  **2xx**: **201** when ≥1 file landed, **200** when every file was rejected (request processed,
+  nothing created). Pre-processing failures return `{ error: code }`: **404** foreign/missing
+  project, **401** unauthenticated, **400** malformed (`NO_FILES`/`TOO_MANY_FILES`/bad `projectId`).
+  (Partial success — some uploaded, some rejected — is `201`; the body, not the status, carries the
+  per-file detail. All-rejected is a `200`, not a `400`: a 400 would wrongly imply a malformed
+  request — R5.)
 - Server Action(s) for the dashboard dropzone (`FormData` submit) + delete → `requireUser()`,
   `revalidatePath` the project detail. Returns the same `{ uploaded, rejected }` result for
   progress/toasts.
@@ -231,7 +233,7 @@ list; the Server Action owns the dashboard adapter — no double-assert.
   (foreign project → `NOT_FOUND`; partial success; **advance only when `DRAFT`**; orphan
   cleanup on DB-after-put failure); the local `StorageService` driver round-trip.
 - **Transport-level (handler):** `route.test.ts` (session + service seam mocked) — multipart
-  parse, status matrix (201/400/401/404/500), **consistent `{ uploaded, rejected }` body**,
+  parse, status matrix (200/201/400/401/404/500), **consistent `{ uploaded, rejected }` body**,
   the **mixed-batch partial-success case (2 valid + 1 invalid → 201, ordered)**, **foreign
   project → 404**, over-limit → validation, `cause` never in the body.
 - **E2E (Playwright):** unauthenticated `POST /api/uploads` / the upload UI → `/login`
@@ -312,7 +314,7 @@ list; the Server Action owns the dashboard adapter — no double-assert.
 ### Transport-level / handler (Vitest)
 
 - `POST /api/uploads` + `GET /api/uploads` — multipart parse, status matrix
-  (201/400/401/404/500), **consistent `{ uploaded, rejected }` body shape**, **foreign project
+  (200/201/400/401/404/500), **consistent `{ uploaded, rejected }` body shape**, **foreign project
   → 404**, over-limit → validation, `INTERNAL` `cause` never in the body.
 - **Mixed batch (the headline behavior): 2 valid + 1 invalid → `201` with 2 `uploaded` + 1
   `rejected` (reason), in request order.** All-rejected → `400`, same body shape.
@@ -431,8 +433,9 @@ via `UsageLimitService` (FT-100) without re-architecting the module.
   SDK isolated to the driver (R10). ✅
 - **Rate limiting** — deferred (as FT-020) but flagged as the highest-priority endpoint for
   the first shared limiter. ✅
-- **Response shape** — `POST` always returns `{ uploaded, rejected }` (shape never varies with
-  outcome); `201` if ≥1 landed, `400` if all rejected. ✅
+- **Response shape** — a processed `POST` always returns `{ uploaded, rejected }` (shape never
+  varies with outcome), 2xx: `201` if ≥1 landed, **`200` if all rejected** (revised from `400` in
+  R5 — a processed batch isn't a client error); pre-processing failures return `{ error }` at 4xx. ✅
 - **Batch execution** — per-file independent validate→store→persist in **request order**
   (option A), not validate-all-then-store; results preserve order. ✅
 - **`StorageService` surface** — `put`/`delete` only in FT-030; **no read method** (FT-040 adds

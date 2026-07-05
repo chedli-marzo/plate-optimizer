@@ -262,5 +262,59 @@
         }
       }
     }
+  },
+  "uploads": {
+    "validation": {
+      "projectIdInvalid": "Invalid project identifier."
+    },
+    "errors": {
+      "notFound": "Project not found.",
+      "noFiles": "Select at least one file to upload.",
+      "tooManyFiles": "Too many files. Upload fewer at once.",
+      "generic": "Something went wrong. Please try again."
+    },
+    "reasons": {
+      "extension": "Only .dxf files are accepted.",
+      "empty": "The file is empty.",
+      "tooLarge": "The file is too large.",
+      "notDxfContent": "This file isn't a valid DXF.",
+      "storage": "Couldn't store the file. Please try again."
+    },
+    "status": {
+      "uploaded": "Uploaded",
+      "parsing": "Parsing",
+      "parsed": "Parsed",
+      "failed": "Failed"
+    },
+    "list": {
+      "title": "Files",
+      "columns": {
+        "name": "Name",
+        "size": "Size",
+        "status": "Status",
+        "uploaded": "Uploaded",
+        "actions": "Actions"
+      },
+      "empty": {
+        "title": "No files yet",
+        "description": "Upload DXF files to start nesting parts."
+      }
+    },
+    "dropzone": {
+      "label": "Drag and drop DXF files here",
+      "browse": "Browse files",
+      "uploading": "Uploading {name}…",
+      "rejectedTitle": "Some files weren't added"
+    },
+    "delete": {
+      "label": "Delete",
+      "trigger": "Delete {name}",
+      "confirm": {
+        "title": "Delete this file?",
+        "description": "This permanently removes {name} and its stored data. This can't be undone.",
+        "confirm": "Delete",
+        "cancel": "Cancel"
+      }
+    }
   }
 }

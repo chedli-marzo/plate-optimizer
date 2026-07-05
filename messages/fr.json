@@ -262,5 +262,59 @@
         }
       }
     }
+  },
+  "uploads": {
+    "validation": {
+      "projectIdInvalid": "Identifiant de projet invalide."
+    },
+    "errors": {
+      "notFound": "Projet introuvable.",
+      "noFiles": "Sélectionnez au moins un fichier à téléverser.",
+      "tooManyFiles": "Trop de fichiers. Téléversez-en moins à la fois.",
+      "generic": "Une erreur est survenue. Veuillez réessayer."
+    },
+    "reasons": {
+      "extension": "Seuls les fichiers .dxf sont acceptés.",
+      "empty": "Le fichier est vide.",
+      "tooLarge": "Le fichier est trop volumineux.",
+      "notDxfContent": "Ce fichier n'est pas un DXF valide.",
+      "storage": "Impossible de stocker le fichier. Veuillez réessayer."
+    },
+    "status": {
+      "uploaded": "Téléversé",
+      "parsing": "Analyse",
+      "parsed": "Analysé",
+      "failed": "Échec"
+    },
+    "list": {
+      "title": "Fichiers",
+      "columns": {
+        "name": "Nom",
+        "size": "Taille",
+        "status": "Statut",
+        "uploaded": "Téléversé le",
+        "actions": "Actions"
+      },
+      "empty": {
+        "title": "Aucun fichier",
+        "description": "Téléversez des fichiers DXF pour commencer l'imbrication des pièces."
+      }
+    },
+    "dropzone": {
+      "label": "Glissez-déposez des fichiers DXF ici",
+      "browse": "Parcourir les fichiers",
+      "uploading": "Téléversement de {name}…",
+      "rejectedTitle": "Certains fichiers n'ont pas été ajoutés"
+    },
+    "delete": {
+      "label": "Supprimer",
+      "trigger": "Supprimer {name}",
+      "confirm": {
+        "title": "Supprimer ce fichier ?",
+        "description": "Cette action supprime définitivement {name} et ses données stockées. Elle est irréversible.",
+        "confirm": "Supprimer",
+        "cancel": "Annuler"
+      }
+    }
   }
 }
