@@ -98,12 +98,24 @@ chore: pin Node and pnpm versions
 
 ## CI vs CD
 
-- **CI** (`.github/workflows/ci.yml`) — verifies code on PRs and pushes to `develop`
-  and `main`. Never deploys.
-- **CD** — **Vercel native** (ADR-011); no deploy workflows. Vercel auto-deploys
+- **CI** (`.github/workflows/ci.yml`) — verifies code (`verify`, `e2e`) on PRs and
+  pushes to `develop` and `main`. Does not deploy the app.
+- **DB migrations** (`migrate` job, FT-040 · R1) — the **one** live action CI takes:
+  on a **push to `main`** (a merged PR) it runs `pnpm db:deploy`
+  (`prisma migrate deploy`) to apply pending migrations. Gated `needs: verify`,
+  `if: main && push` (**never on PRs** — no unreviewed migration touches the DB), and
+  behind the `production` GitHub Environment (holds `DIRECT_URL`; can require a
+  reviewer). Idempotent + advisory-locked. **The merge to `main` is the apply
+  approval** — this supersedes the old "never `db:deploy` without go-ahead" rule for
+  merged migrations (the SQL is still PR-reviewed first). A **destructive** migration
+  must not rely on this path — use expand→migrate→contract across two deploys.
+- **CD** — **Vercel native** (ADR-011); no app-deploy workflows. Vercel auto-deploys
   `develop` → Preview and `main` → Production. Env vars are scoped per Vercel
   environment (Preview vs Production): separate `DATABASE_URL`, Stripe keys (test vs
-  live), Resend key, R2 bucket, `BETTER_AUTH_*`, `NEXT_PUBLIC_APP_URL`.
+  live), Resend key, storage bucket, `BETTER_AUTH_*`, `NEXT_PUBLIC_APP_URL`.
+  **Ordering note:** the `migrate` job and Vercel's deploy run independently; because
+  our migrations are additive, applying schema before/around the app deploy is safe
+  (old code ignores new tables/columns).
 
 ---
 
