@@ -431,8 +431,10 @@ via `UsageLimitService` (FT-100) without re-architecting the module.
   (no queue infra in the MVP). ✅
 - **Id type** — `cuid` (matches FT-020's `Project.id`; supersedes architecture §2's stale
   `uuid`); architecture §2 corrected in R1. ✅
-- **Storage driver** — R2 (S3-compatible) in prod + a local/test driver behind one interface;
-  SDK isolated to the driver (R10). ✅
+- **Storage driver** — one S3-compatible driver behind the interface, selected by
+  `STORAGE_DRIVER` (`r2` | `s3` | `fs`); R2 and AWS S3 share it via provider-neutral `STORAGE_*`
+  env (region/endpoint/credentials differ by provider — S3 supports the IAM default credential
+  chain), local/test on `fs`. SDK isolated to `drivers/s3.ts` (R10). Switching R2↔S3 is config-only. ✅
 - **Rate limiting** — deferred (as FT-020) but flagged as the highest-priority endpoint for
   the first shared limiter. ✅
 - **Response shape** — a processed `POST` always returns `{ uploaded, rejected }` (shape never

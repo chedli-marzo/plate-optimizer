@@ -14,10 +14,13 @@ import { z } from "zod"
  *
  * Later features extend this schema with the vars they own (Stripe, Resend, R2, …).
  */
-// FT-030 · R2 — object-storage config. The four R2_* vars are optional at the schema level
-// and required by the `superRefine` below only when STORAGE_DRIVER=r2, so dev/test/CI boot
-// with no cloud credentials.
-const R2_VARS = ["R2_ENDPOINT", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "R2_BUCKET"] as const
+// FT-030 · R2 — object-storage config. The `STORAGE_*` vars are provider-neutral: the same set
+// drives Cloudflare R2 and AWS S3 (both S3-compatible, one `@aws-sdk/client-s3` driver). They are
+// optional at the schema level and required by the `superRefine` below only for a cloud driver, so
+// dev/test/CI boot on the `fs` driver with no cloud credentials. Per-driver requirements:
+//   r2 → STORAGE_ENDPOINT + STORAGE_BUCKET + static credentials (region defaults to "auto").
+//   s3 → STORAGE_REGION + STORAGE_BUCKET; endpoint derived from region; credentials optional
+//        (omit to use the AWS default provider chain — IAM roles on ECS/Lambda/EC2).
 
 const serverSchema = z
   .object({
@@ -32,12 +35,13 @@ const serverSchema = z
     RESEND_API_KEY: z.string().min(1, "RESEND_API_KEY is required"),
     EMAIL_FROM: z.email(),
     // Object storage (FT-030 · R2). Default `fs` so local dev/test needs no bucket.
-    STORAGE_DRIVER: z.enum(["r2", "fs"]).default("fs"),
+    STORAGE_DRIVER: z.enum(["r2", "s3", "fs"]).default("fs"),
     LOCAL_STORAGE_DIR: z.string().default(".storage/objects"),
-    R2_ENDPOINT: z.url().optional(),
-    R2_ACCESS_KEY_ID: z.string().optional(),
-    R2_SECRET_ACCESS_KEY: z.string().optional(),
-    R2_BUCKET: z.string().optional(),
+    STORAGE_ENDPOINT: z.url().optional(), // required for r2; omit for s3 (derived from region)
+    STORAGE_REGION: z.string().optional(), // required for s3; defaults to "auto" for r2
+    STORAGE_ACCESS_KEY_ID: z.string().optional(),
+    STORAGE_SECRET_ACCESS_KEY: z.string().optional(),
+    STORAGE_BUCKET: z.string().optional(),
     // Upload limits (FT-030 · R3) — configurable per deploy, not magic values. Coerced from
     // the string env; defaults 25 MB / 20 files. Wired into the upload validators at the call
     // site (R4), never read inside the pure validator module.
@@ -45,13 +49,36 @@ const serverSchema = z
     MAX_UPLOAD_FILES: z.coerce.number().int().positive().default(20),
   })
   .superRefine((val, ctx) => {
-    if (val.STORAGE_DRIVER !== "r2") return
-    for (const key of R2_VARS) {
-      if (!val[key]) {
+    const driver = val.STORAGE_DRIVER
+    if (driver === "fs") return
+
+    const missing = (key: string) =>
+      ctx.addIssue({
+        code: "custom",
+        path: [key],
+        message: `${key} is required when STORAGE_DRIVER=${driver}`,
+      })
+
+    // Both cloud drivers need a bucket.
+    if (!val.STORAGE_BUCKET) missing("STORAGE_BUCKET")
+
+    if (driver === "r2") {
+      // R2 is account-endpoint addressed and uses static keys (no instance-role auth).
+      if (!val.STORAGE_ENDPOINT) missing("STORAGE_ENDPOINT")
+      if (!val.STORAGE_ACCESS_KEY_ID) missing("STORAGE_ACCESS_KEY_ID")
+      if (!val.STORAGE_SECRET_ACCESS_KEY) missing("STORAGE_SECRET_ACCESS_KEY")
+    }
+
+    if (driver === "s3") {
+      // S3 signs with a real region; the endpoint is derived from it. Credentials are optional
+      // (the default provider chain covers IAM roles) but must be all-or-nothing if given.
+      if (!val.STORAGE_REGION) missing("STORAGE_REGION")
+      if (!!val.STORAGE_ACCESS_KEY_ID !== !!val.STORAGE_SECRET_ACCESS_KEY) {
         ctx.addIssue({
           code: "custom",
-          path: [key],
-          message: `${key} is required when STORAGE_DRIVER=r2`,
+          path: ["STORAGE_SECRET_ACCESS_KEY"],
+          message:
+            "STORAGE_ACCESS_KEY_ID and STORAGE_SECRET_ACCESS_KEY must be set together (or both omitted to use the default credential chain)",
         })
       }
     }

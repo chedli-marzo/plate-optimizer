@@ -13,12 +13,13 @@ import {
 } from "../types"
 
 /**
- * Cloudflare R2 storage driver (FT-030 · R2) — the production backend. R2 is S3-compatible, so
- * this uses the standard `@aws-sdk/client-s3`; **that dependency lives only in this file** (risk
- * R10). The `S3Client` is injected (built by `createStorageService`) so tests stub `send`
- * without a network or credentials.
+ * S3-compatible object-storage driver (FT-030 · R2) — the production backend. Works against **AWS
+ * S3 or Cloudflare R2** (both speak the S3 API), so it uses the standard `@aws-sdk/client-s3`;
+ * **that dependency lives only in this file** (risk R10). The backend is chosen by config in
+ * `createStorageService`, which builds the `S3Client` (region/endpoint/credentials) and injects it
+ * here — so this driver is provider-agnostic and tests stub `send` without a network or credentials.
  */
-export interface R2StorageDeps {
+export interface S3StorageDeps {
   readonly client: S3Client
   readonly bucket: string
 }
@@ -36,7 +37,7 @@ const classify = (op: "WRITE_FAILED" | "DELETE_FAILED", cause: unknown): Storage
     : storageError("SERVICE_UNAVAILABLE", cause)
 }
 
-export const createR2StorageDriver = ({ client, bucket }: R2StorageDeps): StorageService => ({
+export const createS3StorageDriver = ({ client, bucket }: S3StorageDeps): StorageService => ({
   async put(key: string, body: StorageBody, contentType: string) {
     try {
       const res = await client.send(
