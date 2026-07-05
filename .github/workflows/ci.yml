@@ -80,3 +80,29 @@ jobs:
           BETTER_AUTH_URL: ${{ vars.BETTER_AUTH_URL || 'http://localhost:3000' }}
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY || 'ci-dummy-resend-key' }}
           EMAIL_FROM: ${{ vars.EMAIL_FROM || 'no-reply@example.com' }}
+
+  # Auto-apply pending Prisma migrations (FT-040 · R1 · C4). Runs ONLY on a push to
+  # main (a merged PR) — never on PRs, so an unreviewed migration can't touch the DB.
+  # The merge is the approval; the `production` environment can add a required reviewer.
+  # `prisma migrate deploy` is idempotent + advisory-locked (safe to re-run, no-op when
+  # nothing is pending). Uses the UNPOOLED DIRECT_URL, like a local db:deploy.
+  migrate:
+    needs: verify
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm db:deploy
+        env:
+          DIRECT_URL: ${{ secrets.DIRECT_URL }}

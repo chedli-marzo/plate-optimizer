@@ -26,5 +26,7 @@ model UploadedFile {
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
 
+  detectedParts DetectedPart[] // FT-040 · R1 — parser output (cascade delete, regenerated on re-parse)
+
   @@index([projectId, createdAt(sort: Desc)])
 }
