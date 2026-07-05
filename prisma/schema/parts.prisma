@@ -1,0 +1,47 @@
+// ─── Parts (FT-040 · R1) ─────────────────────────────────────────────────────
+// Two tables, by design (see docs/features/04-dxf-parsing/04-dxf-parsing.md § Entities):
+//   • DetectedPart  — PARSER-owned, read-only machine output, regenerated on every
+//                     re-parse. Cascade-child of UploadedFile. No user-editable fields.
+//   • ConfirmedPart — USER-owned. A geometry SNAPSHOT copied from a DetectedPart at
+//                     confirm time + manufacturing fields. Cascade-child of Project, so it
+//                     is independent of any later re-parse or file delete (a schema-level
+//                     guarantee that "parsing never modifies confirmed parts").
+// polygon/boundingBox are the Geometry contract value objects (mm), stored as Json and
+// re-typed at the repository boundary (R4). Ownership is transitive through Project and
+// enforced in ParseService (R4), NEVER here — these schemas are authorization-ignorant.
+
+enum DetectedEntityType {
+  LWPOLYLINE
+  POLYLINE
+  CIRCLE
+}
+
+model DetectedPart {
+  id                 String             @id @default(cuid())
+  uploadedFileId     String
+  uploadedFile       UploadedFile       @relation(fields: [uploadedFileId], references: [id], onDelete: Cascade)
+  polygon            Json // normalized CCW point ring, mm (Geometry contract) — re-typed in the repo
+  boundingBox        Json // { minX, minY, maxX, maxY }, mm — derived once at parse
+  sourceEntityType   DetectedEntityType
+  sourceEntityHandle String // DXF handle; provenance, UI diffing, and deterministic ordering only; unique WITHIN one drawing
+  createdAt          DateTime           @default(now())
+
+  @@index([uploadedFileId, sourceEntityHandle])
+}
+
+model ConfirmedPart {
+  id                   String   @id @default(cuid())
+  projectId            String
+  project              Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  originDetectedHandle String? // source entity handle — provenance ONLY, deliberately NOT an FK
+  polygon              Json // geometry SNAPSHOT copied at confirm time, mm
+  boundingBox          Json // snapshot, mm
+  quantity             Int      @default(1) // ≥ 1 (validated in the service)
+  thickness            Float // mm, > 0 (validated in the service)
+  material             String // TEXT, length-validated; becomes an FK at FT-080 (no enum)
+  rotation             Float    @default(0) // clockwise degrees vs original, [0,360) (validated)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  @@index([projectId, createdAt(sort: Desc)])
+}
