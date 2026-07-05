@@ -47,6 +47,13 @@ const serverSchema = z
     // site (R4), never read inside the pure validator module.
     MAX_UPLOAD_BYTES: z.coerce.number().int().positive().default(26_214_400),
     MAX_UPLOAD_FILES: z.coerce.number().int().positive().default(20),
+    // DXF parse caps (FT-040 · R2) — bound *structural* complexity within the upload byte cap, so a
+    // pathological-but-small DXF can't DoS the synchronous parse. Injected at the DI call site
+    // (R4/R3) into the pure parser/detector; never read inside those modules. MAX_DXF_ENTITIES and
+    // MAX_ENTITY_VERTICES → TOO_COMPLEX; DXF_CIRCLE_SEGMENTS is the circle→polygon count (used R3).
+    MAX_DXF_ENTITIES: z.coerce.number().int().positive().default(20_000),
+    MAX_ENTITY_VERTICES: z.coerce.number().int().positive().default(10_000),
+    DXF_CIRCLE_SEGMENTS: z.coerce.number().int().positive().default(64),
   })
   .superRefine((val, ctx) => {
     const driver = val.STORAGE_DRIVER
