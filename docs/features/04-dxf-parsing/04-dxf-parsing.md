@@ -224,6 +224,18 @@ row). The concrete library dependency lives behind that one interface, so a futu
 parser) doesn't ripple. **Library pinned in R1** after evaluating **maintenance, TypeScript support,
 entity coverage, and license** — not a blind pick.
 
+**Pinned (FT-040 · R1 · C2, 2026-07-05): [`dxf-parser@1.1.2`](https://github.com/gdsestimating/dxf-parser)**
+— pure-JS, **MIT**, ships its own TS types (`dist/index.d.ts`, no `@types` needed), one tiny runtime
+dep (`loglevel`). Runtime coverage verified against a fixture: `header["$INSUNITS"]` (number; `4`=mm),
+`LWPOLYLINE`/`POLYLINE` expose the **closed flag as `shape`** (DXF group-70 bit 1 — same field name
+on both, resolving the "verify closed flag survives" check), `CIRCLE` gives `center`+`radius`. **R2
+adapter notes:** (a) `parse(source)` takes a **string**, so `StorageService.get` must decode bytes→
+UTF-8 before parsing; (b) the entity `handle` is a **string at runtime** (e.g. `"2A"`) even though
+the `.d.ts` types it `number`, and a missing handle gets a numeric fallback — the adapter must
+`String(handle)` for our `sourceEntityHandle` column. **Caveat:** last published 2022 — accepted
+because DXF is a frozen format, we use only the stable entity/header reader, and the `DxfParser` port
+makes a swap to `dxf`/WASM a one-file change.
+
 ### Units — normalize to millimetres (documented default)
 
 Geometry is normalized to **mm**. Read the DXF `$INSUNITS` header; map known units to mm; when
