@@ -485,6 +485,27 @@ Prefer integration tests over excessive mocking.
 
 Critical workflows require end-to-end tests.
 
+## Test file naming
+
+The filename declares the test layer, so a reader knows the scope without opening it:
+
+| Layer           | Filename                     | Location               | Runner     |
+| --------------- | ---------------------------- | ---------------------- | ---------- |
+| **Unit**        | `name.test.ts` / `.test.tsx` | co-located with source | Vitest     |
+| **Integration** | `name.integration.test.ts`   | co-located with source | Vitest     |
+| **E2E**         | `name.spec.ts`               | `tests/e2e/`           | Playwright |
+
+Classification (so the suffix is unambiguous):
+
+- **Unit** — mocks the layer directly below (its collaborator). Fast, no I/O. A route/action
+  test that mocks the session + service seam is a **unit** test.
+- **Integration** — exercises **two or more real layers, or real infra** together (e.g. a flow
+  against an in-memory auth instance, or a repository against a real database).
+- **E2E** — a real build driven through the browser.
+
+Both `*.test.ts` and `*.integration.test.ts` are picked up by `pnpm test` (Vitest);
+`*.spec.ts` under `tests/e2e/` runs under `pnpm e2e` (Playwright).
+
 ---
 
 # Git

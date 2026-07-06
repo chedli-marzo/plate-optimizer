@@ -1,0 +1,320 @@
+{
+  "common": {
+    "cancel": "Annuler",
+    "confirm": "Confirmer",
+    "loading": "Chargement"
+  },
+  "app": {
+    "name": "Plate Optimizer"
+  },
+  "notFound": {
+    "title": "Page introuvable",
+    "description": "La page que vous recherchez n'existe pas ou a peut-être été déplacée.",
+    "backHome": "Retour à l'accueil"
+  },
+  "error": {
+    "title": "Une erreur est survenue",
+    "description": "Une erreur inattendue s'est produite. Vous pouvez réessayer ou revenir plus tard.",
+    "tryAgain": "Réessayer"
+  },
+  "theme": {
+    "toggle": "Changer de thème",
+    "light": "Clair",
+    "dark": "Sombre",
+    "system": "Système"
+  },
+  "locale": {
+    "label": "Langue",
+    "en": "English",
+    "fr": "Français"
+  },
+  "dashboard": {
+    "title": "Bienvenue, {name}",
+    "description": "Votre tableau de bord arrive bientôt.",
+    "signedInAs": "Connecté en tant que {email}",
+    "settingsLink": "Paramètres du compte"
+  },
+  "settings": {
+    "title": "Paramètres du compte",
+    "description": "Gérez les informations de votre compte.",
+    "name": {
+      "title": "Nom affiché",
+      "description": "Le nom affiché dans l'application.",
+      "label": "Nom",
+      "submit": "Enregistrer le nom",
+      "success": "Nom mis à jour."
+    },
+    "password": {
+      "title": "Mot de passe",
+      "description": "Changer votre mot de passe déconnecte vos autres sessions.",
+      "currentLabel": "Mot de passe actuel",
+      "newLabel": "Nouveau mot de passe",
+      "confirmLabel": "Confirmer le nouveau mot de passe",
+      "submit": "Changer le mot de passe",
+      "success": "Mot de passe changé."
+    },
+    "email": {
+      "title": "Adresse e-mail",
+      "description": "Changer votre e-mail nécessite de confirmer la nouvelle adresse.",
+      "current": "Actuel : {email}",
+      "label": "Nouvel e-mail",
+      "submit": "Changer l'e-mail",
+      "pending": "Consultez votre nouvelle boîte de réception pour confirmer le changement. Votre e-mail actuel reste actif jusque-là."
+    }
+  },
+  "email": {
+    "verification": {
+      "subject": "Vérifiez votre adresse e-mail",
+      "heading": "Confirmez votre e-mail",
+      "body": "Veuillez confirmer cette adresse e-mail pour votre compte Plate Optimizer.",
+      "cta": "Vérifier l'e-mail",
+      "ignore": "Si vous n'attendiez pas cet e-mail, vous pouvez l'ignorer en toute sécurité."
+    },
+    "emailChange": {
+      "subject": "Votre e-mail est en cours de modification",
+      "heading": "Changement d'e-mail demandé",
+      "body": "Une demande de changement d'adresse e-mail a été faite sur votre compte Plate Optimizer. Si c'était vous, aucune action n'est requise ici — confirmez depuis votre nouvelle boîte de réception. Sinon, connectez-vous et sécurisez votre compte.",
+      "cta": "Vérifier votre compte",
+      "ignore": "Votre e-mail ne changera pas tant que la nouvelle adresse n'est pas confirmée."
+    },
+    "resetPassword": {
+      "subject": "Réinitialisez votre mot de passe",
+      "heading": "Réinitialisez votre mot de passe",
+      "body": "Nous avons reçu une demande de réinitialisation de votre mot de passe Plate Optimizer. Cliquez sur le bouton ci-dessous pour en choisir un nouveau.",
+      "cta": "Réinitialiser le mot de passe",
+      "ignore": "Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail — votre mot de passe ne changera pas."
+    }
+  },
+  "auth": {
+    "register": {
+      "title": "Créez votre compte",
+      "description": "Commencez à optimiser vos plans de découpe.",
+      "submit": "Créer un compte",
+      "haveAccount": "Vous avez déjà un compte ?",
+      "signIn": "Se connecter"
+    },
+    "login": {
+      "title": "Bon retour",
+      "description": "Connectez-vous à votre compte.",
+      "submit": "Se connecter",
+      "noAccount": "Vous n'avez pas de compte ?",
+      "signUp": "Créez-en un",
+      "forgot": "Mot de passe oublié ?",
+      "verifiedBanner": "E-mail vérifié — veuillez vous connecter."
+    },
+    "forgotPassword": {
+      "title": "Réinitialisez votre mot de passe",
+      "description": "Saisissez votre e-mail et nous vous enverrons un lien de réinitialisation.",
+      "submit": "Envoyer le lien",
+      "sentTitle": "Vérifiez votre e-mail",
+      "sentDescription": "Si un compte existe pour cet e-mail, nous avons envoyé un lien pour réinitialiser votre mot de passe.",
+      "backToLogin": "Retour à la connexion"
+    },
+    "resetPassword": {
+      "title": "Définir un nouveau mot de passe",
+      "description": "Choisissez un nouveau mot de passe pour votre compte.",
+      "submit": "Mettre à jour le mot de passe",
+      "success": "Mot de passe mis à jour. Connectez-vous avec votre nouveau mot de passe.",
+      "invalidTitle": "Lien expiré ou invalide",
+      "invalidDescription": "Ce lien de réinitialisation n'est plus valide. Demandez-en un nouveau.",
+      "requestNew": "Demander un nouveau lien"
+    },
+    "verifyEmail": {
+      "title": "Vérifiez votre e-mail",
+      "description": "Saisissez votre e-mail et nous vous enverrons un nouveau lien de vérification.",
+      "submit": "Renvoyer l'e-mail de vérification",
+      "sentTitle": "Vérifiez votre e-mail",
+      "sentDescription": "Si votre compte nécessite une vérification, nous avons envoyé un nouveau lien.",
+      "backToLogin": "Retour à la connexion",
+      "resendPrompt": "Vous n'avez pas reçu l'e-mail ?",
+      "resendLink": "Renvoyer"
+    },
+    "fields": {
+      "name": "Nom",
+      "email": "E-mail",
+      "password": "Mot de passe",
+      "confirmPassword": "Confirmer le mot de passe"
+    },
+    "actions": {
+      "logout": "Se déconnecter",
+      "showPassword": "Afficher le mot de passe",
+      "hidePassword": "Masquer le mot de passe"
+    },
+    "verifyNotice": {
+      "title": "Vérifiez votre e-mail",
+      "description": "Nous vous avons envoyé un lien de vérification. Confirmez votre e-mail pour finaliser la création de votre compte."
+    },
+    "validation": {
+      "emailInvalid": "Saisissez une adresse e-mail valide.",
+      "passwordMin": "Le mot de passe doit comporter au moins 12 caractères.",
+      "passwordMax": "Le mot de passe doit comporter au plus 128 caractères.",
+      "passwordRequired": "Saisissez votre mot de passe.",
+      "passwordMismatch": "Les mots de passe ne correspondent pas.",
+      "nameRequired": "Saisissez votre nom.",
+      "nameMax": "Le nom doit comporter au plus 100 caractères.",
+      "passwordUnchanged": "Choisissez un mot de passe différent de l'actuel.",
+      "emailUnchanged": "Saisissez un e-mail différent de l'actuel."
+    },
+    "errors": {
+      "generic": "Une erreur s'est produite. Veuillez réessayer.",
+      "emailExists": "Un compte existe déjà avec cet e-mail.",
+      "invalidCredentials": "E-mail ou mot de passe incorrect.",
+      "invalidCurrentPassword": "Votre mot de passe actuel est incorrect.",
+      "emailNotVerified": "Veuillez vérifier votre e-mail avant de vous connecter.",
+      "emailInvalid": "Saisissez une adresse e-mail valide.",
+      "passwordPolicy": "Le mot de passe doit comporter entre 12 et 128 caractères.",
+      "invalidToken": "Ce lien est invalide ou a expiré.",
+      "logoutFailed": "La déconnexion a échoué. Veuillez réessayer.",
+      "tooManyRequests": "Trop de tentatives. Veuillez patienter un instant avant de réessayer."
+    }
+  },
+  "projects": {
+    "validation": {
+      "nameRequired": "Le nom du projet est requis.",
+      "nameMax": "Le nom du projet ne doit pas dépasser 120 caractères.",
+      "idInvalid": "Identifiant de projet invalide.",
+      "limitInvalid": "La taille de page doit être un entier d'au moins 1.",
+      "limitMax": "La taille de page ne doit pas dépasser 100."
+    },
+    "errors": {
+      "notFound": "Projet introuvable.",
+      "invalidCursor": "Curseur de pagination invalide.",
+      "invalidTransition": "Ce changement de statut n'est pas autorisé.",
+      "invalidLifecycle": "Cette action n'est pas disponible pour l'état de ce projet.",
+      "conflict": "Ce projet a été modifié ailleurs. Veuillez réessayer.",
+      "generic": "Une erreur s'est produite. Veuillez réessayer."
+    },
+    "status": {
+      "draft": "Brouillon",
+      "filesUploaded": "Fichiers importés",
+      "partsReady": "Pièces prêtes",
+      "nested": "Imbriqué",
+      "reportReady": "Rapport généré"
+    },
+    "list": {
+      "title": "Projets",
+      "description": "Vos projets d'imbrication de tôles.",
+      "filters": {
+        "active": "Actifs",
+        "archived": "Archivés",
+        "all": "Tous"
+      },
+      "columns": {
+        "name": "Nom",
+        "status": "Statut",
+        "updated": "Mis à jour"
+      },
+      "loadMore": "Charger plus",
+      "empty": {
+        "title": "Aucun projet pour l'instant",
+        "description": "Créez votre premier projet pour commencer à imbriquer des pièces.",
+        "archivedTitle": "Aucun projet archivé",
+        "archivedDescription": "Les projets que vous archivez apparaîtront ici.",
+        "cta": "Créer votre premier projet"
+      },
+      "new": {
+        "trigger": "Nouveau projet",
+        "title": "Nouveau projet",
+        "description": "Donnez un nom à votre projet pour commencer.",
+        "nameLabel": "Nom du projet",
+        "submit": "Créer"
+      }
+    },
+    "overview": {
+      "back": "Retour aux projets",
+      "stepper": {
+        "label": "Progression du flux"
+      },
+      "summary": {
+        "status": "Statut",
+        "created": "Créé le",
+        "updated": "Mis à jour le",
+        "archived": "Archivé le"
+      },
+      "rename": {
+        "edit": "Renommer",
+        "label": "Nom du projet",
+        "save": "Enregistrer",
+        "cancel": "Annuler"
+      },
+      "actions": {
+        "trigger": "Actions",
+        "archive": "Archiver",
+        "restore": "Restaurer",
+        "delete": "Supprimer"
+      },
+      "confirm": {
+        "cancel": "Annuler",
+        "archive": {
+          "title": "Archiver ce projet ?",
+          "description": "Les projets archivés sont masqués de la liste active. Vous pouvez le restaurer à tout moment.",
+          "confirm": "Archiver"
+        },
+        "restore": {
+          "title": "Restaurer ce projet ?",
+          "description": "Ce projet reviendra dans votre liste active.",
+          "confirm": "Restaurer"
+        },
+        "delete": {
+          "title": "Supprimer ce projet ?",
+          "description": "Cette action supprime définitivement le projet et ses données. Elle est irréversible.",
+          "confirm": "Supprimer"
+        }
+      }
+    }
+  },
+  "uploads": {
+    "validation": {
+      "projectIdInvalid": "Identifiant de projet invalide."
+    },
+    "errors": {
+      "notFound": "Projet introuvable.",
+      "noFiles": "Sélectionnez au moins un fichier à téléverser.",
+      "tooManyFiles": "Trop de fichiers. Téléversez-en moins à la fois.",
+      "generic": "Une erreur est survenue. Veuillez réessayer."
+    },
+    "reasons": {
+      "extension": "Seuls les fichiers .dxf sont acceptés.",
+      "empty": "Le fichier est vide.",
+      "tooLarge": "Le fichier est trop volumineux.",
+      "notDxfContent": "Ce fichier n'est pas un DXF valide.",
+      "storage": "Impossible de stocker le fichier. Veuillez réessayer."
+    },
+    "status": {
+      "uploaded": "Téléversé",
+      "parsing": "Analyse",
+      "parsed": "Analysé",
+      "failed": "Échec"
+    },
+    "list": {
+      "title": "Fichiers",
+      "columns": {
+        "name": "Nom",
+        "size": "Taille",
+        "status": "Statut",
+        "uploaded": "Téléversé le",
+        "actions": "Actions"
+      },
+      "empty": {
+        "title": "Aucun fichier",
+        "description": "Téléversez des fichiers DXF pour commencer l'imbrication des pièces."
+      }
+    },
+    "dropzone": {
+      "label": "Glissez-déposez des fichiers DXF ici",
+      "browse": "Parcourir les fichiers",
+      "uploading": "Téléversement de {name}…",
+      "rejectedTitle": "Certains fichiers n'ont pas été ajoutés"
+    },
+    "delete": {
+      "label": "Supprimer",
+      "trigger": "Supprimer {name}",
+      "confirm": {
+        "title": "Supprimer ce fichier ?",
+        "description": "Cette action supprime définitivement {name} et ses données stockées. Elle est irréversible.",
+        "confirm": "Supprimer",
+        "cancel": "Annuler"
+      }
+    }
+  }
+}

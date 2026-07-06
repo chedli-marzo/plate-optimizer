@@ -1,9 +1,9 @@
 # FT-000 — Foundation & Platform Setup
 
-**Status:** Planned
+**Status:** Complete (implementation) — 2026-07-01; pending final commits/merge
 **Depends on:** —
-**Core modules:** app, shared, config, lib
-**Last Updated:** 2026-06-30
+**Core modules:** app, shared, config, lib, server
+**Last Updated:** 2026-07-01
 
 > The platform every later feature sits on. No business logic and no user-facing
 > feature — this delivers structure, providers, safety rails, and quality gates.
@@ -55,9 +55,26 @@
   database through repositories/services rather than importing Prisma directly into
   UI or route handlers. (No repositories exist yet at FT-000.)
 
+> **Implemented (ADR-012):** the singleton and all data-access infra moved to
+> **`src/server/db/`** (`prisma.ts`, `result.ts`, `errors.ts`, `types.ts`,
+> `transaction.ts`, `health.ts`) — server-only. Feature repositories/services live in
+> `src/modules/<feature>/`; the flow is API/Action → service → repository → prisma,
+> enforced by ESLint. See [architecture-design §1.1](../../architecture-design.md).
+
+### R4.5 — UI Foundation (design system)
+
+- Document the application's design language **before** initializing shadcn/ui:
+  colors (semantic roles), typography, spacing scale, radius, elevation, component
+  rules, icons, breakpoints, motion, accessibility.
+- Lives in [`docs/design-system.md`](../../design-system.md) — the reference for all
+  future UI (humans and AI assistants), keeping spacing/color/typography/interaction
+  consistent without a full design-system overhead.
+- Workflow: **define UI foundation → init shadcn/ui to those conventions → build
+  shared components → implement features.**
+
 ### R5 — App shell & providers
 
-Root layout wires all global providers:
+Root layout wires all global providers (built to `docs/design-system.md`):
 
 - **Theme** — dark-mode-first via semantic tokens; toggle + persistence (principles §4).
 - **i18n** — next-intl, `en` + `fr` catalogs, locale resolution (principles §3).
@@ -72,15 +89,16 @@ Root layout wires all global providers:
 - `app/error.tsx` — root error boundary; localized, themed fallback; logs to `logger`.
 - `app/not-found.tsx` — localized, themed 404.
 - `app/loading.tsx` + shared skeleton primitives.
-- `GET /api/health` — app status + DB connectivity; no auth; used by uptime checks
-  and deploy gating. Defined response shapes:
+- `GET /api/health` — app status + DB connectivity (raw `SELECT 1`, **never a domain
+  model** — survives all future migrations); no auth; used by uptime checks and
+  deploy gating. Defined response shapes:
 
   ```jsonc
   // 200 OK
-  { "status": "ok", "database": "connected", "timestamp": "<ISO-8601>" }
+  { "status": "ok", "database": "connected", "version": "<x.y.z>", "timestamp": "<ISO-8601>" }
 
   // 503 Service Unavailable
-  { "status": "degraded", "database": "unreachable", "timestamp": "<ISO-8601>" }
+  { "status": "degraded", "database": "unreachable", "version": "<x.y.z>", "timestamp": "<ISO-8601>" }
   ```
 
 ### R7 — Feature flags (ADR-009)
@@ -97,6 +115,11 @@ Root layout wires all global providers:
 - `lib/logger.ts` — structured logger supporting **request-ID correlation** and
   **secret redaction**; never logs secrets (architecture §17).
 
+> **Implemented (ADR-013):** dual logger across runtime boundaries — `src/lib/logger.ts`
+> (client/edge, dependency-free, owns the single `redact()`) + `src/server/observability/logger.ts`
+> (Pino, server-only). Request-ID correlation via `AsyncLocalStorage` + `src/proxy.ts`
+> (Next 16's renamed middleware) + `withRequestContext`.
+
 ### R9 — Testing harness
 
 - **Vitest** configured for unit/integration (services, utils, validators).
@@ -111,29 +134,33 @@ Root layout wires all global providers:
 
 ## Acceptance Criteria
 
-- [ ] `pnpm install` succeeds on a clean clone.
-- [ ] `pnpm dev` boots the app with no console errors.
-- [ ] `pnpm build` (production build) succeeds with no app-configuration warnings.
-- [ ] `pnpm typecheck` passes under strict mode (no `any`).
-- [ ] `pnpm lint` and format check pass with zero errors/warnings.
-- [ ] Pre-commit hook blocks a commit that fails typecheck/lint.
-- [ ] Missing/invalid env vars cause an immediate, descriptive boot failure (not a
-      runtime crash deep in a request).
+- [x] `pnpm install` succeeds on a clean clone.
+- [x] `pnpm dev` boots the app with no console errors.
+- [x] `pnpm build` (production build) succeeds with no app-configuration warnings.
+- [x] `pnpm typecheck` passes under strict mode (no `any`).
+- [x] `pnpm lint` and format check pass with zero errors/warnings.
+- [x] Pre-commit hook blocks a commit that fails typecheck/lint.
+- [x] Missing/invalid env vars cause an immediate, descriptive boot failure (not a
+      runtime crash deep in a request). _(covered by `env.test.ts`)_
 - [ ] `prisma migrate dev` applies the stub migration against Neon; a live query
-      returns successfully.
-- [ ] `GET /api/health` returns 200 with app+DB ok; returns 503 when DB is
-      unreachable.
-- [ ] Theme toggle switches light/dark and persists across reload; no hardcoded
+      returns successfully. _**Deferred to FT-010** — schema is an empty stub at
+      FT-000, so there is nothing to migrate yet; the first real migration (and the
+      `DIRECT_URL` decision for Neon) lands with Authentication._
+- [x] `GET /api/health` returns 200 with app+DB ok; returns 503 when DB is
+      unreachable. _(verified live + `route.test.ts`)_
+- [x] Theme toggle switches light/dark and persists across reload; no hardcoded
       colors in shell components.
-- [ ] Locale switch renders `en` and `fr`; no hardcoded user-facing strings in the
+- [x] Locale switch renders `en` and `fr`; no hardcoded user-facing strings in the
       shell.
-- [ ] Root error boundary renders a themed, localized fallback on a thrown error.
-- [ ] `not-found.tsx` renders for an unknown route.
-- [ ] A flag read through `FeatureFlagService` returns the configured value and is
+- [x] Root error boundary renders a themed, localized fallback on a thrown error.
+      _(+ `global-error.tsx` for root-layout errors; `error.test.tsx`)_
+- [x] `not-found.tsx` renders for an unknown route. _(unit + e2e)_
+- [x] A flag read through `FeatureFlagService` returns the configured value and is
       type-checked.
-- [ ] CI pipeline runs typecheck + lint + test + build and fails the job on any
+- [x] CI pipeline runs typecheck + lint + test + build and fails the job on any
       error.
-- [ ] `pnpm test` (Vitest) and `pnpm e2e` (Playwright smoke) both pass.
+- [x] `pnpm test` (Vitest) and `pnpm e2e` (Playwright smoke) both pass. _(34 unit +
+      4 e2e)_
 
 ---
 
@@ -217,24 +244,28 @@ deployable state ready for FT-010 (Authentication) to build on.
 This feature follows `docs/definition-of-done.md`. Items below are scoped to a
 no-UI-feature foundation:
 
-- [ ] TypeScript compiles (strict, no `any`)
-- [ ] ESLint passes
-- [ ] No duplicated code
-- [ ] Responsive UI — shell layout works mobile-first (no feature UI yet)
-- [ ] Dark mode support — theme system in place, verified both themes
-- [ ] i18n support — next-intl wired, `en`/`fr`, no hardcoded shell strings
-- [ ] Error handling — root error boundary + typed env failures + logger
-- [ ] Loading states — `loading.tsx` + skeleton primitives exist
-- [ ] Empty states — _N/A at foundation (no collections yet)_
-- [ ] Unit tests — env, flags, health, logger covered
-- [ ] Documentation updated — this file + any architecture-design deltas
+- [x] TypeScript compiles (strict, no `any`)
+- [x] ESLint passes
+- [x] No duplicated code
+- [~] Responsive UI — shell layout works mobile-first (no feature UI yet). _Base shell
+  uses semantic tokens + mobile-first; full responsive validation **deferred to
+  FT-020** (the feature that introduces the dashboard shell/nav)._
+- [x] Dark mode support — theme system in place, verified both themes
+- [x] i18n support — next-intl wired, `en`/`fr`, no hardcoded shell strings
+- [x] Error handling — root error boundary (+ `global-error`) + typed env failures + logger
+- [x] Loading states — `loading.tsx` + `Skeleton` primitive exist
+- [x] Empty states — _N/A at foundation (no collections yet)_
+- [x] Unit tests — env, flags, health, logger, redaction, `Result`, request-context covered
+- [x] Documentation updated — this file, per-R docs, ADR-012/013, architecture-design §1/§1.1
 
 ### Architecture gates
 
-- [ ] No business logic in UI
-- [ ] No Prisma access outside `lib/` + repositories
-- [ ] Env validated before use; no raw `process.env` elsewhere
-- [ ] Providers/structure match architecture-design §1
+- [x] No business logic in UI
+- [x] No Prisma access outside `src/server/db` (ADR-012 — moved from `lib/`;
+      repositories/services access it; enforced by ESLint `no-restricted-imports` +
+      `eslint-plugin-boundaries`)
+- [x] Env validated before use; no raw `process.env` elsewhere (ESLint-enforced)
+- [x] Providers/structure match architecture-design §1 (+ §1.1 layering)
 
 ---
 

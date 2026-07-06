@@ -172,6 +172,10 @@ A production-ready platform that all future features build upon.
 
 # FT-010 — Authentication
 
+**Status:** R1–R11 code-complete (2026-07-03) — all gates green (146 tests + 7 e2e); the
+`RateLimit` migration is applied to Neon. Pending: user commits + a live-Resend/Neon smoke
+of the register/verify/reset journey. See `docs/features/01-authentication/`.
+
 ## User Story
 
 As a fabrication engineer, I want secure authentication so my projects remain private.

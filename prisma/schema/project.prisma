@@ -1,0 +1,30 @@
+// ─── Projects (FT-020 · R1) ─────────────────────────────────────────────────
+// First user-owned entity and the aggregate root for FT-030+ (files, parts,
+// nesting, reports FK here later). Ownership is enforced in ProjectService (R2),
+// NEVER here — this schema is authorization-ignorant by design. status/archivedAt/
+// deletedAt semantics: see docs/features/02-projects/02-projects.md § Domain Model.
+
+enum ProjectStatus {
+  DRAFT
+  FILES_UPLOADED
+  PARTS_READY
+  NESTED
+  REPORT_READY
+}
+
+model Project {
+  id         String        @id @default(cuid())
+  userId     String
+  user       User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name       String
+  status     ProjectStatus @default(DRAFT)
+  archivedAt DateTime?
+  deletedAt  DateTime?
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  files          UploadedFile[]  // FT-030 · R1 — file children (cascade delete)
+  confirmedParts ConfirmedPart[] // FT-040 · R1 — user-owned parts (cascade delete)
+
+  @@index([userId, deletedAt, archivedAt, createdAt(sort: Desc)])
+}

@@ -1,0 +1,156 @@
+import Link from "next/link"
+import { notFound } from "next/navigation"
+import { getFormatter, getTranslations } from "next-intl/server"
+
+import { ProjectLifecycleActions } from "@/modules/projects/components/project-lifecycle-actions"
+import { ProjectStatusBadge } from "@/modules/projects/components/project-status-badge"
+import { RenameProjectField } from "@/modules/projects/components/rename-project-field"
+import { StatusStepper } from "@/modules/projects/components/status-stepper"
+import { PROJECT_ROUTES } from "@/modules/projects/constants/project-routes"
+import { canArchive, canDelete, canRestore } from "@/modules/projects/domain/project-status"
+import { projectErrorPresentation } from "@/modules/projects/map-project-error"
+import { statusPresentation } from "@/modules/projects/status-presentation"
+import { projectValidators } from "@/modules/projects/validators"
+import { FileUpload } from "@/modules/uploads/components/file-upload"
+import { UploadedFileList } from "@/modules/uploads/components/uploaded-file-list"
+import { uploadErrorPresentation } from "@/modules/uploads/map-upload-error"
+import { toUploadedFileView } from "@/modules/uploads/uploaded-file-view"
+import { env } from "@/config/env"
+import { requireUser } from "@/server/auth/session"
+import { projectService, uploadService } from "@/server/di"
+
+import {
+  archiveProjectAction,
+  deleteProjectAction,
+  renameProjectAction,
+  restoreProjectAction,
+} from "../actions"
+import { deleteUploadedFileAction, uploadFilesAction } from "./upload-actions"
+
+/**
+ * Project overview (FT-020 · R6). Server Component: guard → validate `projectId` with the
+ * shared `idParam` (a non-cuid → `notFound()`, no DB round-trip) → `projectService.get`.
+ * Ownership is the R2 policy at the UI boundary: **missing or foreign** both collapse to
+ * `notFound()` — non-enumerating, no 403, no existence leak. Any other error (`INTERNAL`)
+ * renders a localized inline message (never the `cause`); it is **not** a 404.
+ *
+ * C1 is read-only (name, badge, workflow stepper, summary). The lifecycle actions + inline
+ * rename land in C2.
+ */
+export default async function ProjectOverviewPage({
+  params,
+}: {
+  params: Promise<{ projectId: string }>
+}) {
+  const { user } = await requireUser()
+  const { projectId } = await params
+
+  const parsed = projectValidators.idParam.safeParse({ id: projectId })
+  if (!parsed.success) notFound()
+
+  const t = await getTranslations("projects")
+  const result = await projectService.get(user.id, parsed.data.id)
+
+  if (!result.ok) {
+    if (result.error.code === "NOT_FOUND") notFound()
+    return (
+      <main className="mx-auto flex w-full max-w-4xl flex-col gap-6 p-4 py-10">
+        <Link href={PROJECT_ROUTES.list} className="text-sm text-muted-foreground hover:underline">
+          {t("overview.back")}
+        </Link>
+        <p role="alert" className="text-sm text-destructive">
+          {t(projectErrorPresentation[result.error.code].key)}
+        </p>
+      </main>
+    )
+  }
+
+  const project = result.value
+  const format = await getFormatter()
+  const tUploads = await getTranslations("uploads")
+  const available = {
+    archive: canArchive(project),
+    restore: canRestore(project),
+    delete: canDelete(project),
+  }
+
+  // A file-list fault is not a page 404 — the summary still renders; the section shows an inline
+  // error (never the `cause`). The project itself resolved above, so this is a rare infra case.
+  const filesResult = await uploadService.list(user.id, project.id)
+
+  return (
+    <main className="mx-auto flex w-full max-w-4xl flex-col gap-8 p-4 py-10">
+      <div className="flex flex-col gap-4">
+        <Link href={PROJECT_ROUTES.list} className="text-sm text-muted-foreground hover:underline">
+          {t("overview.back")}
+        </Link>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <RenameProjectField id={project.id} name={project.name} action={renameProjectAction} />
+          <div className="flex items-center gap-3">
+            <ProjectStatusBadge status={project.status} />
+            <ProjectLifecycleActions
+              id={project.id}
+              available={available}
+              archiveAction={archiveProjectAction}
+              restoreAction={restoreProjectAction}
+              deleteAction={deleteProjectAction}
+            />
+          </div>
+        </div>
+      </div>
+
+      <StatusStepper status={project.status} />
+
+      <dl className="grid gap-4 sm:grid-cols-2">
+        <div className="flex flex-col gap-1">
+          <dt className="text-xs font-medium text-muted-foreground">
+            {t("overview.summary.status")}
+          </dt>
+          <dd className="text-sm">{t(statusPresentation[project.status].labelKey)}</dd>
+        </div>
+        <div className="flex flex-col gap-1">
+          <dt className="text-xs font-medium text-muted-foreground">
+            {t("overview.summary.created")}
+          </dt>
+          <dd className="text-sm">{format.dateTime(project.createdAt, { dateStyle: "medium" })}</dd>
+        </div>
+        <div className="flex flex-col gap-1">
+          <dt className="text-xs font-medium text-muted-foreground">
+            {t("overview.summary.updated")}
+          </dt>
+          <dd className="text-sm">{format.dateTime(project.updatedAt, { dateStyle: "medium" })}</dd>
+        </div>
+        {project.archivedAt && (
+          <div className="flex flex-col gap-1">
+            <dt className="text-xs font-medium text-muted-foreground">
+              {t("overview.summary.archived")}
+            </dt>
+            <dd className="text-sm">
+              {format.dateTime(project.archivedAt, { dateStyle: "medium" })}
+            </dd>
+          </div>
+        )}
+      </dl>
+
+      <section className="flex flex-col gap-4">
+        <h2 className="text-lg font-semibold">{tUploads("list.title")}</h2>
+        <FileUpload
+          projectId={project.id}
+          action={uploadFilesAction}
+          limits={{ maxBytes: env.MAX_UPLOAD_BYTES, maxFiles: env.MAX_UPLOAD_FILES }}
+        />
+        {filesResult.ok ? (
+          <UploadedFileList
+            files={filesResult.value.map(toUploadedFileView)}
+            projectId={project.id}
+            deleteAction={deleteUploadedFileAction}
+          />
+        ) : (
+          <p role="alert" className="text-sm text-destructive">
+            {tUploads(uploadErrorPresentation[filesResult.error.code].key)}
+          </p>
+        )}
+      </section>
+    </main>
+  )
+}

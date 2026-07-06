@@ -1,0 +1,75 @@
+// ─── Authentication (FT-010 · R1, ADR-006) ──────────────────────────────────
+// Better Auth core schema for email/password. Field names match Better Auth's
+// expected shape — do not rename without updating the auth config. Rows are created
+// and read exclusively through Better Auth (`src/server/auth`), never hand-written.
+
+model User {
+  id            String    @id @default(cuid())
+  name          String
+  email         String    @unique
+  emailVerified Boolean   @default(false)
+  image         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  sessions      Session[]
+  accounts      Account[]
+  projects      Project[]
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  token     String   @unique
+  expiresAt DateTime
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+}
+
+model Account {
+  id                    String    @id @default(cuid())
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accountId             String
+  providerId            String
+  accessToken           String?
+  refreshToken          String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  idToken               String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+}
+
+model Verification {
+  id         String   @id @default(cuid())
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+}
+
+// FT-010 · R10 — Better Auth's built-in request rate limiter (ADR-006). Backs
+// `rateLimit.storage: "database"` in the auth config so counters are shared across
+// serverless instances (in-memory is per-lambda, useless on Vercel). Field shape is
+// Better Auth's own (`key`, `count`, `lastRequest`) — do not rename. Rows are written
+// and pruned exclusively by Better Auth, never by hand.
+model RateLimit {
+  id          String  @id @default(cuid())
+  key         String?
+  count       Int?
+  lastRequest BigInt?
+
+  @@index([key])
+}

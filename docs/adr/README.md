@@ -29,6 +29,8 @@ decision, write a new ADR that **supersedes** the old one (link both ways).
 | [009](009-feature-flags.md)        | Typed, config-driven feature flags                      | Accepted |
 | [010](010-resend-email.md)         | Resend as the email provider                            | Accepted |
 | [011](011-vercel-native-deploy.md) | Vercel-native deployments (CI verifies, Vercel deploys) | Accepted |
+| [012](012-data-access-layer.md)    | Layered, functional data-access layer (`src/server`)    | Accepted |
+| [013](013-logging.md)              | Dual-runtime logging (custom client/edge + Pino server) | Accepted |
 
 </content>
 </invoke>

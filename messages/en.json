@@ -1,0 +1,320 @@
+{
+  "common": {
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "loading": "Loading"
+  },
+  "app": {
+    "name": "Plate Optimizer"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "description": "The page you're looking for doesn't exist or may have been moved.",
+    "backHome": "Back to home"
+  },
+  "error": {
+    "title": "Something went wrong",
+    "description": "An unexpected error occurred. You can try again, or come back later.",
+    "tryAgain": "Try again"
+  },
+  "theme": {
+    "toggle": "Toggle theme",
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System"
+  },
+  "locale": {
+    "label": "Language",
+    "en": "English",
+    "fr": "Français"
+  },
+  "dashboard": {
+    "title": "Welcome, {name}",
+    "description": "Your dashboard is coming soon.",
+    "signedInAs": "Signed in as {email}",
+    "settingsLink": "Account settings"
+  },
+  "settings": {
+    "title": "Account settings",
+    "description": "Manage your account details.",
+    "name": {
+      "title": "Display name",
+      "description": "The name shown across the app.",
+      "label": "Name",
+      "submit": "Save name",
+      "success": "Name updated."
+    },
+    "password": {
+      "title": "Password",
+      "description": "Changing your password signs out your other sessions.",
+      "currentLabel": "Current password",
+      "newLabel": "New password",
+      "confirmLabel": "Confirm new password",
+      "submit": "Change password",
+      "success": "Password changed."
+    },
+    "email": {
+      "title": "Email address",
+      "description": "Changing your email requires confirming the new address.",
+      "current": "Current: {email}",
+      "label": "New email",
+      "submit": "Change email",
+      "pending": "Check your new inbox to confirm the change. Your current email stays active until then."
+    }
+  },
+  "email": {
+    "verification": {
+      "subject": "Verify your email address",
+      "heading": "Confirm your email",
+      "body": "Please confirm this email address for your Plate Optimizer account.",
+      "cta": "Verify email",
+      "ignore": "If you weren't expecting this email, you can safely ignore it."
+    },
+    "emailChange": {
+      "subject": "Your email is being changed",
+      "heading": "Email change requested",
+      "body": "Someone requested to change the email address on your Plate Optimizer account. If this was you, no action is needed here — just confirm from your new inbox. If it wasn't, sign in and secure your account.",
+      "cta": "Review your account",
+      "ignore": "Your email won't change until the new address is confirmed."
+    },
+    "resetPassword": {
+      "subject": "Reset your password",
+      "heading": "Reset your password",
+      "body": "We received a request to reset your Plate Optimizer password. Click the button below to choose a new one.",
+      "cta": "Reset password",
+      "ignore": "If you didn't request this, you can safely ignore this email — your password won't change."
+    }
+  },
+  "auth": {
+    "register": {
+      "title": "Create your account",
+      "description": "Start optimizing your sheet layouts.",
+      "submit": "Create account",
+      "haveAccount": "Already have an account?",
+      "signIn": "Sign in"
+    },
+    "login": {
+      "title": "Welcome back",
+      "description": "Sign in to your account.",
+      "submit": "Sign in",
+      "noAccount": "Don't have an account?",
+      "signUp": "Create one",
+      "forgot": "Forgot your password?",
+      "verifiedBanner": "Email verified — please sign in."
+    },
+    "forgotPassword": {
+      "title": "Reset your password",
+      "description": "Enter your email and we'll send you a reset link.",
+      "submit": "Send reset link",
+      "sentTitle": "Check your email",
+      "sentDescription": "If an account exists for that email, we've sent a link to reset your password.",
+      "backToLogin": "Back to sign in"
+    },
+    "resetPassword": {
+      "title": "Set a new password",
+      "description": "Choose a new password for your account.",
+      "submit": "Update password",
+      "success": "Password updated. Please sign in with your new password.",
+      "invalidTitle": "Link expired or invalid",
+      "invalidDescription": "This password reset link is no longer valid. Request a new one.",
+      "requestNew": "Request a new link"
+    },
+    "verifyEmail": {
+      "title": "Verify your email",
+      "description": "Enter your email and we'll send you a new verification link.",
+      "submit": "Resend verification email",
+      "sentTitle": "Check your email",
+      "sentDescription": "If your account needs verification, we've sent a new link.",
+      "backToLogin": "Back to sign in",
+      "resendPrompt": "Didn't get the email?",
+      "resendLink": "Resend it"
+    },
+    "fields": {
+      "name": "Name",
+      "email": "Email",
+      "password": "Password",
+      "confirmPassword": "Confirm password"
+    },
+    "actions": {
+      "logout": "Sign out",
+      "showPassword": "Show password",
+      "hidePassword": "Hide password"
+    },
+    "verifyNotice": {
+      "title": "Check your email",
+      "description": "We've sent you a verification link. Confirm your email to finish setting up your account."
+    },
+    "validation": {
+      "emailInvalid": "Enter a valid email address.",
+      "passwordMin": "Password must be at least 12 characters.",
+      "passwordMax": "Password must be at most 128 characters.",
+      "passwordRequired": "Enter your password.",
+      "passwordMismatch": "Passwords don't match.",
+      "nameRequired": "Enter your name.",
+      "nameMax": "Name must be at most 100 characters.",
+      "passwordUnchanged": "Choose a password different from your current one.",
+      "emailUnchanged": "Enter an email different from your current one."
+    },
+    "errors": {
+      "generic": "Something went wrong. Please try again.",
+      "emailExists": "An account with this email already exists.",
+      "invalidCredentials": "Incorrect email or password.",
+      "invalidCurrentPassword": "Your current password is incorrect.",
+      "emailNotVerified": "Please verify your email before signing in.",
+      "emailInvalid": "Enter a valid email address.",
+      "passwordPolicy": "Password must be between 12 and 128 characters.",
+      "invalidToken": "This link is invalid or has expired.",
+      "logoutFailed": "Couldn't sign you out. Please try again.",
+      "tooManyRequests": "Too many attempts. Please wait a moment and try again."
+    }
+  },
+  "projects": {
+    "validation": {
+      "nameRequired": "Project name is required.",
+      "nameMax": "Project name must be 120 characters or fewer.",
+      "idInvalid": "Invalid project identifier.",
+      "limitInvalid": "Page size must be a whole number of at least 1.",
+      "limitMax": "Page size must be 100 or fewer."
+    },
+    "errors": {
+      "notFound": "Project not found.",
+      "invalidCursor": "Invalid pagination cursor.",
+      "invalidTransition": "That status change isn't allowed.",
+      "invalidLifecycle": "That action isn't available for this project's state.",
+      "conflict": "This project was changed elsewhere. Please retry.",
+      "generic": "Something went wrong. Please try again."
+    },
+    "status": {
+      "draft": "Draft",
+      "filesUploaded": "Files uploaded",
+      "partsReady": "Parts ready",
+      "nested": "Nested",
+      "reportReady": "Report generated"
+    },
+    "list": {
+      "title": "Projects",
+      "description": "Your sheet-nesting projects.",
+      "filters": {
+        "active": "Active",
+        "archived": "Archived",
+        "all": "All"
+      },
+      "columns": {
+        "name": "Name",
+        "status": "Status",
+        "updated": "Updated"
+      },
+      "loadMore": "Load more",
+      "empty": {
+        "title": "No projects yet",
+        "description": "Create your first project to start nesting parts.",
+        "archivedTitle": "No archived projects",
+        "archivedDescription": "Projects you archive will appear here.",
+        "cta": "Create your first project"
+      },
+      "new": {
+        "trigger": "New project",
+        "title": "New project",
+        "description": "Give your project a name to get started.",
+        "nameLabel": "Project name",
+        "submit": "Create"
+      }
+    },
+    "overview": {
+      "back": "Back to projects",
+      "stepper": {
+        "label": "Workflow progress"
+      },
+      "summary": {
+        "status": "Status",
+        "created": "Created",
+        "updated": "Updated",
+        "archived": "Archived"
+      },
+      "rename": {
+        "edit": "Rename",
+        "label": "Project name",
+        "save": "Save",
+        "cancel": "Cancel"
+      },
+      "actions": {
+        "trigger": "Actions",
+        "archive": "Archive",
+        "restore": "Restore",
+        "delete": "Delete"
+      },
+      "confirm": {
+        "cancel": "Cancel",
+        "archive": {
+          "title": "Archive this project?",
+          "description": "Archived projects are hidden from the active list. You can restore it at any time.",
+          "confirm": "Archive"
+        },
+        "restore": {
+          "title": "Restore this project?",
+          "description": "This project will move back to your active list.",
+          "confirm": "Restore"
+        },
+        "delete": {
+          "title": "Delete this project?",
+          "description": "This permanently deletes the project and its data. This action cannot be undone.",
+          "confirm": "Delete"
+        }
+      }
+    }
+  },
+  "uploads": {
+    "validation": {
+      "projectIdInvalid": "Invalid project identifier."
+    },
+    "errors": {
+      "notFound": "Project not found.",
+      "noFiles": "Select at least one file to upload.",
+      "tooManyFiles": "Too many files. Upload fewer at once.",
+      "generic": "Something went wrong. Please try again."
+    },
+    "reasons": {
+      "extension": "Only .dxf files are accepted.",
+      "empty": "The file is empty.",
+      "tooLarge": "The file is too large.",
+      "notDxfContent": "This file isn't a valid DXF.",
+      "storage": "Couldn't store the file. Please try again."
+    },
+    "status": {
+      "uploaded": "Uploaded",
+      "parsing": "Parsing",
+      "parsed": "Parsed",
+      "failed": "Failed"
+    },
+    "list": {
+      "title": "Files",
+      "columns": {
+        "name": "Name",
+        "size": "Size",
+        "status": "Status",
+        "uploaded": "Uploaded",
+        "actions": "Actions"
+      },
+      "empty": {
+        "title": "No files yet",
+        "description": "Upload DXF files to start nesting parts."
+      }
+    },
+    "dropzone": {
+      "label": "Drag and drop DXF files here",
+      "browse": "Browse files",
+      "uploading": "Uploading {name}…",
+      "rejectedTitle": "Some files weren't added"
+    },
+    "delete": {
+      "label": "Delete",
+      "trigger": "Delete {name}",
+      "confirm": {
+        "title": "Delete this file?",
+        "description": "This permanently removes {name} and its stored data. This can't be undone.",
+        "confirm": "Delete",
+        "cancel": "Cancel"
+      }
+    }
+  }
+}

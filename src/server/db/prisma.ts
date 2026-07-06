@@ -1,3 +1,5 @@
+import "server-only"
+
 import { PrismaPg } from "@prisma/adapter-pg"
 
 import { env } from "@/config/env"
@@ -11,8 +13,10 @@ import { PrismaClient } from "@/generated/prisma/client"
  * cached on `globalThis` outside production so HMR doesn't open a new pool on every
  * reload and exhaust Neon connections.
  *
- * `lib/prisma.ts` is the only place the client is constructed; features access it
- * via repositories (architecture §10), never importing Prisma into UI or routes.
+ * `server/db/prisma.ts` is the only place the client is constructed. Feature code
+ * accesses the database through repositories/services (architecture §10), never by
+ * importing this client into UI or route handlers. `server-only` makes an accidental
+ * client-bundle import a build error.
  */
 const globalForPrisma = globalThis as unknown as {
   prisma?: PrismaClient

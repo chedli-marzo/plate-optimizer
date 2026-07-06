@@ -27,3 +27,13 @@ if (!parsed.success) {
 export const clientEnv = Object.freeze(parsed.data)
 
 export type ClientEnv = typeof clientEnv
+
+/**
+ * Client-safe development flag. `process.env.NODE_ENV` is inlined by Next at build
+ * time on the client; this is the one place it's read so components don't touch
+ * `process.env` directly.
+ */
+export const isDevelopment = process.env.NODE_ENV !== "production"
+
+/** Client-safe production flag — the inverse of {@link isDevelopment}. */
+export const isProduction = process.env.NODE_ENV === "production"

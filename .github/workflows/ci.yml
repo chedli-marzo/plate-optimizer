@@ -28,6 +28,81 @@ jobs:
 
       - run: pnpm format:check
 
-      # Tests are wired in R9 (Vitest + Playwright); add `pnpm test` here then.
+      - run: pnpm test
 
       - run: pnpm build
+
+        env:
+          # This provides a dummy URL to pass environment validation during the build.
+          # It uses GitHub Secret if it exists, otherwise it falls back to a dummy string.
+          DATABASE_URL: ${{ secrets.DATABASE_URL || 'postgresql://user:password@localhost:5432/dummy_db' }}
+          # A dummy URL so the build doesn't crash
+          NEXT_PUBLIC_APP_URL: ${{ vars.NEXT_PUBLIC_APP_URL || 'http://localhost:3000' }}
+          # Better Auth (FT-010) — required by env validation; dummy fallbacks for CI.
+          BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET || 'ci-dummy-secret-not-real' }}
+          BETTER_AUTH_URL: ${{ vars.BETTER_AUTH_URL || 'http://localhost:3000' }}
+          # Resend (FT-010 · R4) — required by env validation; dummy fallbacks for CI.
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY || 'ci-dummy-resend-key' }}
+          EMAIL_FROM: ${{ vars.EMAIL_FROM || 'no-reply@example.com' }}
+
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm exec playwright install --with-deps chromium
+
+      # Build as its OWN step so a build failure reports as a build error,
+      # not a Playwright "web server didn't start" timeout.
+      - run: pnpm build
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL || 'postgresql://user:password@localhost:5432/dummy_db' }}
+          NEXT_PUBLIC_APP_URL: ${{ vars.NEXT_PUBLIC_APP_URL || 'http://localhost:3000' }}
+          BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET || 'ci-dummy-secret-not-real' }}
+          BETTER_AUTH_URL: ${{ vars.BETTER_AUTH_URL || 'http://localhost:3000' }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY || 'ci-dummy-resend-key' }}
+          EMAIL_FROM: ${{ vars.EMAIL_FROM || 'no-reply@example.com' }}
+
+      - run: pnpm e2e
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL || 'postgresql://user:password@localhost:5432/dummy_db' }}
+          NEXT_PUBLIC_APP_URL: ${{ vars.NEXT_PUBLIC_APP_URL || 'http://localhost:3000' }}
+          BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET || 'ci-dummy-secret-not-real' }}
+          BETTER_AUTH_URL: ${{ vars.BETTER_AUTH_URL || 'http://localhost:3000' }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY || 'ci-dummy-resend-key' }}
+          EMAIL_FROM: ${{ vars.EMAIL_FROM || 'no-reply@example.com' }}
+
+  # Auto-apply pending Prisma migrations (FT-040 · R1 · C4). Runs ONLY on a push to
+  # main (a merged PR) — never on PRs, so an unreviewed migration can't touch the DB.
+  # The merge is the approval; the `production` environment can add a required reviewer.
+  # `prisma migrate deploy` is idempotent + advisory-locked (safe to re-run, no-op when
+  # nothing is pending). Uses the UNPOOLED DIRECT_URL, like a local db:deploy.
+  migrate:
+    needs: verify
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm db:deploy
+        env:
+          DIRECT_URL: ${{ secrets.DIRECT_URL }}

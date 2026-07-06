@@ -74,21 +74,40 @@ src/
 │   ├── billing/                  # Stripe, subscription, limits
 │   └── users/                    # profile, preferences
 │
-├── shared/                       # NO business logic
+├── server/                       # SERVER-ONLY infrastructure (ADR-012)
+│   ├── db/                       # data-access infra — the ONLY place Prisma lives
+│   │   ├── prisma.ts             # singleton (server-only)
+│   │   ├── types.ts              # Db = PrismaClient | Prisma.TransactionClient
+│   │   ├── result.ts             # Result<T,E> + ok/err/match/map (FP, no throw)
+│   │   ├── errors.ts             # DbError union + fromPrismaError() normalization
+│   │   ├── transaction.ts        # withTransaction — same repos run atomically
+│   │   ├── health.ts             # checkConnection(db) — infra liveness, not domain
+│   │   └── index.ts
+│   ├── data-service/             # OPTIONAL facade: cross-module use-cases ONLY
+│   │   ├── index.ts              # createDataService(db) → { checkout, ... }
+│   │   └── checkout/             # e.g. process(): cart + payment + order in one tx
+│   ├── storage/                  # object-storage seam (FT-030 · R2) — server-only
+│   │   ├── types.ts              # StorageService interface + StorageError
+│   │   ├── key.ts                # buildStorageKey (opaque, immutable)
+│   │   ├── drivers/              # r2 (prod, @aws-sdk/client-s3) | fs (dev/test)
+│   │   └── factory.ts            # createStorageService(env) → driver by STORAGE_DRIVER
+│   └── di.ts                     # wires prisma + storage → feature services (no manual deps)
+│
+├── shared/                       # NO business logic; client-safe
 │   ├── components/               # ui/ (shadcn), layout/, feedback/
 │   ├── hooks/
-│   ├── utils/                    # geometry/, format/, result/
+│   ├── utils/                    # geometry/, format/
 │   ├── constants/
-│   ├── types/                    # Result<T,E>, pagination, etc.
+│   ├── types/                    # pagination, etc. (Result now lives in server/db)
 │   └── validators/               # primitives: uuid, fileMeta
 │
-├── lib/                          # framework wiring (singletons)
-│   ├── prisma.ts
+├── lib/                          # framework wiring; client-safe singletons/seams
 │   ├── auth.ts                   # Better Auth config
 │   ├── stripe.ts
-│   ├── storage.ts                # S3/R2 client abstraction
 │   ├── rate-limit.ts
-│   └── logger.ts
+│   └── logger.ts                 # logging seam (client-safe; used by error.tsx)
+│   # NOTE: object storage is NOT here — it holds bucket credentials (server-only),
+│   # so it lives in server/storage/ (FT-030 · R2), not lib/ (which is client-safe).
 │
 ├── config/                       # env (zod-validated), plans, limits
 ├── types/                        # global ambient types
@@ -103,13 +122,61 @@ tests/                            # e2e (Playwright); unit colocated in modules
 tessellation, area, bounding box) is pure and reused by parts + nesting +
 reports. It lives in `shared/utils/geometry/`, not in any single module.
 
+### 1.1 Layering & data access (ADR-012)
+
+Strict one-directional layering. The mental model:
+
+```text
+modules/<feature>/     → domain logic, feature-owned (bounded context)
+server/db/             → infrastructure: Prisma, Result, errors, transactions, health
+server/data-service/   → OPTIONAL facade: cross-module use-cases only
+app/ (routes, actions) → call feature services only
+```
+
+**Call flow — always:**
+
+```text
+API Route / Server Action
+  → Feature Service         (business brain: rules, validation, orchestration)
+    → Repository / dbService (dumb data access: pure Prisma queries)
+      → Prisma
+```
+
+Rules (**enforced in ESLint** — `no-restricted-imports` for Prisma confinement +
+`eslint-plugin-boundaries` `boundaries/dependencies` for the layer graph; see
+`eslint.config.mjs`):
+
+- **Repositories are "dumb."** Pure data access, no business rules. Written in a
+  functional style: **curried on `Db`** — `(db) => (args) => Promise<Result<…>>` —
+  and **return `Result`, never throw** across their boundary (Prisma errors are
+  mapped via `fromPrismaError`). Currying lets the _same_ function run inside or
+  outside a transaction.
+- **Services are the "brain."** Business rules, validation, calculations,
+  transaction orchestration. Assembled with a DI **factory** (`createXService(deps)`)
+  so tests inject a mock `db`. `server/di.ts` wires the real client once.
+- **Routes and Server Actions hold no logic** — a Server Action is just an RPC
+  endpoint; it calls `xService.create()`, never a repository/`dbService` directly.
+- **`server/data-service` is not a per-entity dumping ground.** It contains _only_
+  cross-module use-cases that span features in one transaction (e.g.
+  `dataService.checkout.process()` calling cart + payment + order). Per-entity access
+  (`product.findById`) belongs in that feature's repository/service.
+- **Prisma lives only in `server/db`.** UI, routes, and Server Actions never import
+  the client. `server-only` makes an accidental client-bundle import a build error.
+- **Health is infra, not domain** — `server/db/health.ts`, never a domain service.
+
+**FT-000 status:** only `server/db/` infra exists so far (no feature schemas yet).
+Feature `repositories`/`services`, `server/data-service`, and `server/di.ts` are
+built as their owning features land.
+
 ---
 
 ## 2. Database Schema
 
-PostgreSQL via Prisma. UUID primary keys, `createdAt`/`updatedAt` on every table,
-soft delete (`deletedAt`) on user-owned aggregates. Expressed as tables below;
-the authoritative definition lives in `prisma/schema.prisma`.
+PostgreSQL via Prisma. **`cuid` primary keys** (settled at FT-020 · R1 — the tables
+below that still read `uuid` predate that and are corrected as each feature lands),
+`createdAt`/`updatedAt` on every table, soft delete (`deletedAt`) on user-owned
+aggregates. Expressed as tables below; the authoritative definition lives in
+`prisma/schema/` (multi-file).
 
 ### User
 
@@ -138,41 +205,86 @@ _(Better Auth owns the adjacent account/session/verification tables — not hand
 
 ### Project
 
-| field     | type                                       | notes                       |
-| --------- | ------------------------------------------ | --------------------------- |
-| id        | uuid PK                                    |                             |
-| userId    | uuid FK -> User                            | indexed; ownership boundary |
-| name      | text                                       |                             |
-| status    | enum(DRAFT, PARTS_READY, NESTED, REPORTED) | workflow state              |
-| deletedAt | timestamptz?                               |                             |
+| field      | type                                                           | notes                              |
+| ---------- | -------------------------------------------------------------- | ---------------------------------- |
+| id         | uuid PK                                                        |                                    |
+| userId     | uuid FK -> User                                                | indexed; ownership boundary        |
+| name       | text                                                           | not unique                         |
+| status     | enum(DRAFT, FILES_UPLOADED, PARTS_READY, NESTED, REPORT_READY) | workflow state; default DRAFT      |
+| archivedAt | timestamptz?                                                   | reversible archive (null = active) |
+| deletedAt  | timestamptz?                                                   | terminal soft delete               |
+| createdAt  | timestamptz                                                    |                                    |
+| updatedAt  | timestamptz                                                    |                                    |
+
+Composite index `(userId, deletedAt, archivedAt, createdAt DESC)` for the owner-scoped,
+keyset-paginated list query (FT-020 · R1). `status` is written only via
+`ProjectService.advanceStatus` (guarded); `archivedAt`/`deletedAt` are orthogonal to
+`status` and to each other.
 
 ### UploadedFile
 
-| field        | type                                    | notes                         |
-| ------------ | --------------------------------------- | ----------------------------- |
-| id           | uuid PK                                 |                               |
-| projectId    | uuid FK -> Project                      | cascade delete                |
-| storageKey   | text                                    | object-storage key, not a URL |
-| originalName | text                                    | sanitized                     |
-| mimeType     | text                                    | validated                     |
-| sizeBytes    | int                                     |                               |
-| status       | enum(UPLOADED, PARSING, PARSED, FAILED) |                               |
-| parseError   | text?                                   |                               |
+Owned transitively through `Project` (no `userId` column); ownership enforced in
+`UploadService`/`ProjectService` (FT-030). Cascade-deleted with its project.
 
-### Part — internal contract (architecture §13)
+| field        | type                                    | notes                                                                        |
+| ------------ | --------------------------------------- | ---------------------------------------------------------------------------- |
+| id           | cuid PK                                 | matches `Project.id` (FT-020)                                                |
+| projectId    | cuid FK -> Project                      | cascade delete; indexed                                                      |
+| storageKey   | text                                    | opaque object-storage key, **unique**, not a URL; immutable                  |
+| originalName | text                                    | sanitized (display only)                                                     |
+| mimeType     | text                                    | client-supplied hint, recorded for diagnostics — **not** the validation gate |
+| sizeBytes    | int                                     | validated byte length                                                        |
+| status       | enum(UPLOADED, PARSING, PARSED, FAILED) | default `UPLOADED`; FT-030 writes only `UPLOADED`, FT-040 owns the rest      |
+| parseError   | text?                                   | FT-040 failure reason; null in FT-030                                        |
+| createdAt    | timestamptz                             |                                                                              |
+| updatedAt    | timestamptz                             |                                                                              |
 
-| field           | type                      | notes                                                                                            |
-| --------------- | ------------------------- | ------------------------------------------------------------------------------------------------ |
-| id              | uuid PK                   |                                                                                                  |
-| projectId       | uuid FK -> Project        | indexed                                                                                          |
-| sourceFileId    | uuid FK -> UploadedFile?  | provenance                                                                                       |
-| status          | enum(DETECTED, CONFIRMED) | DETECTED = parser output (read-only); CONFIRMED = user-approved. Nesting consumes CONFIRMED only |
-| polygon         | jsonb                     | array of rings `[[x,y], ...]`, millimeters                                                       |
-| quantity        | int                       | >= 1                                                                                             |
-| material        | text?                     |                                                                                                  |
-| thickness       | float?                    | mm                                                                                               |
-| rotationAllowed | bool                      |                                                                                                  |
-| boundingBox     | jsonb                     | cached w/h for FAST mode                                                                         |
+Index `(projectId, createdAt DESC)` for the per-project file list (FT-030 · R1).
+
+### Parts — two tables (FT-040 · R1)
+
+The single `Part`/`status` sketch is superseded by **two tables** (FT-040 locked decision):
+`DetectedPart` (parser-owned, read-only machine output, regenerated on every re-parse) and
+`ConfirmedPart` (user-owned geometry **snapshot** + manufacturing fields). Splitting them enforces
+"parsing never modifies confirmed parts" and "confirmed parts survive re-parse / file delete" at the
+**schema** level — no shared row, no live FK from confirmed to a regenerated table. Nesting (FT-050)
+consumes `ConfirmedPart` exclusively. Ids are `cuid` (project-wide convention, supersedes the `uuid`
+preamble). See `docs/features/04-dxf-parsing/04-dxf-parsing.md` § Entities + Geometry contract.
+
+**`DetectedPart`** — cascade-child of `UploadedFile`; no user-editable fields.
+
+| field              | type                               | notes                                                           |
+| ------------------ | ---------------------------------- | --------------------------------------------------------------- |
+| id                 | cuid PK                            |                                                                 |
+| uploadedFileId     | cuid FK -> UploadedFile            | cascade delete; part of the ordering index                      |
+| polygon            | jsonb                              | normalized CCW point ring `[{x,y}, …]`, mm (first not repeated) |
+| boundingBox        | jsonb                              | `{minX,minY,maxX,maxY}`, mm — derived once at parse             |
+| sourceEntityType   | enum(LWPOLYLINE, POLYLINE, CIRCLE) | the closed DXF entity that produced this part                   |
+| sourceEntityHandle | text                               | DXF handle; provenance / UI diff / deterministic order only     |
+| createdAt          | timestamptz                        |                                                                 |
+
+Index `(uploadedFileId, sourceEntityHandle)` — the stable `listDetected` order (ASC). No uniqueness
+on the handle (a malformed file repeating one is a parse concern, not a DB failure).
+
+**`ConfirmedPart`** — cascade-child of `Project`; a geometry snapshot copied at confirm time.
+
+| field                | type               | notes                                                                                |
+| -------------------- | ------------------ | ------------------------------------------------------------------------------------ |
+| id                   | cuid PK            |                                                                                      |
+| projectId            | cuid FK -> Project | cascade delete; part of the ordering index                                           |
+| originDetectedHandle | text?              | source handle — provenance ONLY, **not** an FK (detected rows are wiped on re-parse) |
+| polygon              | jsonb              | geometry SNAPSHOT, mm                                                                |
+| boundingBox          | jsonb              | snapshot, mm                                                                         |
+| quantity             | int                | >= 1 (default 1); validated in the service                                           |
+| thickness            | float              | mm, > 0; engineering measurement (float precision accepted)                          |
+| material             | text               | length-validated; becomes an FK when FT-080 adds a catalog                           |
+| rotation             | float              | clockwise degrees vs original, [0,360) (default 0)                                   |
+| createdAt            | timestamptz        |                                                                                      |
+| updatedAt            | timestamptz        |                                                                                      |
+
+Index `(projectId, createdAt DESC)` — the `listConfirmed` order (newest-first). Numeric fields are
+single-typed end-to-end (Prisma `Int`/`Float` → JS `number`, no `Decimal`); range invariants are
+enforced by Zod in the service (R5), not DB `CHECK`s.
 
 ### NestingJob
 
@@ -215,9 +327,10 @@ _(Better Auth owns the adjacent account/session/verification tables — not hand
 Keyed by `userId`. Holds default sheet size, kerf, units, locale, theme as
 jsonb defaults.
 
-**Relations:** `User 1—N Project 1—N UploadedFile`, `Project 1—N Part`,
-`Project 1—N NestingJob 1—N Sheet`, `Project 1—1 Report`. All foreign keys
-enforced; cascade on project delete.
+**Relations:** `User 1—N Project 1—N UploadedFile`, `UploadedFile 1—N DetectedPart`,
+`Project 1—N ConfirmedPart`, `Project 1—N NestingJob 1—N Sheet`, `Project 1—1 Report`. All foreign
+keys enforced; cascade on project delete (and `UploadedFile` delete cascades its `DetectedPart`s,
+while `ConfirmedPart`s — being project-owned snapshots — survive a file delete).
 
 **Decision — placements as `jsonb` vs a `Placement` table:** chose jsonb.
 Placements are read/written as a whole result and never queried individually; a
@@ -232,23 +345,24 @@ Each service returns a typed `Result<T, DomainError>` (no thrown generics —
 architecture §16). Services depend on repositories and other services, never on
 Prisma or React.
 
-| Service                    | Module   | Responsibility                                                                      |
-| -------------------------- | -------- | ----------------------------------------------------------------------------------- |
-| `AuthService`              | auth     | register, login, password reset (delegates to Better Auth)                          |
-| `SessionService`           | auth     | resolve current user, guard helpers                                                 |
-| `ProjectService`           | projects | create / rename / list (paginated) / soft-delete; ownership checks                  |
-| `UploadService`            | uploads  | validate (MIME+ext+size), presign or receive, persist `UploadedFile`, enqueue parse |
-| `ParseDXFService`          | parts    | `dxf-parser` -> stitch -> tessellate -> closed-loop detect -> emit `Part[]`         |
-| `PartService`              | parts    | edit quantity/material/thickness/rotation; recompute bounding box                   |
-| `NestingService`           | nesting  | orchestrate job: group compatible parts, run strategy, persist Sheets + metrics     |
-| `RectanglePackingStrategy` | nesting  | FAST mode (bbox shelf/skyline packing)                                              |
-| `PolygonNestingStrategy`   | nesting  | ACCURATE / experimental (NFP-based)                                                 |
-| `MetricsService`           | nesting  | utilization, waste, weight, cost from material + thickness                          |
-| `ReportService`            | reports  | render SVG layouts -> server-side PDF -> store; one per project                     |
-| `CheckoutService`          | billing  | create Stripe Checkout session                                                      |
-| `BillingPortalService`     | billing  | customer-portal session                                                             |
-| `SubscriptionService`      | billing  | apply verified webhook events -> mirror `Subscription`                              |
-| `UsageLimitService`        | billing  | enforce plan limits (projects, parts, mode access)                                  |
+| Service                    | Module   | Responsibility                                                                                                                                                                                                                                                                                                                                                              |
+| -------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `AuthService`              | auth     | register, login, password reset (delegates to Better Auth)                                                                                                                                                                                                                                                                                                                  |
+| `SessionService`           | auth     | resolve current user, guard helpers                                                                                                                                                                                                                                                                                                                                         |
+| `ProjectService`           | projects | create / rename / list (paginated) / soft-delete; ownership checks                                                                                                                                                                                                                                                                                                          |
+| `UploadService`            | uploads  | validate (MIME+ext+size), presign or receive, persist `UploadedFile`, enqueue parse                                                                                                                                                                                                                                                                                         |
+| `ParseService`             | parts    | owns the parse **workflow** (storage read, status transition, transaction, persist); **delegates** algorithms to pure components. `StorageService.get` -> `DxfParser.parse` (pure) -> `detectParts` (pure) -> `ParsedDrawing` value object -> persist `DetectedPart[]` (the only part-writer). Invocation-agnostic (sync now, worker later). Also owns confirm/edit/delete. |
+| `DxfParser` (port)         | parts    | pure adapter over `dxf-parser@1.1.2` (R10 isolation): bytes -> normalized `RawGeometry` (closed entities + `$INSUNITS`->mm); no DB, no library AST leak                                                                                                                                                                                                                     |
+| `detectParts` (pure fn)    | parts    | pure: `RawGeometry` -> `ParsedDrawing` (one `DetectedPartCandidate` per closed entity + `ParseWarning[]`); CCW normalize, bbox, circle->polygon. No I/O, no Prisma                                                                                                                                                                                                          |
+| `NestingService`           | nesting  | orchestrate job: group compatible parts, run strategy, persist Sheets + metrics                                                                                                                                                                                                                                                                                             |
+| `RectanglePackingStrategy` | nesting  | FAST mode (bbox shelf/skyline packing)                                                                                                                                                                                                                                                                                                                                      |
+| `PolygonNestingStrategy`   | nesting  | ACCURATE / experimental (NFP-based)                                                                                                                                                                                                                                                                                                                                         |
+| `MetricsService`           | nesting  | utilization, waste, weight, cost from material + thickness                                                                                                                                                                                                                                                                                                                  |
+| `ReportService`            | reports  | render SVG layouts -> server-side PDF -> store; one per project                                                                                                                                                                                                                                                                                                             |
+| `CheckoutService`          | billing  | create Stripe Checkout session                                                                                                                                                                                                                                                                                                                                              |
+| `BillingPortalService`     | billing  | customer-portal session                                                                                                                                                                                                                                                                                                                                                     |
+| `SubscriptionService`      | billing  | apply verified webhook events -> mirror `Subscription`                                                                                                                                                                                                                                                                                                                      |
+| `UsageLimitService`        | billing  | enforce plan limits (projects, parts, mode access)                                                                                                                                                                                                                                                                                                                          |
 
 **Nesting uses the Strategy pattern.** `NestingService` selects a `FAST | ACCURATE`
 strategy behind one interface. This lets ACCURATE evolve (or move to an async
@@ -342,7 +456,7 @@ PDF generator never reads DXF directly).
 | R7  | **PDF generation cost / timeout** — server-side render of many sheets.                                                                          | Med               | Render from precomputed SVG (no re-nesting); paginate sheets; stream; candidate for worker offload (architecture §18).                                                                                               |
 | R8  | **`jsonb` polygon / placement model has no DB-level validation** — bad shapes can persist.                                                      | Med               | Zod-validate polygon structure at the service boundary on every write; version the jsonb shape for future migration.                                                                                                 |
 | R9  | **i18n debt** — hardcoded strings creep in; RTL (Arabic, roadmap) breaks layout.                                                                | Low–Med           | Lint against literals in JSX; design layouts with logical properties now even though `ar` ships later.                                                                                                               |
-| R10 | **Object-storage coupling** — direct SDK calls leak into modules.                                                                               | Low               | `lib/storage.ts` abstraction (R2 / S3 / Supabase swappable per ADR); modules depend on the interface.                                                                                                                |
+| R10 | **Object-storage coupling** — direct SDK calls leak into modules.                                                                               | Low               | `server/storage/` `StorageService` abstraction (FT-030 · R2); the `@aws-sdk/client-s3` dep is isolated to `drivers/r2.ts`; modules depend only on the interface (swap R2/S3/Supabase or presigned without ripple).   |
 
 ---
 
