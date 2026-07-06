@@ -18,6 +18,11 @@ import type {
 } from "../repositories/detected-part.repository"
 import { validateConfirmPartFields } from "../validators"
 
+// Re-export the repository read-models through the service — the sanctioned import for the transport
+// layer (ADR-012: routes/actions depend on the service, never a repository directly).
+export type { ConfirmedPartView } from "../repositories/confirmed-part.repository"
+export type { DetectedPartView } from "../repositories/detected-part.repository"
+
 /**
  * Parse service (FT-040 · R4) — the **workflow owner** and the only code that writes part rows
  * (through the repositories). Composes the pure pieces (R2 `DxfParser`, R3 `detectParts`) with I/O,

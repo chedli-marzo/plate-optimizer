@@ -1,11 +1,11 @@
 # FT-040 — DXF Parsing & Part Detection
 
-**Status:** Planned — R-split defined, decisions locked, not yet implemented.
+**Status:** In progress — R1–R5 COMPLETE (schema/migration, parser+storage read, detection, service+repos+DI, routes+actions); R6 (review UI) + R7 (tests/wrap-up) remaining. Uncommitted (user commits).
 **Depends on:** FT-030 (stored `UploadedFile` in `UPLOADED`; `StorageService`; the parse-enqueue
 seam), FT-020 (a project owns its data; `ProjectService` ownership + status machine)
 **Core modules:** `modules/parts`, `modules/uploads` (status seam + storage read), `server/storage`,
 `server/db`, `app/(dashboard)/dashboard/projects/[projectId]`
-**Last Updated:** 2026-07-05
+**Last Updated:** 2026-07-06
 
 > Turns a stored DXF into **editable manufacturing parts**. Reads the bytes FT-030 stored, parses
 > the geometry, **detects one part per closed entity** (read-only machine output = `DetectedPart`),

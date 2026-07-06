@@ -52,8 +52,12 @@ const cuid = z.cuid({ message: "validation.idInvalid" })
 /** Readability helper for the list scope: true iff exactly one of the two is present. */
 const exactlyOne = (a: unknown, b: unknown): boolean => (a === undefined) !== (b === undefined)
 
-// POST /api/parts/parse body + the parseAction input.
+// POST /api/parts/parse body — the route needs only the fileId (returns JSON, no revalidation).
 export const parseRequestSchema = z.object({ fileId: cuid }).strip()
+
+// AS BUILT: parseAction takes { projectId, fileId } — projectId is for revalidatePath ONLY (the
+// service derives the file's real project from fileId + owner-checks it; a cache hint, not auth input).
+export const parseActionSchema = z.object({ projectId: cuid, fileId: cuid }).strip()
 
 // GET /api/parts — EXACTLY ONE of fileId (→ detected) / projectId (→ confirmed). Both/neither → 400.
 export const partsListQuerySchema = z
@@ -146,14 +150,15 @@ and turn an unexpected throw into `errors.generic`. Returns discriminated result
   normal action returns a `validation.*` key for bad input and an `errors.*` key for a service outcome —
   never collapsing all validation to one generic token, never mixing the two families.
 
-- **`parseAction({ fileId })`** — **flag: this extends the parent's literal list** (which named parse
-  only as a route). Rationale: the R6 "Parse / Re-parse" button should use a Server Action, not a
-  client `fetch` of our own `POST /api/parts/parse` (the `loadMoreProjectsAction` precedent — no
+- **`parseAction({ projectId, fileId })`** — **flag: this extends the parent's literal list** (which
+  named parse only as a route). Rationale: the R6 "Parse / Re-parse" button should use a Server Action,
+  not a client `fetch` of our own `POST /api/parts/parse` (the `loadMoreProjectsAction` precedent — no
   HTTP self-call from the dashboard). **The REST route remains the canonical HTTP interface;
   `parseAction` exists only as the dashboard transport adapter and delegates directly to
   `parseService.parse` — it never calls the route.** No duplicated logic. Returns
   `{ ok: true, detected, warnings } | { ok: false, error }`; revalidates the project detail so the
-  file's new status/parts render.
+  file's new status/parts render. **As built: takes `{ projectId, fileId }` (`parseActionSchema`) —
+  `projectId` feeds `revalidatePath` only; the service still owner-checks via `fileId`.**
 - **`confirmPartAction({ projectId, detectedPartId, ...fields })`** — validate params
   (`confirmPartParamsSchema`) + fields (`confirmPartFieldsSchema`); `parseService.confirmPart`;
   revalidate. Returns `{ ok: true, id } | { ok: false, error }`.
@@ -195,9 +200,10 @@ json` / action serialization handle it.)_
 
 **Steps**
 
-1. `modules/parts/validators/part-validators.ts` — add `parseRequestSchema`, `partsListQuerySchema`
-   (exclusive-or refine), `confirmPartParamsSchema`, `confirmedPartRefSchema`; export from
-   `validators/index.ts`. Reuse the existing `confirmPartFieldsSchema`.
+1. `modules/parts/validators/part-validators.ts` — add `parseRequestSchema`, `parseActionSchema`
+   (`{ projectId, fileId }` — the action variant), `partsListQuerySchema` (exclusive-or refine),
+   `confirmPartParamsSchema`, `confirmedPartRefSchema`; export from `validators/index.ts`. Reuse the
+   existing `confirmPartFieldsSchema`.
 2. `app/api/parts/http.ts` — `unauthorized`, `badRequest`, `partErrorResponse(error)` (status from
    `partErrorPresentation`; `cause` logged only on 5xx).
 
@@ -321,7 +327,13 @@ Per the R-doc convention (Unit / Integration / E2E).
 - [ ] Handler + action + validator unit tests green; the unauthenticated-`POST` `401` e2e leg. _(C2/C3)_
 - [ ] `pnpm typecheck`, `pnpm lint`, `pnpm build`, `pnpm test`, `format:check` pass.
 
-**Status: R5 PLANNED — not started.**
+**Status: R5 COMPLETE (2026-07-06) — all 3 commits implemented; uncommitted (user commits). 511 tests
+green at R5 close.** As-built deviations from this plan: (1) `parseAction` takes `{ projectId, fileId }`
+via a dedicated `parseActionSchema` (`projectId` for `revalidatePath` only); (2) the actions import the
+read-model view types (`DetectedPartView`/`ConfirmedPartView`) **from the service** (`parse.service.ts`
+re-exports them), not from a repository — the boundary lint (ADR-012) forbids a route/action importing a
+repository, even type-only; (3) the `parts` namespace i18n message entries remain deferred to R6 (keys
+stable now). Everything else shipped as specified.
 
 > **Next:** R6 — the review UI on `[projectId]`: a Parse/Re-parse action, the detected-parts grid
 > (`polygonToSvgPath` preview + bbox + source badge) with Confirm, the editable confirmed-parts table,

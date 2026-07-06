@@ -167,7 +167,9 @@ Two new curried functions on the **uploaded-file repository** (uploads owns that
 // Unscoped-by-project read — parse has only a fileId; we don't know the project yet. Safe: the
 // service checks project ownership immediately after, and BOTH missing and foreign collapse to
 // NOT_FOUND (no existence leak). Returns just what parse needs.
-findById(input: { id: string }): Promise<Result<{ id: string; projectId: string; storageKey: string; status: FileStatus } | null, DbError>>
+// AS BUILT: named `findByIdUnscoped` — the repo already has a project-scoped `findById({id, projectId})`
+// (FT-030), so the unscoped variant needs a distinct, self-describing name (a collision fix + a signal).
+findByIdUnscoped(input: { id: string }): Promise<Result<{ id: string; projectId: string; storageKey: string; status: FileStatus } | null, DbError>>
 
 // The parse LOCK — an atomic compare-and-set, not read-then-write (race-free "one parse per file").
 // Conditional transition: UPLOADED | PARSED | FAILED → PARSING. Returns rows affected: 1 = acquired,
@@ -217,13 +219,18 @@ export interface PartError {
    any write).
 3. **Acquire the lock.** `files.acquireParseLock({ id, projectId })` → `0` rows ⇒ `ALREADY_PARSING`
    (lost the race). `1` ⇒ locked (status now `PARSING`).
-4. **Read bytes.** `storage.get(file.storageKey)` → `NOT_FOUND` (object gone though row exists — a data
-   fault, logged) is mapped to `PARSE_FAILED` (never a silent empty parse); other storage error ⇒
-   `INTERNAL`. On this failure, write `FAILED` + a `parseError` reason first (see § failure write).
+4. **Read bytes.** `storage.get(file.storageKey)` → **`NOT_FOUND`** (object gone though row exists — a
+   data fault, logged) ⇒ `markFailed(UNREADABLE)` + `PARSE_FAILED` (never a silent empty parse). **Any
+   other storage error** (infra: `READ_FAILED`/`SERVICE_UNAVAILABLE`/`UNKNOWN`) ⇒ `INTERNAL` and the
+   file is **left `PARSING`** — a transient backend blip must not terminally `FAILED` the file; this is
+   the documented stuck-lock deferral (no lock TTL in the sync MVP). _(As built: only parse-domain
+   failures write `FAILED`; infra failures do not.)_
 5. **Parse (pure, R2).** `dxfParser.parse(bytes)` → `ParseError` ⇒ map (`UNREADABLE`/`PARSER_ERROR` →
-   `PARSE_FAILED`, `TOO_COMPLEX` → `TOO_COMPLEX`), write `FAILED` + reason, return the mapped error.
-6. **Detect (pure, R3).** `detectParts(rawGeometry, { circleSegments })` → `ParsedDrawing` (total —
-   never throws; **zero parts is a success**).
+   `PARSE_FAILED`, `TOO_COMPLEX` → `TOO_COMPLEX`), `markFailed(<code>)`, return the mapped error.
+6. **Detect (pure, R3).** `detect(rawGeometry)` → `ParsedDrawing` (total — never throws; **zero parts is
+   a success**). _(As built: the detector is injected **pre-configured with `circleSegments`** —
+   `detect: (geometry) => ParsedDrawing` — so the service never reads env; DI closes over
+   `DXF_CIRCLE_SEGMENTS`.)_
 7. **Persist atomically** (see § persist) — replace the file's `DetectedPart`s + set `PARSED` + clear
    `parseError`, in **one transaction**.
 8. **Return** `{ detected: DetectedPartView[]; warnings: ParseWarning[] }` — the **persisted views**
@@ -391,6 +398,9 @@ change yet).
 2. `src/modules/parts/repositories/confirmed-part.repository.ts` — curried `create`, `listByProject`
    (`createdAt DESC`), `countByProject`, `findByIdInProject`, `update`, `delete`. `ConfirmedPartView`
    - mapper. `bindConfirmedPartRepository(db)`.
+3. _(As built)_ `src/server/db/index.ts` — add `export type { Prisma }` (the sanctioned seam) so the
+   repos can cast the value objects to `Prisma.InputJsonValue` on write without reaching into
+   `@/generated/prisma` directly (ADR-012).
 
 **Verify** — `pnpm typecheck`, `pnpm lint`, `pnpm test` pass; the repos never throw across their
 boundary (every path maps `fromPrismaError`). Unit tests use a **mock `Db`** (query-shape + Json↔view
@@ -434,8 +444,11 @@ uploads tests stay green (additive change).
 2. `src/modules/parts/services/parse.service.ts` — `PartError` + `createParseService(deps)` with
    `parse`, `confirmPart`, `updateConfirmedPart`, `deleteConfirmedPart`, `listDetected`,
    `listConfirmed`. Structural ports: `ProjectAccessPort` (reused shape), `FileParsePort`
-   (`findById`/`acquireParseLock`/`setStatus`), `bindDetected`/`bindFileStatus` binders,
-   `withTransaction`, `dxfParser`, `circleSegments`. Map every `DbError`/`ParseError` immediately.
+   (`findByIdUnscoped`/`acquireParseLock`/`setStatus`), `bindDetected`/`bindFileStatus` binders,
+   `withTransaction`, `dxfParser`, and **`detect: (geometry) => ParsedDrawing`** (the R3 detector
+   pre-configured with `circleSegments` at DI — the service never reads env). Map every
+   `DbError`/`ParseError` immediately. **Re-export `DetectedPartView`/`ConfirmedPartView` here** so the
+   R5 transport imports the read-models from the service, never a repository (ADR-012 boundary).
 3. `src/modules/parts/map-part-error.ts` — `partErrorPresentation` (table above).
 
 **Verify** — `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm build`. Unit tests (below) green with
@@ -560,7 +573,7 @@ the Json cast in `createMany`/`create`), the **Json↔view** re-typing on read, 
       go-ahead); a live `ORDER BY sourceEntityHandle` returns deterministic byte order. _(C1)_
 - [ ] `DetectedPartRepository` + `ConfirmedPartRepository` (curried on `Db`, `Json`↔view mapping, never
       throw; repos never start their own txn); `listByFile` orders via **SQL** `ORDER BY
-  sourceEntityHandle` (C-collated column) — no in-process sort; the pure detector's
+sourceEntityHandle` (C-collated column) — no in-process sort; the pure detector's
       `bySourceEntityHandle` is not imported by the repo. _(C2)_
 - [ ] Uploads repo gains `findById` (unscoped) + `acquireParseLock` (atomic conditional → `PARSING`),
       on the port + binder; `setStatus` reused. _(C3)_
@@ -582,7 +595,15 @@ the Json cast in `createMany`/`create`), the **Json↔view** re-typing on read, 
 - [ ] `pnpm typecheck`, `pnpm lint`, `pnpm build`, `pnpm test`, `format:check` pass; unit tests green
       (repos mock-`Db`, service fakes); real-Postgres integration deferred to R7 (codebase precedent).
 
-**Status: R4 PLANNED — not started.**
+**Status: R4 COMPLETE (2026-07-06) — all 5 commits implemented; uncommitted (user commits). 478 tests
+green at R4 close.** As-built deviations from this plan (all flagged inline above): (1) the uploads
+unscoped read is `findByIdUnscoped` (collision with the existing project-scoped `findById`); (2) the
+detector is injected pre-configured as `detect: (geometry) => ParsedDrawing` (not `detectParts` +
+`circleSegments` separately); (3) only parse-domain failures write `FAILED` — infra storage errors
+return `INTERNAL` and leave the file `PARSING` (stuck-lock deferral); (4) `export type { Prisma }` added
+to the `@/server/db` seam for the Json write-cast; (5) the read-model views are re-exported from the
+service for the R5 transport (ADR-012); (6) repo tests are mock-`Db` unit tests, real-Postgres deferred
+to R7.
 
 > **Next:** R5 — `POST /api/parts/parse` (`{ fileId }`) + `GET /api/parts?fileId=|projectId=` +
 > confirm/edit/delete Server Actions (thin adapters over `ParseService`, reusing the field schema +

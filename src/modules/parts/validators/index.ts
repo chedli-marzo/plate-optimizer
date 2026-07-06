@@ -4,6 +4,7 @@ export {
   confirmPartParamsSchema,
   confirmedPartRefSchema,
   MAX_MATERIAL_LENGTH,
+  parseActionSchema,
   type ParseRequest,
   parseRequestSchema,
   type PartsListQuery,

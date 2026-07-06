@@ -63,8 +63,15 @@ const cuid = z.cuid({ message: "validation.idInvalid" })
 /** Readability helper for the list scope: true iff exactly one of the two is present. */
 const exactlyOne = (a: unknown, b: unknown): boolean => (a === undefined) !== (b === undefined)
 
-/** POST /api/parts/parse body + the `parseAction` input. */
+/** POST /api/parts/parse body — the route needs only the fileId (it returns JSON, no revalidation). */
 export const parseRequestSchema = z.object({ fileId: cuid }).strip()
+
+/**
+ * `parseAction` input — adds `projectId` for `revalidatePath` only. The service still derives the
+ * file's real project from `fileId` and owner-checks it independently, so `projectId` here is a cache
+ * hint, never an authorization input.
+ */
+export const parseActionSchema = z.object({ projectId: cuid, fileId: cuid }).strip()
 
 /**
  * GET /api/parts — EXACTLY ONE of `fileId` (→ detected parts) / `projectId` (→ confirmed parts).

@@ -368,7 +368,7 @@ Per the R-doc convention (Unit / Integration / E2E).
       unit scaling + unreadable + handle-as-string). _(C1/C2)_
 - [ ] `pnpm typecheck`, `pnpm lint`, `pnpm build`, `pnpm test`, `format:check` pass.
 
-**Status: R2 PLANNED — not started.**
+**Status: R2 COMPLETE (2026-07-05) — both commits implemented; uncommitted (user commits).**
 
 > **Next:** R3 — `detectParts(rawGeometry, { circleSegments }) → ParsedDrawing` (pure): one
 > `DetectedPartCandidate` per closed entity, circle→polygon, CCW/no-repeat normalization, bbox,
