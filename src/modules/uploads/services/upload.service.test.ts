@@ -55,6 +55,8 @@ beforeEach(() => {
     create: vi.fn((input: { id: string }) => Promise.resolve(ok(fakeRow(input.id)))),
     findByProject: vi.fn(),
     findById: vi.fn(),
+    findByIdUnscoped: vi.fn(),
+    acquireParseLock: vi.fn(),
     delete: vi.fn(),
     setStatus: vi.fn(),
   }

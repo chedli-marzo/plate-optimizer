@@ -519,7 +519,7 @@ Per the R-doc convention (Unit / Integration / E2E).
 - [ ] Parent `04-dxf-parsing.md` `ParsedDrawing` snippet aligned to `normalizedUnit`. _(C2)_
 - [ ] `pnpm typecheck`, `pnpm lint`, `pnpm build`, `pnpm test`, `format:check` pass.
 
-**Status: R3 PLANNED — not started.**
+**Status: R3 COMPLETE (2026-07-05) — both commits implemented; uncommitted (user commits).**
 
 > **Next:** R4 — `DetectedPartRepository` + `ConfirmedPartRepository` + `ParseService` (the only
 > part-writer: owner-check → parse lock → `StorageService.get` → `DxfParser.parse` → `detectParts` →

@@ -30,6 +30,7 @@ const delegate = {
   create: vi.fn(),
   findMany: vi.fn(),
   findFirst: vi.fn(),
+  findUnique: vi.fn(),
   deleteMany: vi.fn(),
   updateMany: vi.fn(),
 }
@@ -104,6 +105,63 @@ describe("findById", () => {
     expect(delegate.findFirst).toHaveBeenCalledWith({
       where: { id: FILE_ID, projectId: PROJECT_ID },
     })
+  })
+})
+
+describe("findByIdUnscoped", () => {
+  it("reads by id alone (no projectId scope) and returns the projection", async () => {
+    delegate.findUnique.mockResolvedValue({
+      id: FILE_ID,
+      projectId: PROJECT_ID,
+      storageKey: fakeFile.storageKey,
+      status: "UPLOADED",
+    })
+
+    const res = await repo.findByIdUnscoped({ id: FILE_ID })
+
+    expect(delegate.findUnique).toHaveBeenCalledWith({
+      where: { id: FILE_ID },
+      select: { id: true, projectId: true, storageKey: true, status: true },
+    })
+    expect(res.ok).toBe(true)
+    if (res.ok) expect(res.value?.projectId).toBe(PROJECT_ID)
+  })
+
+  it("returns null when the file does not exist", async () => {
+    delegate.findUnique.mockResolvedValue(null)
+
+    const res = await repo.findByIdUnscoped({ id: FILE_ID })
+
+    expect(res.ok).toBe(true)
+    if (res.ok) expect(res.value).toBeNull()
+  })
+})
+
+describe("acquireParseLock", () => {
+  it("compare-and-sets a lockable status to PARSING, returning 1 when acquired", async () => {
+    delegate.updateMany.mockResolvedValue({ count: 1 })
+
+    const res = await repo.acquireParseLock({ id: FILE_ID, projectId: PROJECT_ID })
+
+    expect(delegate.updateMany).toHaveBeenCalledWith({
+      where: {
+        id: FILE_ID,
+        projectId: PROJECT_ID,
+        status: { in: ["UPLOADED", "PARSED", "FAILED"] },
+      },
+      data: { status: "PARSING", parseError: null },
+    })
+    expect(res.ok).toBe(true)
+    if (res.ok) expect(res.value).toBe(1)
+  })
+
+  it("returns 0 when the row is not lockable (already PARSING → service maps ALREADY_PARSING)", async () => {
+    delegate.updateMany.mockResolvedValue({ count: 0 })
+
+    const res = await repo.acquireParseLock({ id: FILE_ID, projectId: PROJECT_ID })
+
+    expect(res.ok).toBe(true)
+    if (res.ok) expect(res.value).toBe(0)
   })
 })
 

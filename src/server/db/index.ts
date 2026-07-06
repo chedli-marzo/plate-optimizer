@@ -10,6 +10,9 @@ export type { DbError, DbErrorCode } from "./errors"
 // restricted `@/generated/prisma` path directly (ADR-012). Type-only, erased at build.
 export type { ProjectStatus, FileStatus, DetectedEntityType } from "@/generated/prisma/enums"
 export type { Project, UploadedFile, DetectedPart, ConfirmedPart } from "@/generated/prisma/client"
+// The Prisma namespace (type-only) — repositories need `Prisma.InputJsonValue` to write `Json`
+// columns without reaching past the seam into `@/generated/prisma` (ADR-012).
+export type { Prisma } from "@/generated/prisma/client"
 export { dbError, fromPrismaError } from "./errors"
 // Result is shared server infra (also used by the email layer); re-exported here so
 // existing `@/server/db` importers keep working.

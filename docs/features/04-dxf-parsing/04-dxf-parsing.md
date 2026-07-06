@@ -1,11 +1,11 @@
 # FT-040 — DXF Parsing & Part Detection
 
-**Status:** Planned — R-split defined, decisions locked, not yet implemented.
+**Status:** In progress — R1–R5 COMPLETE (schema/migration, parser+storage read, detection, service+repos+DI, routes+actions); R6 (review UI) + R7 (tests/wrap-up) remaining. Uncommitted (user commits).
 **Depends on:** FT-030 (stored `UploadedFile` in `UPLOADED`; `StorageService`; the parse-enqueue
 seam), FT-020 (a project owns its data; `ProjectService` ownership + status machine)
 **Core modules:** `modules/parts`, `modules/uploads` (status seam + storage read), `server/storage`,
 `server/db`, `app/(dashboard)/dashboard/projects/[projectId]`
-**Last Updated:** 2026-07-05
+**Last Updated:** 2026-07-06
 
 > Turns a stored DXF into **editable manufacturing parts**. Reads the bytes FT-030 stored, parses
 > the geometry, **detects one part per closed entity** (read-only machine output = `DetectedPart`),
@@ -209,6 +209,11 @@ interface ParseWarning {
 `id`/`uploadedFileId`). `ParseService` is the **only** writer — the parser/detector return data, the
 service persists it. Re-running detection on the same `RawGeometry`, or diffing two parser versions,
 never touches storage or the DB.
+
+**`ParseService.parse` persists the `ParsedDrawing`, then returns the persisted representation** —
+`DetectedPartView[]` (rows with `id`s the review UI confirms by, in the stored order) **plus the
+transient `warnings[]`** — not the raw candidate `ParsedDrawing` (which stays the detector's internal
+output). The persist and the `UploadedFile` status flip commit in **one transaction** (R4).
 
 **Warnings are transient (not persisted).** They ride in the parse **response** for the UI to
 render; the DB stores only the resulting `DetectedPart`s. Trade-off: warnings show on the parse

@@ -474,7 +474,7 @@ Per the R-doc convention (Unit/Integration/E2E; heavy suites finalize in R7).
       manual→automatic policy change noted in architecture-design / `CONTRIBUTING.md`. _(Commit 4)_
 - [ ] `pnpm typecheck`, `pnpm lint`, `pnpm build`, `pnpm test`, `format:check` pass.
 
-**Status: R1 PLANNED — not started.**
+**Status: R1 COMPLETE (2026-07-05) — all commits implemented; migration applied to Neon; uncommitted (user commits).**
 
 > **Next:** R2 — the `DxfParser` port (library isolated behind it) + `$INSUNITS`→mm normalization
 >

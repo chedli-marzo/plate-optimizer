@@ -23,7 +23,10 @@ model DetectedPart {
   polygon            Json // normalized CCW point ring, mm (Geometry contract) — re-typed in the repo
   boundingBox        Json // { minX, minY, maxX, maxY }, mm — derived once at parse
   sourceEntityType   DetectedEntityType
-  sourceEntityHandle String // DXF handle; provenance, UI diffing, and deterministic ordering only; unique WITHIN one drawing
+  // DXF handle; provenance, UI diffing, and deterministic ordering only; unique WITHIN one drawing.
+  // Column is pinned to COLLATE "C" via migration 20260705130000 (Prisma has no collation attribute) so
+  // `ORDER BY sourceEntityHandle` is byte-deterministic — the single source of truth for listByFile order (R4).
+  sourceEntityHandle String
   createdAt          DateTime           @default(now())
 
   @@index([uploadedFileId, sourceEntityHandle])
