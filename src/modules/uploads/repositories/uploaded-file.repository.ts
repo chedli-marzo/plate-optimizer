@@ -74,6 +74,33 @@ export const findById =
   }
 
 /**
+ * **Unscoped-by-project** read (FT-040 · R4) — `ParseService` starts from a `fileId` alone (it doesn't
+ * yet know the project). Safe: the caller owner-checks the returned `projectId` through
+ * `ProjectService` immediately, and both a missing row (`null`) and a foreign project collapse to
+ * `NOT_FOUND` (no existence leak). Returns only the projection `parse` needs, never the full row.
+ */
+export const findByIdUnscoped =
+  (db: Db) =>
+  async (input: {
+    id: string
+  }): Promise<
+    Result<
+      { id: string; projectId: string; storageKey: string; status: FileStatus } | null,
+      DbError
+    >
+  > => {
+    try {
+      const file = await db.uploadedFile.findUnique({
+        where: { id: input.id },
+        select: { id: true, projectId: true, storageKey: true, status: true },
+      })
+      return ok(file)
+    } catch (error) {
+      return err(fromPrismaError(error))
+    }
+  }
+
+/**
  * Project-scoped writes return **rows affected** (`…Many().count`) so the service maps `0 →
  * NOT_FOUND` (missing == foreign, non-enumerating). Atomic on `{ id, projectId }`.
  */
@@ -106,6 +133,28 @@ export const setStatus =
       }),
     )
 
+/**
+ * The FT-040 parse **lock** — an atomic compare-and-set, not read-then-write, so it is race-free ("one
+ * parse per file"). The allowed-from set (`UPLOADED | PARSED | FAILED`, i.e. everything except
+ * `PARSING`) lives in the `where` clause because only SQL atomicity makes it a real lock. Returns rows
+ * affected: `1` = acquired (status now `PARSING`); `0` = the row wasn't lockable — it was already
+ * `PARSING` (the service maps this to `ALREADY_PARSING`). Re-entrant by design (`PARSED`/`FAILED` are
+ * lockable → re-parse); contrast `Project.status`, which is forward-only.
+ */
+export const acquireParseLock =
+  (db: Db) =>
+  (input: { id: string; projectId: string }): Promise<Result<number, DbError>> =>
+    affected(
+      db.uploadedFile.updateMany({
+        where: {
+          id: input.id,
+          projectId: input.projectId,
+          status: { in: ["UPLOADED", "PARSED", "FAILED"] },
+        },
+        data: { status: "PARSING", parseError: null },
+      }),
+    )
+
 // ─── Port ────────────────────────────────────────────────────────────────────
 
 /**
@@ -124,6 +173,15 @@ export interface UploadedFileRepository {
   }): Promise<Result<UploadedFile, DbError>>
   findByProject(input: { projectId: string }): Promise<Result<UploadedFile[], DbError>>
   findById(input: { id: string; projectId: string }): Promise<Result<UploadedFile | null, DbError>>
+  findByIdUnscoped(input: {
+    id: string
+  }): Promise<
+    Result<
+      { id: string; projectId: string; storageKey: string; status: FileStatus } | null,
+      DbError
+    >
+  >
+  acquireParseLock(input: { id: string; projectId: string }): Promise<Result<number, DbError>>
   delete(input: { id: string; projectId: string }): Promise<Result<number, DbError>>
   setStatus(input: {
     id: string
@@ -138,6 +196,8 @@ export const bindUploadedFileRepository = (db: Db): UploadedFileRepository => ({
   create: create(db),
   findByProject: findByProject(db),
   findById: findById(db),
+  findByIdUnscoped: findByIdUnscoped(db),
+  acquireParseLock: acquireParseLock(db),
   delete: remove(db),
   setStatus: setStatus(db),
 })
