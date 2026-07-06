@@ -186,7 +186,7 @@ Storage ─▶ DxfParser.parse (pure) ─▶ RawGeometry
 interface ParsedDrawing {
   readonly parts: DetectedPartCandidate[] // detection output, not DB rows
   readonly warnings: ParseWarning[] // TRANSIENT — returned in the parse response, never persisted
-  readonly sourceUnit: "mm" // normalized; records the $INSUNITS assumption
+  readonly normalizedUnit: "mm" // post-normalization constant (carried from RawGeometry); NOT what the file declared
 }
 
 // A candidate carries geometry + provenance only — NO id, NO fileId, NO persistence concern.
