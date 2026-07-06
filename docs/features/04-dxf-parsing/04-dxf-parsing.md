@@ -210,6 +210,11 @@ interface ParseWarning {
 service persists it. Re-running detection on the same `RawGeometry`, or diffing two parser versions,
 never touches storage or the DB.
 
+**`ParseService.parse` persists the `ParsedDrawing`, then returns the persisted representation** —
+`DetectedPartView[]` (rows with `id`s the review UI confirms by, in the stored order) **plus the
+transient `warnings[]`** — not the raw candidate `ParsedDrawing` (which stays the detector's internal
+output). The persist and the `UploadedFile` status flip commit in **one transaction** (R4).
+
 **Warnings are transient (not persisted).** They ride in the parse **response** for the UI to
 render; the DB stores only the resulting `DetectedPart`s. Trade-off: warnings show on the parse
 response, not on a later cold page load — acceptable for a parse-time diagnostic, and it keeps the

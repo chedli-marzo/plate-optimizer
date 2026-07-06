@@ -2,12 +2,19 @@ import "server-only"
 
 import { createId } from "@paralleldrive/cuid2"
 
+import { detectParts } from "@/modules/parts/detection/detect-parts"
+import { bindConfirmedPartRepository } from "@/modules/parts/repositories/confirmed-part.repository"
+import { bindDetectedPartRepository } from "@/modules/parts/repositories/detected-part.repository"
+import { createParseService, type ParseService } from "@/modules/parts/services/parse.service"
 import { bindProjectRepository } from "@/modules/projects/repositories/project.repository"
 import {
   createProjectService,
   type ProjectService,
 } from "@/modules/projects/services/project.service"
-import { bindUploadedFileRepository } from "@/modules/uploads/repositories/uploaded-file.repository"
+import {
+  bindUploadedFileRepository,
+  setStatus as bindFileStatus,
+} from "@/modules/uploads/repositories/uploaded-file.repository"
 import { createUploadService, type UploadService } from "@/modules/uploads/services/upload.service"
 import { env } from "@/config/env"
 import { auth } from "@/server/auth/auth"
@@ -16,7 +23,8 @@ import {
   createProfileService,
   type ProfileService,
 } from "@/server/auth/profile.service"
-import { prisma } from "@/server/db"
+import { prisma, withTransaction } from "@/server/db"
+import { createDxfParser } from "@/server/dxf"
 import { createStorageService, type StorageService } from "@/server/storage"
 
 /**
@@ -56,15 +64,42 @@ export const projectService: ProjectService = createProjectService({
  */
 export const storageService: StorageService = createStorageService(env)
 
+/** Shared uploaded-file repository — the ownership/status seam both upload + parse use. */
+const uploadedFileRepository = bindUploadedFileRepository(prisma)
+
 /**
  * Real {@link UploadService}: the file repository + storage + the project service (as the
  * ownership/advance port). `newId` is an app-side cuid so the storage key can embed the row id
  * before insert; upload limits come from the validated env at this call site (R3).
  */
 export const uploadService: UploadService = createUploadService({
-  repo: bindUploadedFileRepository(prisma),
+  repo: uploadedFileRepository,
   storage: storageService,
   projects: projectService,
   newId: createId,
   limits: { maxBytes: env.MAX_UPLOAD_BYTES, maxFiles: env.MAX_UPLOAD_FILES },
+})
+
+/**
+ * Real {@link ParseService} (FT-040 · R4) — the workflow owner + only part-writer. This is the first
+ * (and only) `createDxfParser` call site: R2 shipped the port/adapter but deferred wiring to here,
+ * where the env caps are injected. `detect` is `detectParts` pre-configured with `DXF_CIRCLE_SEGMENTS`
+ * (the pure module never reads env). The uploaded-file repo (unscoped read + parse lock + status
+ * writer) and `projectService` are passed as the structural cross-module ports; `bindDetected` +
+ * `bindFileStatus` are the curried writers `ParseService` composes into its own `withTransaction`.
+ */
+export const parseService: ParseService = createParseService({
+  files: uploadedFileRepository,
+  storage: storageService,
+  detected: bindDetectedPartRepository(prisma),
+  confirmed: bindConfirmedPartRepository(prisma),
+  projects: projectService,
+  dxfParser: createDxfParser({
+    maxEntities: env.MAX_DXF_ENTITIES,
+    maxVertices: env.MAX_ENTITY_VERTICES,
+  }),
+  detect: (geometry) => detectParts(geometry, { circleSegments: env.DXF_CIRCLE_SEGMENTS }),
+  bindDetected: bindDetectedPartRepository,
+  bindFileStatus,
+  withTransaction,
 })
