@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest"
 
-import { validateConfirmPartFields } from "./part-validators"
+import {
+  parseRequestSchema,
+  partsListQuerySchema,
+  validateConfirmPartFields,
+} from "./part-validators"
+
+const CUID = "clh1234567890abcdefghijkl"
+const OTHER_CUID = "clh0000000000abcdefghijkl"
 
 const valid = { quantity: 2, thickness: 3.5, material: "steel", rotation: 90 }
 
@@ -38,5 +45,35 @@ describe("validateConfirmPartFields", () => {
     const res = validateConfirmPartFields(input)
     expect(res.ok).toBe(false)
     if (!res.ok) expect(res.error).toBe("INVALID_FIELDS")
+  })
+})
+
+describe("parseRequestSchema", () => {
+  it("accepts a cuid fileId and strips extras", () => {
+    const res = parseRequestSchema.safeParse({ fileId: CUID, userId: "hacker", polygon: [] })
+    expect(res.success).toBe(true)
+    if (res.success) expect(res.data).toEqual({ fileId: CUID })
+  })
+
+  it("rejects a non-cuid fileId", () => {
+    expect(parseRequestSchema.safeParse({ fileId: "not-a-cuid" }).success).toBe(false)
+    expect(parseRequestSchema.safeParse({}).success).toBe(false)
+  })
+})
+
+describe("partsListQuerySchema (exclusive-or scope)", () => {
+  it("accepts exactly one of fileId / projectId", () => {
+    expect(partsListQuerySchema.safeParse({ fileId: CUID }).success).toBe(true)
+    expect(partsListQuerySchema.safeParse({ projectId: CUID }).success).toBe(true)
+  })
+
+  it("rejects both", () => {
+    expect(partsListQuerySchema.safeParse({ fileId: CUID, projectId: OTHER_CUID }).success).toBe(
+      false,
+    )
+  })
+
+  it("rejects neither", () => {
+    expect(partsListQuerySchema.safeParse({}).success).toBe(false)
   })
 })

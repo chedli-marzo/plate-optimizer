@@ -51,3 +51,35 @@ export const validateConfirmPartFields = (
   const parsed = confirmPartFieldsSchema.safeParse(input)
   return parsed.success ? ok(parsed.data) : err("INVALID_FIELDS")
 }
+
+/**
+ * Transport request validation (FT-040 · R5) — well-formedness of the ids/scope the route + actions
+ * receive, before any service/DB round-trip. Every id is a cuid (`@default(cuid())`, R1). Messages are
+ * `parts`-namespace i18n keys (`validation.*`); `.strip()` drops any extra client field (a `userId`, a
+ * `polygon`, a `status`) so it is never forwarded. Field values reuse `confirmPartFieldsSchema` above.
+ */
+const cuid = z.cuid({ message: "validation.idInvalid" })
+
+/** Readability helper for the list scope: true iff exactly one of the two is present. */
+const exactlyOne = (a: unknown, b: unknown): boolean => (a === undefined) !== (b === undefined)
+
+/** POST /api/parts/parse body + the `parseAction` input. */
+export const parseRequestSchema = z.object({ fileId: cuid }).strip()
+
+/**
+ * GET /api/parts — EXACTLY ONE of `fileId` (→ detected parts) / `projectId` (→ confirmed parts).
+ * Both or neither is a `400` (well-formedness) before the service is called.
+ */
+export const partsListQuerySchema = z
+  .object({ fileId: cuid.optional(), projectId: cuid.optional() })
+  .strip()
+  .refine((q) => exactlyOne(q.fileId, q.projectId), { message: "validation.listScope" })
+
+/** `confirmPartAction` id params (fields are validated separately with `confirmPartFieldsSchema`). */
+export const confirmPartParamsSchema = z.object({ projectId: cuid, detectedPartId: cuid }).strip()
+
+/** `updateConfirmedPartAction` / `deleteConfirmedPartAction` id params. */
+export const confirmedPartRefSchema = z.object({ projectId: cuid, id: cuid }).strip()
+
+export type ParseRequest = z.infer<typeof parseRequestSchema>
+export type PartsListQuery = z.infer<typeof partsListQuerySchema>
