@@ -1,6 +1,8 @@
 # FT-040 — DXF Parsing & Part Detection
 
-**Status:** In progress — R1–R6 COMPLETE (schema/migration, parser+storage read, detection, service+repos+DI, routes+actions, review UI); R7 (tests/wrap-up) remaining. Uncommitted (user commits).
+**Status:** COMPLETE — R1–R7 done (schema/migration, parser+storage read, detection, service+repos+DI,
+routes+actions, review UI, tests+wrap-up). One item consciously deferred: real-Postgres integration
+tests (need a PG test harness — see R7). Uncommitted (user commits).
 **Depends on:** FT-030 (stored `UploadedFile` in `UPLOADED`; `StorageService`; the parse-enqueue
 seam), FT-020 (a project owns its data; `ProjectService` ownership + status machine)
 **Core modules:** `modules/parts`, `modules/uploads` (status seam + storage read), `server/storage`,
@@ -358,17 +360,27 @@ env.ts` with documented defaults, injected into the parser/detector at the DI ca
   composition root). Presentation-map keys are branded `` `parts.${string}` `` (absolute → root
   translator), distinct from the relative action-result keys.
 
-### R7 — Tests + wrap-up
+### R7 — Tests + wrap-up — **DONE** (one commit, no separate R-doc)
 
-- **Unit:** `DxfParser` adapter (fixtures: closed polyline, circle, mixed, unit variants, empty →
-  `PARSED` 0 parts, over-cap → `TOO_COMPLEX`); detection (one-closed-entity-per-part, CCW/no-repeat
-  normalization, bbox, `warnings` for unsupported/open, stable handle order, determinism);
-  `polygonToSvgPath`; `ParseService` (regenerate-on-reparse leaves confirmed untouched; confirm
-  copies stored geometry; advance-only-on-first-confirm-when-`FILES_UPLOADED`; `ALREADY_PARSING` on
-  concurrent parse; ownership → 404).
-- **Handler:** `route.test.ts` (status matrix, ownership → 404, `cause` never in body); actions.
-- **E2E:** unauthenticated `POST /api/parts/parse` + the review UI → `/login` (auth-wiring leg only,
-  FT-020/030 precedent). Authenticated lifecycle proven at handler/service layers.
+- **Unit:** `DxfParser` adapter (R2 suite); detection + `polygonToSvgPath` + geometry-ops + part-order
+  (R3 suites); `ParseService` (R4 suite — ownership → 404, `ALREADY_PARSING`, atomic persist +
+  rollback, confirm copies stored geometry, advance-only-on-first-confirm-when-`FILES_UPLOADED`).
+  **R7 added the missing service-level invariant: _regenerate-on-reparse never touches confirmed_**
+  (parse only replaces this file's detected set + status; the confirmed repo is never mutated).
+- **Acceptance fixtures (R7, new):** `modules/parts/parse-fixtures.test.ts` runs the real
+  `__fixtures__/*.dxf` end-to-end (adapter + detection, no mocks) — `sample-parts.dxf` → 2 parts (bbox
+  mm, handle order, one `UNSUPPORTED_ENTITY(LINE)`, non-empty SVG path) and `north-arrow-2.dxf` → 0
+  parts + `UNSUPPORTED_ENTITY(SPLINE)` warnings + determinism (parse twice → identical).
+- **Handler:** `route.test.ts` (parse + list, status matrix, `cause` never in body); `parts-actions`
+  (R5 suites).
+- **E2E (R7, new):** `tests/e2e/parts-auth.spec.ts` — unauthenticated `POST /api/parts/parse` +
+  `GET /api/parts` → **JSON 401, never a redirect** (auth-wiring leg; the UI leg is `projects-auth`).
+- **Still deferred — real-Postgres integration** (COLLATE "C" ordering, cascade, join-scope, JSON
+  round-trips). There is **no Postgres test harness** (the vitest env points at a stub DB; the auth
+  integration suite uses an in-memory Better Auth adapter, which Prisma has no equivalent of). These
+  need a real PG instance (testcontainers or a dedicated Neon test branch + migrate/seed/teardown) —
+  an infra decision, out of scope for this commit. COLLATE "C" byte-ordering was already verified
+  **live** on Neon at R4 · C1; the repo `Json↔value` mapping is unit-proven with a mock `Db`.
 - Per-R docs each carry a `Test Requirements` section (Unit / Integration / E2E).
 
 ---

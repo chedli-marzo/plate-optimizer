@@ -147,6 +147,23 @@ describe("parse — happy path", () => {
     expect(res.ok).toBe(true)
     if (res.ok) expect(res.value.detected).toEqual([])
   })
+
+  it("regenerating on re-parse never touches confirmed parts (snapshot invariant, R7)", async () => {
+    // A re-parse: the file is already PARSED and a different detected set comes back.
+    d.files.findByIdUnscoped.mockResolvedValue(
+      ok({ id: FILE_ID, projectId: PROJECT_ID, storageKey: "k", status: "PARSED" }),
+    )
+
+    const res = await d.service.parse(USER, FILE_ID)
+
+    expect(res.ok).toBe(true)
+    // The persist tx replaces only THIS file's detected set + flips status — ConfirmedPart rows are
+    // never read or mutated by parse. Confirmed snapshots survive a re-parse by construction.
+    expect(d.txDetected.deleteByFile).toHaveBeenCalledWith({ uploadedFileId: FILE_ID })
+    expect(d.confirmed.create).not.toHaveBeenCalled()
+    expect(d.confirmed.update).not.toHaveBeenCalled()
+    expect(d.confirmed.delete).not.toHaveBeenCalled()
+  })
 })
 
 describe("parse — ownership", () => {
