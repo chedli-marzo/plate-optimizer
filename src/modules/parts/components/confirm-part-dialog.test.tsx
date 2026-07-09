@@ -7,7 +7,7 @@ vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }))
 
 import { toast } from "sonner"
 
-import { ConfirmPartDialog } from "./confirm-part-dialog"
+import { ConfirmPartDialog, type ConfirmResult } from "./confirm-part-dialog"
 
 /**
  * FT-040 · R6 · C2. The confirm dialog submits the validated manufacturing fields (plus the ids) to
@@ -30,7 +30,7 @@ const submit = () => fireEvent.click(screen.getByText("confirm.submit"))
 
 describe("ConfirmPartDialog", () => {
   it("submits the validated fields + ids and closes on success", async () => {
-    const action = vi.fn(async (_input: Record<string, unknown>) => ({
+    const action = vi.fn<(input: Record<string, unknown>) => Promise<ConfirmResult>>(async () => ({
       ok: true as const,
       id: "cp_1",
     }))

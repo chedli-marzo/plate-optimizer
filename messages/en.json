@@ -382,6 +382,12 @@
         "rotation": "Rotation (°)"
       }
     },
+    "edit": {
+      "title": "Edit part",
+      "description": "Update the manufacturing fields for this part.",
+      "submit": "Save",
+      "success": "Part updated."
+    },
     "confirmed": {
       "title": "Confirmed parts",
       "empty": "Confirm detected parts to prepare for nesting.",

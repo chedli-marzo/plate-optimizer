@@ -382,6 +382,12 @@
         "rotation": "Rotation (°)"
       }
     },
+    "edit": {
+      "title": "Modifier la pièce",
+      "description": "Mettez à jour les champs de fabrication de cette pièce.",
+      "submit": "Enregistrer",
+      "success": "Pièce mise à jour."
+    },
     "confirmed": {
       "title": "Pièces confirmées",
       "empty": "Confirmez les pièces détectées pour préparer l'imbrication.",
