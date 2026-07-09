@@ -374,6 +374,7 @@
       "description": "Renseignez les champs de fabrication pour cette pièce.",
       "submit": "Confirmer",
       "cancel": "Annuler",
+      "success": "Pièce confirmée.",
       "fields": {
         "quantity": "Quantité",
         "thickness": "Épaisseur (mm)",

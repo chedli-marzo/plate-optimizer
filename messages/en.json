@@ -374,6 +374,7 @@
       "description": "Set the manufacturing fields for this part.",
       "submit": "Confirm",
       "cancel": "Cancel",
+      "success": "Part confirmed.",
       "fields": {
         "quantity": "Quantity",
         "thickness": "Thickness (mm)",
