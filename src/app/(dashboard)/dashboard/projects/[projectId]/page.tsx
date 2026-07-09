@@ -98,10 +98,9 @@ export default async function ProjectOverviewPage({
           </div>
         </div>
       </div>
-
       <StatusStepper status={project.status} />
 
-      <dl className="grid gap-4 sm:grid-cols-2">
+      <dl className="grid gap-4 sm:grid-cols-4">
         <div className="flex flex-col gap-1">
           <dt className="text-xs font-medium text-muted-foreground">
             {t("overview.summary.status")}

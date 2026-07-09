@@ -316,5 +316,90 @@
         "cancel": "Annuler"
       }
     }
+  },
+  "parts": {
+    "errors": {
+      "notFound": "Introuvable. L'élément a peut-être été supprimé.",
+      "alreadyParsing": "Ce fichier est déjà en cours d'analyse. Veuillez attendre la fin.",
+      "parseFailed": "Impossible d'analyser ce fichier. Vérifiez qu'il s'agit d'un DXF valide et réessayez.",
+      "tooComplex": "Ce dessin est trop complexe à analyser. Simplifiez-le et réessayez.",
+      "invalidFields": "Certains champs sont invalides. Veuillez les vérifier et réessayer.",
+      "generic": "Une erreur est survenue. Veuillez réessayer."
+    },
+    "validation": {
+      "idInvalid": "Identifiant invalide.",
+      "listScope": "Fournissez exactement un fichier ou un projet.",
+      "quantityInvalid": "La quantité doit être un nombre entier.",
+      "quantityMin": "La quantité doit être d'au moins 1.",
+      "thicknessPositive": "L'épaisseur doit être supérieure à 0.",
+      "materialRequired": "Le matériau est requis.",
+      "materialMax": "Le matériau ne doit pas dépasser 64 caractères.",
+      "rotationRange": "La rotation doit être comprise entre 0 et 360 degrés."
+    },
+    "parseError": {
+      "unreadable": "Ce fichier n'a pas pu être lu comme un DXF.",
+      "tooComplex": "Ce dessin est trop complexe à analyser.",
+      "parserError": "Impossible d'analyser ce fichier."
+    },
+    "warning": {
+      "title": "Certaines entités ont été ignorées",
+      "unsupportedEntity": "Entité non prise en charge — non détectée comme pièce.",
+      "openLoop": "Contour ouvert — le tracé ne se referme pas.",
+      "degenerate": "Forme dégénérée — impossible de former une pièce valide.",
+      "detail": "{entityType} · référence {handle}"
+    },
+    "entity": {
+      "lwpolyline": "Polyligne LW",
+      "polyline": "Polyligne",
+      "circle": "Cercle"
+    },
+    "review": {
+      "title": "Pièces",
+      "description": "Analysez chaque fichier, examinez les pièces détectées et confirmez-les pour l'imbrication."
+    },
+    "parse": {
+      "parse": "Analyser",
+      "reparse": "Ré-analyser",
+      "parsing": "Analyse…",
+      "summary": "{parts, plural, one {# pièce} other {# pièces}} détectée(s) · {warnings, plural, one {# avertissement} other {# avertissements}}"
+    },
+    "detected": {
+      "title": "Pièces détectées",
+      "empty": "Aucune pièce détectée dans ce fichier.",
+      "confirm": "Confirmer",
+      "dimensions": "{w} × {h} mm"
+    },
+    "confirm": {
+      "title": "Confirmer la pièce",
+      "description": "Renseignez les champs de fabrication pour cette pièce.",
+      "submit": "Confirmer",
+      "cancel": "Annuler",
+      "fields": {
+        "quantity": "Quantité",
+        "thickness": "Épaisseur (mm)",
+        "material": "Matériau",
+        "rotation": "Rotation (°)"
+      }
+    },
+    "confirmed": {
+      "title": "Pièces confirmées",
+      "empty": "Confirmez les pièces détectées pour préparer l'imbrication.",
+      "columns": {
+        "preview": "Aperçu",
+        "quantity": "Quantité",
+        "thickness": "Épaisseur (mm)",
+        "material": "Matériau",
+        "rotation": "Rotation (°)",
+        "actions": "Actions"
+      },
+      "edit": "Modifier",
+      "delete": "Supprimer",
+      "deleteConfirm": {
+        "title": "Supprimer cette pièce ?",
+        "description": "Cette action supprime définitivement la pièce confirmée. Elle est irréversible.",
+        "confirm": "Supprimer",
+        "cancel": "Annuler"
+      }
+    }
   }
 }
