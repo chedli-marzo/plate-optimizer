@@ -108,6 +108,14 @@ warnings })`) and, when `warnings.length > 0`, renders a **dismissible inline wa
 - **No warnings row in the DB, no warnings on a later cold load** — a parse-time diagnostic, gone once
   acknowledged. _(Flag — this is the locked "warnings transient" decision made visible; if
   cold-load-visible warnings are ever wanted, that's a schema change, out of R6.)_
+- **A cold reload of a successfully-parsed file that produced only transient warnings intentionally
+  displays only the empty detected state — the explanation is available only immediately after
+  parsing.** A file made entirely of unsupported entities (e.g. an all-`SPLINE` AutoCAD export) parses
+  to `PARSED` with `0` detected parts + N warnings; on the post-parse render the user sees the warnings
+  list + summary toast, but a later reload shows a bare `detected.empty` ("No parts detected") with no
+  reason. This is the accepted consequence of not persisting warnings — stated here so it doesn't
+  surprise a reviewer as a bug. (`north-arrow-2.dxf` in `modules/parts/__fixtures__` is the fixture for
+  this branch.)
 
 ### 1. `parts` i18n namespace + presentation maps (`modules/parts`)
 

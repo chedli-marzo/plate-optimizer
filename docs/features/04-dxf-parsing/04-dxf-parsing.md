@@ -38,6 +38,15 @@ The stub's invariants, made load-bearing:
   `DetectedPart`).
 - **One closed entity = one detected part (FT-040 invariant).** Every `DetectedPart` originates
   from **exactly one closed DXF entity**. No stitching of open segments into loops (deferred).
+- **Supported entity set = `LWPOLYLINE` / `POLYLINE` / `CIRCLE` only.** Everything else
+  (`SPLINE`/`ARC`/`ELLIPSE`/`LINE`/`TEXT`/…) becomes an `UNSUPPORTED_ENTITY` warning, never a part —
+  so a drawing entirely outside this set parses to `PARSED` with `0` parts + warnings (a **success**,
+  not a failure). _(Deferred feature, out of FT-040: **"approximate unsupported curves
+  (SPLINE/ARC/ELLIPSE) into closed polygons prior to detection."** A substantial parser feature —
+  tessellation tolerance, adaptive subdivision, closedness preservation, numerical precision,
+  deterministic output — not an incremental add; keeping it separate preserves the clean MVP. Most
+  real CAD exports lean on splines, so this is the biggest real-world coverage gap; `north-arrow-2.dxf`
+  in `modules/parts/__fixtures__` is the fixture that pins the current behavior.)_
 - **The parser never infers manufacturing metadata.** Detection produces geometry only. Quantity,
   thickness, material, and rotation are **confirmation concerns** — a `DetectedPart` has none of
   them; a `ConfirmedPart` gets them from the user (defaults: quantity `1`, rotation `0`, thickness/

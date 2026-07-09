@@ -59,6 +59,22 @@ describe("parseRequestSchema", () => {
     expect(parseRequestSchema.safeParse({ fileId: "not-a-cuid" }).success).toBe(false)
     expect(parseRequestSchema.safeParse({}).success).toBe(false)
   })
+
+  // Regression: file ids are cuid2 (24 chars, any leading letter — minted by the uploads service via
+  // @paralleldrive/cuid2), not the Prisma cuid1 used for project/part ids. A v1-only validator 400'd
+  // every real parse ("Identifiant invalide.").
+  it("accepts a real cuid2 fileId (uploads-minted, 24 chars, non-c leading)", () => {
+    for (const id of ["deoj32n5unn8iwhaj0kgf4hr", "wtjfk7e5kjgrtwbt5civ1ng1"]) {
+      expect(parseRequestSchema.safeParse({ fileId: id }).success).toBe(true)
+    }
+  })
+
+  it("still accepts a cuid1 id and rejects malformed shapes", () => {
+    expect(parseRequestSchema.safeParse({ fileId: "cmr6d6pc80000s2tw5l3irbwo" }).success).toBe(true)
+    for (const bad of ["short", "has-a-dash-in-it-000000000", "UPPER_AND_symbols!!"]) {
+      expect(parseRequestSchema.safeParse({ fileId: bad }).success).toBe(false)
+    }
+  })
 })
 
 describe("partsListQuerySchema (exclusive-or scope)", () => {
