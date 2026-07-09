@@ -1,6 +1,6 @@
 # FT-040 — DXF Parsing & Part Detection
 
-**Status:** In progress — R1–R5 COMPLETE (schema/migration, parser+storage read, detection, service+repos+DI, routes+actions); R6 (review UI) + R7 (tests/wrap-up) remaining. Uncommitted (user commits).
+**Status:** In progress — R1–R6 COMPLETE (schema/migration, parser+storage read, detection, service+repos+DI, routes+actions, review UI); R7 (tests/wrap-up) remaining. Uncommitted (user commits).
 **Depends on:** FT-030 (stored `UploadedFile` in `UPLOADED`; `StorageService`; the parse-enqueue
 seam), FT-020 (a project owns its data; `ProjectService` ownership + status machine)
 **Core modules:** `modules/parts`, `modules/uploads` (status seam + storage read), `server/storage`,
@@ -331,7 +331,7 @@ env.ts` with documented defaults, injected into the parser/detector at the DI ca
 - Validators (Zod): `fileId`/`projectId` cuid; confirm/edit fields (qty ≥1 int, thickness > 0,
   rotation ∈ [0,360), material allowlist/length).
 
-### R6 — Review UI (project detail)
+### R6 — Review UI (project detail) — **DONE**
 
 - On `[projectId]`: per file, a **Parse / Re-parse** action; a **detected-parts grid** (SVG
   preview + bbox + source-entity badge) with a **Confirm** action; a **confirmed-parts table** with
@@ -340,6 +340,14 @@ env.ts` with documented defaults, injected into the parser/detector at the DI ca
   yet — a valid outcome), error (`FAILED` + `parseError`),
   and re-parse-warns-nothing-destroys-confirmed states. i18n (`en`/`fr`), dark mode, responsive.
   Actions passed as props (no `@/server/di` in components — ADR-012).
+- **Delivered** (plan + notes: `R6-review-ui.md`, 4 commits). Adds the `parts` i18n namespace
+  (`en`/`fr`) + three presentation maps (`parseErrorPresentation` / `warningPresentation` /
+  `detectedEntityPresentation`), the `modules/parts/components/*` leaves, and the page wiring. Key
+  boundary calls: **`parseError` is now exposed on `UploadedFileView`** (a user-safe token — it also
+  crosses on `GET /api/uploads`; `storageKey` still never does); **`modules/parts` never imports
+  `modules/uploads`**, so the status badge is passed into `FileReviewPanel` as a prop (the page is the
+  composition root). Presentation-map keys are branded `` `parts.${string}` `` (absolute → root
+  translator), distinct from the relative action-result keys.
 
 ### R7 — Tests + wrap-up
 

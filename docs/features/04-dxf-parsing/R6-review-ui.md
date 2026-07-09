@@ -467,7 +467,24 @@ Per the R-doc convention (Unit / Integration / E2E).
       hardcoded string; SVG accessible.
 - [ ] `pnpm typecheck`, `pnpm lint`, `pnpm build`, `pnpm test`, `format:check` pass.
 
-**Status: R6 PLANNED — not started. Awaiting review, then `go c1`.**
+**Status: R6 COMPLETE — C1–C4 landed. typecheck / lint / test (546) / build / format all pass.**
+
+> **Implementation notes (deltas from this plan):**
+>
+> - **Absolute presentation keys.** The branded `PartsKey = \`parts.${string}\`` forces the three R6
+maps to hold **fully-qualified** keys, so their consumers (`DetectedEntityBadge`, `FileReviewPanel`warnings/FAILED alert) use a **root**`useTranslations()`, while R5-action-result keys (relative)
+use `useTranslations("parts")`. Mixed translators, as flagged.
+> - **Three keys added beyond the §1 shape:** `confirm.success`, the `edit.*` dialog block
+>   (title/description/submit/success), and `warning.dismiss` — strings the components need that the
+>   shape omitted. 271 keys, `en`/`fr` parity.
+> - **`statusBadge` passed as a prop** into `FileReviewPanel` (not an `import`) — the service's
+>   "`modules/parts` never imports `modules/uploads`" boundary extends to the components; the page
+>   (composition root) composes the uploads `FileStatusBadge`.
+> - **Zod v4 `z.coerce` fields type `field.value` as `unknown`** in `PartFieldsForm`; bound with a
+>   localized `value={field.value as string | number}` cast (not `any`; `handleSubmit` still delivers
+>   coerced `ConfirmPartFields`).
+> - **Page-test view types** import from the **service** barrel, not the repository (ADR-012
+>   `boundaries/dependencies` lints an app-layer repository import).
 
 > **Next:** R7 — tests + wrap-up: the **real-Postgres integration tests deferred from R4** (COLLATE "C"
 > ordering, cascade, join-scope, Json round-trips), the `ParseService` lifecycle unit suite

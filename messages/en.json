@@ -346,7 +346,8 @@
       "unsupportedEntity": "Unsupported entity — not detected as a part.",
       "openLoop": "Open loop — the outline doesn't close.",
       "degenerate": "Degenerate shape — can't form a valid part.",
-      "detail": "{entityType} · handle {handle}"
+      "detail": "{entityType} · handle {handle}",
+      "dismiss": "Dismiss"
     },
     "entity": {
       "lwpolyline": "LWPolyline",

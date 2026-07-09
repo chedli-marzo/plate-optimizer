@@ -346,7 +346,8 @@
       "unsupportedEntity": "Entité non prise en charge — non détectée comme pièce.",
       "openLoop": "Contour ouvert — le tracé ne se referme pas.",
       "degenerate": "Forme dégénérée — impossible de former une pièce valide.",
-      "detail": "{entityType} · référence {handle}"
+      "detail": "{entityType} · référence {handle}",
+      "dismiss": "Ignorer"
     },
     "entity": {
       "lwpolyline": "Polyligne LW",
