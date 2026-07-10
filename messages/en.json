@@ -316,5 +316,58 @@
         "cancel": "Cancel"
       }
     }
+  },
+  "nesting": {
+    "validation": {
+      "idInvalid": "Invalid project identifier.",
+      "sheetWidthPositive": "Sheet width must be greater than 0.",
+      "sheetHeightPositive": "Sheet height must be greater than 0.",
+      "sheetThicknessPositive": "Sheet thickness must be greater than 0.",
+      "densityPositive": "Material density must be greater than 0.",
+      "kerfNonNegative": "Kerf can't be negative.",
+      "minSpacingNonNegative": "Minimum spacing can't be negative.",
+      "edgeMarginNonNegative": "Edge margin can't be negative.",
+      "pricePositive": "Price per sheet can't be negative.",
+      "materialRequired": "Enter a material or leave it blank.",
+      "materialMax": "Material name is too long.",
+      "rotationModeInvalid": "Choose a rotation policy."
+    },
+    "errors": {
+      "notFound": "Project not found.",
+      "invalidFields": "Some values are invalid. Please check the form.",
+      "generic": "Something went wrong. Please try again."
+    },
+    "form": {
+      "title": "Sheet & cutting constraints",
+      "description": "Define the stock sheet and cutting rules used when nesting this project's parts.",
+      "groups": {
+        "sheet": "Sheet",
+        "constraints": "Cutting constraints"
+      },
+      "fields": {
+        "sheetWidth": "Width",
+        "sheetHeight": "Height",
+        "sheetThickness": "Thickness",
+        "material": "Material",
+        "pricePerSheet": "Price per sheet",
+        "materialDensity": "Density",
+        "kerf": "Kerf",
+        "minSpacing": "Minimum spacing",
+        "edgeMargin": "Edge margin",
+        "rotationMode": "Rotation policy"
+      },
+      "units": {
+        "mm": "mm",
+        "kgm3": "kg/m³"
+      },
+      "optional": "Optional",
+      "rotation": {
+        "none": "No rotation",
+        "step90": "90° steps",
+        "free": "Free"
+      },
+      "save": "Save parameters",
+      "success": "Parameters saved."
+    }
   }
 }
