@@ -37,15 +37,44 @@ fix/ft-040-dxf-arc-tessellation
 docs/adr-011-email-templates
 ```
 
-- Branch off `develop`; never commit feature work directly to `develop` or `main`.
-- Large features may split per requirement into their own branches, each PR'd into
-  `develop` (e.g. `chore/ft-000-r1-scaffold`, `chore/ft-000-r2-tooling`).
+- Never commit feature work directly to `develop` or `main`.
+
+### Branching per feature (two-level, from FT-050 onward)
+
+Each feature gets **one long-running feature branch** off `develop`, and each
+requirement (`R1`, `R2`, …) gets its **own branch off that feature branch**:
+
+```
+develop
+  └── feat/ft-050-sheet-constraints            (feature branch, off develop)
+        ├── feat/ft-050-r1-nesting-parameters-schema   (R branch, off the feature branch)
+        ├── feat/ft-050-r2-...
+        └── ...
+```
+
+- **Feature branch** — `feat/<ft-id>-<feature-slug>` (e.g. `feat/ft-050-sheet-constraints`),
+  branched off `develop`. It accumulates the whole feature.
+- **Requirement branches** — `feat/<ft-id>-r<n>-<slug>` (e.g.
+  `feat/ft-050-r1-nesting-parameters-schema`), branched off the **feature branch**, not
+  `develop`. Each requirement's plan doc records its exact branch name + commit message(s).
+- **R → feature: direct local merge, no PR.** When a requirement is done (and the user
+  has validated), it is merged **locally** into the feature branch. R granularity is
+  preserved in the commit history, not as separate PRs.
+- **Feature → `develop`: one PR.** When the whole feature is complete, a **single PR**
+  goes from the feature branch into `develop` (title mirrors the feature, e.g.
+  "FT-050 — Sheet & Cutting Constraints"). This is the only PR per feature.
+
+> Historical note: FT-000–FT-040 used a flatter model — each requirement branched off
+> `develop` and PR'd straight into it. The two-level model above supersedes that from
+> FT-050 onward.
 
 ### Flow
 
 ```
-feat/ft-040-dxf-parser → PR → develop → (CI) → merge → deploy Dev
-                         develop → PR → main → (CI) → merge → deploy Production
+feat/ft-050-r1-... → (local merge) → feat/ft-050-sheet-constraints
+feat/ft-050-r2-... → (local merge) → feat/ft-050-sheet-constraints
+                                     feat/ft-050-sheet-constraints → PR → develop → (CI) → deploy Dev
+                                     develop → PR → main → (CI) → deploy Production
 ```
 
 ---
@@ -80,7 +109,9 @@ chore: pin Node and pnpm versions
 
 ## Pull Requests
 
-- Feature PRs target `develop`; release PRs target `main` (from `develop`).
+- **One PR per feature** (from FT-050 on): the feature branch → `develop`; release PRs
+  target `main` (from `develop`). Requirement branches merge into the feature branch
+  **locally** (no PR) — see Branch model.
 - Title mirrors the branch intent (Conventional-Commit style).
 - Description includes: what changed, why, and how it was verified.
 - Link the feature file (`docs/features/NN-name.md`) and any ADR.
