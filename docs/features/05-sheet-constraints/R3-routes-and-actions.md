@@ -247,7 +247,11 @@ Per the R-doc convention (Unit/Integration/E2E; heavy suites finalize in R5).
       self-call; ADR-012 boundaries lint clean. _(all)_
 - [ ] `pnpm typecheck`, `pnpm lint`, `pnpm build`, `pnpm test`, `format:check` pass.
 
-**Status: PLANNED — not implemented. Await user "go" / "go c1".**
+**Status: R3 COMPLETE (2026-07-10).** C1 `nestingParametersScopeSchema` + `http.ts` + `GET`/`PUT
+/api/nesting-parameters` (+ route.test + scope-schema units) · C2 `saveNestingParametersAction`
+(validation-family split, `revalidatePath`, no read action) (+ test). Full suite 571 tests green;
+typecheck / lint / build / format pass. User owns git — commits per the messages above; branch
+`feat/ft-050-r3-routes-and-actions` merges locally into `feat/ft-050-sheet-constraints`.
 
 > **Next:** R4 — the Sheet & Constraints form on the project detail page (RHF +
 > `zodResolver(nestingParametersSchema)`, defaults prefill via the RSC `getForProject`, grouped
