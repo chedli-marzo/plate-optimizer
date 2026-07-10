@@ -6,7 +6,10 @@ import {
   DEFAULT_NESTING_PARAMETERS,
   type NestingParametersValues,
 } from "../constants/default-nesting-parameters"
-import { validateNestingParameters } from "./nesting-parameters-validators"
+import {
+  nestingParametersScopeSchema,
+  validateNestingParameters,
+} from "./nesting-parameters-validators"
 
 /** A well-formed payload as the transport/form would send it — numbers as strings (z.coerce). */
 const validStringInput = {
@@ -128,5 +131,22 @@ describe("validateNestingParameters", () => {
     const rest: Record<string, unknown> = { ...validStringInput }
     delete rest.sheetWidth
     expectInvalid(rest)
+  })
+})
+
+describe("nestingParametersScopeSchema", () => {
+  const PROJECT_ID = "clh1234567890abcdefghijkl"
+
+  it("accepts a valid projectId and strips extras", () => {
+    const parsed = nestingParametersScopeSchema.safeParse({
+      projectId: PROJECT_ID,
+      ...validStringInput,
+    })
+    expect(parsed.success).toBe(true)
+    if (parsed.success) expect(parsed.data).toEqual({ projectId: PROJECT_ID })
+  })
+
+  it.each([["nope"], [""], [undefined]])("rejects a bad projectId %p", (projectId) => {
+    expect(nestingParametersScopeSchema.safeParse({ projectId }).success).toBe(false)
   })
 })

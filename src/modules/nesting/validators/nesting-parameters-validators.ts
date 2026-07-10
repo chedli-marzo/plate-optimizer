@@ -68,3 +68,16 @@ export const validateNestingParameters = (
   const parsed = nestingParametersSchema.safeParse(input)
   return parsed.success ? ok(parsed.data) : err("INVALID_FIELDS")
 }
+
+/**
+ * Transport request scope (FT-050 · R3) — the id the GET query / PUT body / Server Action carry,
+ * validated before any service/DB round-trip. Every FT-050 id is a `projectId` (Prisma
+ * `@default(cuid())` = cuid v1), so `z.cuid()` is correct — there is no cuid2 file-id in this feature.
+ * `.strip()` drops any extra client field. Field values are validated separately by
+ * `nestingParametersSchema` (which strips this `projectId`), so the two parses never interfere.
+ */
+const cuid = z.cuid({ message: "validation.idInvalid" })
+
+export const nestingParametersScopeSchema = z.object({ projectId: cuid }).strip()
+
+export type NestingParametersScope = z.infer<typeof nestingParametersScopeSchema>
