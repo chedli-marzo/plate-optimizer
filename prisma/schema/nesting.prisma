@@ -1,0 +1,34 @@
+// ─── Nesting parameters (FT-050 · R1) ────────────────────────────────────────
+// ONE row per Project (see docs/features/05-sheet-constraints/05-sheet-constraints.md
+// § Domain Model). The MUTABLE source of truth for the sheet definition + cutting
+// constraints. FT-060 SNAPSHOTS these values into an immutable NestingJob at nest
+// time — editing here never mutates a past job. Cascade-child of Project; the
+// @@unique(projectId) makes "one set per project" a schema guarantee and doubles
+// as the findByProject lookup index. Scalar-only (no Json/geometry). Ranges are
+// validated by Zod in the service (R2), NEVER here — this schema is validation- and
+// authorization-ignorant. Config defaults live in the app constant
+// DEFAULT_NESTING_PARAMETERS (R2), NOT as DB @defaults (single source of truth).
+
+enum RotationMode {
+  NONE // part keeps its imported orientation
+  STEP_90 // 0 / 90 / 180 / 270 allowed
+  FREE // nester may rotate to any angle
+}
+
+model NestingParameters {
+  id              String       @id @default(cuid())
+  projectId       String       @unique
+  project         Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  sheetWidth      Float // mm, > 0 (validated in the service)
+  sheetHeight     Float // mm, > 0
+  sheetThickness  Float // mm, > 0
+  material        String? // TEXT, optional, length 1..64 when present; FK at FT-080 (no enum)
+  pricePerSheet   Float? // optional, >= 0 (P3: cost = sheets × pricePerSheet, FT-070)
+  materialDensity Float // kg/m³, > 0 (P3b: weight = area × thickness × density, FT-070)
+  kerf            Float // mm, >= 0
+  minSpacing      Float // mm, >= 0
+  edgeMargin      Float // mm, >= 0
+  rotationMode    RotationMode // nesting policy consumed by FT-060
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+}
