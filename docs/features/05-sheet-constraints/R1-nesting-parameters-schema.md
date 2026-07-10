@@ -287,7 +287,12 @@ Per the R-doc convention (Unit/Integration/E2E; heavy suites finalize in R5).
       `NestingParameters` distinction) + §3 (`NestingParametersService` row) reconciled. _(Commit 2)_
 - [ ] `pnpm typecheck`, `pnpm lint`, `pnpm build`, `pnpm test`, `format:check` pass.
 
-**Status: PLANNED — not implemented. Await user "go" / "go c1".**
+**Status: R1 COMPLETE (2026-07-10).** C1 committed (`ffd1e40`); C2 implemented — `add_nesting_parameters`
+migration applied to Neon (`migrate status` up to date, drift empty, table + `RotationMode` enum
+queryable), architecture-design §2/§3 reconciled (`NestingParameters` = source of truth,
+`NestingJob.params` = immutable snapshot, Relations line, `Settings` distinction, service row).
+Gates: typecheck / lint / build / test (511) / format (code + arch doc) pass. C2 staged, awaiting
+user commit + local merge into `feat/ft-050-sheet-constraints`.
 
 > **Next:** R2 — `NestingParametersRepository` (`findByProject` / `upsert`) +
 > `NestingParametersService` (`getForProject` returns saved-or-defaults, `saveForProject` upsert) +

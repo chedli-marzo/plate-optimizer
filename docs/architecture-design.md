@@ -286,21 +286,54 @@ Index `(projectId, createdAt DESC)` — the `listConfirmed` order (newest-first)
 single-typed end-to-end (Prisma `Int`/`Float` → JS `number`, no `Decimal`); range invariants are
 enforced by Zod in the service (R5), not DB `CHECK`s.
 
+### NestingParameters — one per project (FT-050 · R1)
+
+The **source of truth** for a project's sheet definition + cutting constraints — a single **mutable**
+row per project (`@@unique(projectId)`, saved via upsert). It is the second nesting input alongside
+`ConfirmedPart` (the domain chain `ConfirmedPart → NestingParameters → NestingJob`); FT-060
+**snapshots** these values into an immutable `NestingJob.params` at nest time, so editing parameters
+later never mutates a past result. Cascade-child of `Project`. Ids are `cuid` (project convention).
+See `docs/features/05-sheet-constraints/05-sheet-constraints.md` § Domain Model.
+
+| field           | type                           | notes                                                                |
+| --------------- | ------------------------------ | -------------------------------------------------------------------- |
+| id              | cuid PK                        |                                                                      |
+| projectId       | cuid FK -> Project, **unique** | one row per project; cascade delete; doubles as lookup index         |
+| sheetWidth      | float                          | mm, > 0                                                              |
+| sheetHeight     | float                          | mm, > 0                                                              |
+| sheetThickness  | float                          | mm, > 0                                                              |
+| material        | text?                          | optional; length-validated; becomes an FK when FT-080 adds a catalog |
+| pricePerSheet   | float?                         | optional, >= 0 (P3: cost = sheets × pricePerSheet, FT-070)           |
+| materialDensity | float                          | kg/m³, > 0 (P3b: weight = area × thickness × density, FT-070)        |
+| kerf            | float                          | mm, >= 0                                                             |
+| minSpacing      | float                          | mm, >= 0                                                             |
+| edgeMargin      | float                          | mm, >= 0                                                             |
+| rotationMode    | enum(NONE, STEP_90, FREE)      | nesting rotation policy consumed by FT-060                           |
+| createdAt       | timestamptz                    |                                                                      |
+| updatedAt       | timestamptz                    |                                                                      |
+
+Numeric fields are single-typed end-to-end (Prisma `Float` → JS `number`, no `Decimal`); range
+invariants are enforced by Zod in the service (FT-050 · R2), not DB `CHECK`s. **No DB `@default` on
+config columns** — the app constant `DEFAULT_NESTING_PARAMETERS` is the single source of the
+empty-form defaults (an upsert always writes a full validated set). Distinct from `Settings` below:
+`NestingParameters` is **per-project** nesting config (FT-050); `Settings` is **per-user** defaults
+(FT-090) that will _seed_ a fresh form — different scope, no coupling.
+
 ### NestingJob
 
-| field           | type                                 | notes                                            |
-| --------------- | ------------------------------------ | ------------------------------------------------ |
-| id              | uuid PK                              |                                                  |
-| projectId       | uuid FK -> Project                   |                                                  |
-| mode            | enum(FAST, ACCURATE)                 |                                                  |
-| params          | jsonb                                | sheet w/h, kerf, spacing, margin, rotation rules |
-| status          | enum(PENDING, RUNNING, DONE, FAILED) |                                                  |
-| utilization     | float?                               | 0–1                                              |
-| wastePercent    | float?                               |                                                  |
-| sheetsRequired  | int?                                 |                                                  |
-| estimatedWeight | float?                               |                                                  |
-| estimatedCost   | float?                               |                                                  |
-| error           | text?                                |                                                  |
+| field           | type                                 | notes                                                                                                                                                                 |
+| --------------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| id              | uuid PK                              |                                                                                                                                                                       |
+| projectId       | uuid FK -> Project                   |                                                                                                                                                                       |
+| mode            | enum(FAST, ACCURATE)                 |                                                                                                                                                                       |
+| params          | jsonb                                | **immutable snapshot copied from `NestingParameters` at nest time** (FT-060) — keeps a `NestingResult` reproducible even if the project's parameters change afterward |
+| status          | enum(PENDING, RUNNING, DONE, FAILED) |                                                                                                                                                                       |
+| utilization     | float?                               | 0–1                                                                                                                                                                   |
+| wastePercent    | float?                               |                                                                                                                                                                       |
+| sheetsRequired  | int?                                 |                                                                                                                                                                       |
+| estimatedWeight | float?                               |                                                                                                                                                                       |
+| estimatedCost   | float?                               |                                                                                                                                                                       |
+| error           | text?                                |                                                                                                                                                                       |
 
 ### Sheet — one row per produced sheet in a job
 
@@ -328,9 +361,10 @@ Keyed by `userId`. Holds default sheet size, kerf, units, locale, theme as
 jsonb defaults.
 
 **Relations:** `User 1—N Project 1—N UploadedFile`, `UploadedFile 1—N DetectedPart`,
-`Project 1—N ConfirmedPart`, `Project 1—N NestingJob 1—N Sheet`, `Project 1—1 Report`. All foreign
-keys enforced; cascade on project delete (and `UploadedFile` delete cascades its `DetectedPart`s,
-while `ConfirmedPart`s — being project-owned snapshots — survive a file delete).
+`Project 1—N ConfirmedPart`, `Project 1—1 NestingParameters`, `Project 1—N NestingJob 1—N Sheet`,
+`Project 1—1 Report`. All foreign keys enforced; cascade on project delete (and `UploadedFile` delete
+cascades its `DetectedPart`s, while `ConfirmedPart`s — being project-owned snapshots — survive a file
+delete).
 
 **Decision — placements as `jsonb` vs a `Placement` table:** chose jsonb.
 Placements are read/written as a whole result and never queried individually; a
@@ -354,6 +388,7 @@ Prisma or React.
 | `ParseService`             | parts    | owns the parse **workflow** (storage read, status transition, transaction, persist); **delegates** algorithms to pure components. `StorageService.get` -> `DxfParser.parse` (pure) -> `detectParts` (pure) -> `ParsedDrawing` value object -> persist `DetectedPart[]` (the only part-writer). Invocation-agnostic (sync now, worker later). Also owns confirm/edit/delete. |
 | `DxfParser` (port)         | parts    | pure adapter over `dxf-parser@1.1.2` (R10 isolation): bytes -> normalized `RawGeometry` (closed entities + `$INSUNITS`->mm); no DB, no library AST leak                                                                                                                                                                                                                     |
 | `detectParts` (pure fn)    | parts    | pure: `RawGeometry` -> `ParsedDrawing` (one `DetectedPartCandidate` per closed entity + `ParseWarning[]`); CCW normalize, bbox, circle->polygon. No I/O, no Prisma                                                                                                                                                                                                          |
+| `NestingParametersService` | nesting  | get-or-defaults + validated **upsert** of the per-project sheet/constraints config (the mutable source of truth FT-060 snapshots); ownership via `ProjectService`; missing row → `DEFAULT_NESTING_PARAMETERS`, not `NOT_FOUND`                                                                                                                                              |
 | `NestingService`           | nesting  | orchestrate job: group compatible parts, run strategy, persist Sheets + metrics                                                                                                                                                                                                                                                                                             |
 | `RectanglePackingStrategy` | nesting  | FAST mode (bbox shelf/skyline packing)                                                                                                                                                                                                                                                                                                                                      |
 | `PolygonNestingStrategy`   | nesting  | ACCURATE / experimental (NFP-based)                                                                                                                                                                                                                                                                                                                                         |
