@@ -24,6 +24,15 @@ export default function ProjectOverviewLoading() {
           <Skeleton key={i} className="h-10 w-full" />
         ))}
       </div>
+      <div className="flex flex-col gap-4">
+        <Skeleton className="h-6 w-48" />
+        <div className="grid gap-4 sm:grid-cols-3">
+          {Array.from({ length: 9 }).map((_, i) => (
+            <Skeleton key={i} className="h-14 w-full" />
+          ))}
+        </div>
+        <Skeleton className="h-8 w-36" />
+      </div>
     </main>
   )
 }

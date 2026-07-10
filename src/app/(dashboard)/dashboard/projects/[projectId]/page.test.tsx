@@ -4,7 +4,7 @@ import { cleanup, render, screen } from "@testing-library/react"
 
 import type { ServerSession } from "@/server/auth/session"
 import { requireUser } from "@/server/auth/session"
-import { projectService, uploadService } from "@/server/di"
+import { nestingParametersService, projectService, uploadService } from "@/server/di"
 import { notFound } from "next/navigation"
 import { err, ok } from "@/server/result"
 import type { Project } from "@/server/db"
@@ -21,6 +21,7 @@ vi.mock("@/server/auth/session", () => ({ requireUser: vi.fn() }))
 vi.mock("@/server/di", () => ({
   projectService: { get: vi.fn() },
   uploadService: { list: vi.fn() },
+  nestingParametersService: { getForProject: vi.fn() },
 }))
 vi.mock("next/navigation", () => ({
   notFound: vi.fn(() => {
@@ -51,11 +52,15 @@ vi.mock("@/modules/uploads/components/uploaded-file-list", () => ({
 vi.mock("@/modules/uploads/components/file-upload", () => ({
   FileUpload: () => <div data-testid="file-upload" />,
 }))
+vi.mock("@/modules/nesting/components/nesting-parameters-form", () => ({
+  NestingParametersForm: () => <div data-testid="nesting-form" />,
+}))
 vi.mock("@/config/env", () => ({ env: { MAX_UPLOAD_BYTES: 100, MAX_UPLOAD_FILES: 3 } }))
 vi.mock("./upload-actions", () => ({
   uploadFilesAction: vi.fn(),
   deleteUploadedFileAction: vi.fn(),
 }))
+vi.mock("./nesting-parameters-actions", () => ({ saveNestingParametersAction: vi.fn() }))
 
 const { default: ProjectOverviewPage } = await import("./page")
 
@@ -79,11 +84,13 @@ const aProject: Project = {
 const requireUserMock = vi.mocked(requireUser)
 const get = vi.mocked(projectService.get)
 const listFiles = vi.mocked(uploadService.list)
+const getParams = vi.mocked(nestingParametersService.getForProject)
 const notFoundMock = vi.mocked(notFound)
 
 beforeEach(() => {
   requireUserMock.mockResolvedValue(authedSession)
   listFiles.mockResolvedValue(ok([]))
+  getParams.mockResolvedValue(ok({} as never))
 })
 
 afterEach(() => {

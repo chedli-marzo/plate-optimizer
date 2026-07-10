@@ -2,6 +2,8 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import { getFormatter, getTranslations } from "next-intl/server"
 
+import { NestingParametersForm } from "@/modules/nesting/components/nesting-parameters-form"
+import { nestingParamsErrorPresentation } from "@/modules/nesting/map-nesting-params-error"
 import { ProjectLifecycleActions } from "@/modules/projects/components/project-lifecycle-actions"
 import { ProjectStatusBadge } from "@/modules/projects/components/project-status-badge"
 import { RenameProjectField } from "@/modules/projects/components/rename-project-field"
@@ -17,7 +19,7 @@ import { uploadErrorPresentation } from "@/modules/uploads/map-upload-error"
 import { toUploadedFileView } from "@/modules/uploads/uploaded-file-view"
 import { env } from "@/config/env"
 import { requireUser } from "@/server/auth/session"
-import { projectService, uploadService } from "@/server/di"
+import { nestingParametersService, projectService, uploadService } from "@/server/di"
 
 import {
   archiveProjectAction,
@@ -25,6 +27,7 @@ import {
   renameProjectAction,
   restoreProjectAction,
 } from "../actions"
+import { saveNestingParametersAction } from "./nesting-parameters-actions"
 import { deleteUploadedFileAction, uploadFilesAction } from "./upload-actions"
 
 /**
@@ -77,6 +80,11 @@ export default async function ProjectOverviewPage({
   // A file-list fault is not a page 404 — the summary still renders; the section shows an inline
   // error (never the `cause`). The project itself resolved above, so this is a rare infra case.
   const filesResult = await uploadService.list(user.id, project.id)
+
+  // Nesting parameters: reuse the already-resolved `project.id` (no extra ownership lookup — the
+  // service still owner-checks). A missing row returns the defaults; only an INTERNAL is an error.
+  const tNesting = await getTranslations("nesting")
+  const paramsResult = await nestingParametersService.getForProject(user.id, project.id)
 
   return (
     <main className="mx-auto flex w-full max-w-4xl flex-col gap-8 p-4 py-10">
@@ -148,6 +156,24 @@ export default async function ProjectOverviewPage({
         ) : (
           <p role="alert" className="text-sm text-destructive">
             {tUploads(uploadErrorPresentation[filesResult.error.code].key)}
+          </p>
+        )}
+      </section>
+
+      <section className="flex flex-col gap-4">
+        <div className="flex flex-col gap-1">
+          <h2 className="text-lg font-semibold">{tNesting("form.title")}</h2>
+          <p className="text-sm text-muted-foreground">{tNesting("form.description")}</p>
+        </div>
+        {paramsResult.ok ? (
+          <NestingParametersForm
+            projectId={project.id}
+            defaultValues={paramsResult.value}
+            action={saveNestingParametersAction}
+          />
+        ) : (
+          <p role="alert" className="text-sm text-destructive">
+            {tNesting(nestingParamsErrorPresentation[paramsResult.error.code].key)}
           </p>
         )}
       </section>

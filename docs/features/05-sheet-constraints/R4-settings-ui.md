@@ -280,7 +280,21 @@ Per the R-doc convention (Unit/Integration/E2E; heavy suites finalize in R5).
       feature module. _(all)_
 - [ ] `pnpm typecheck`, `pnpm lint`, `pnpm build`, `pnpm test`, `format:check` pass.
 
-**Status: PLANNED — not implemented. Await user "go" / "go c1".**
+**Status: R4 COMPLETE (2026-07-10).** C1 `nesting` i18n namespace (en/fr, 37 keys parity) · C2
+`NestingParametersForm` (RHF `useForm<z.input, unknown, NestingParametersFields>`, `toFormValues`
+null→"", local `NumberField` + inline native `<select>`, `savedOnce && !isDirty` success, 4 RTL
+tests) · C3 wired into `[projectId]/page.tsx` (RSC `getForProject` → form / inline INTERNAL, not 404)
+
+- loading skeleton + page.test mock updated. Full suite 575 tests green; typecheck / lint / build /
+  format pass. User owns git — commits per the messages above; branch `feat/ft-050-r4-settings-ui`
+  merges locally into `feat/ft-050-sheet-constraints`.
+
+* **Typing gotcha:** zod `z.coerce` + RHF needs the 3-generic `useForm<z.input<schema>, unknown,
+NestingParametersFields>` (input/context/output) — casting `field.value` alone left a
+  resolver input≠output type error.
+* **Page precision:** imported `nestingParamsErrorPresentation` from `map-nesting-params-error` (not
+  the `@/modules/nesting` barrel) so the RSC/jsdom test doesn't pull the `server-only` service — the
+  `map-upload-error` precedent.
 
 > **Next:** R5 — tests + wrap-up: `tests/e2e/nesting-parameters-auth.spec.ts` (unauth `GET`/`PUT` →
 > JSON 401), the acceptance/DoD sweep for FT-050, and the parent-doc status flip to COMPLETE.
