@@ -1,6 +1,9 @@
 # FT-050 — Sheet & Cutting Constraints
 
-**Status:** PLANNED — parent doc + decisions locked (2026-07-10). Not implemented.
+**Status:** COMPLETE — R1–R5 done (schema+migration, repo+service+validators+DI, route+action, settings
+UI, tests+wrap-up). One item consciously deferred: real-Postgres integration tests for the
+upsert/cascade (no PG test harness — see R5; `@@unique` live-verified at R1·C2). Uncommitted per-R until
+the user commits + opens the single feature PR `feat/ft-050-sheet-constraints → develop`.
 **Depends on:** FT-020 (a `Project` owns its data; `ProjectService` ownership + status machine),
 FT-000 (env, DI, i18n, gates). Independent of FT-040 — parameters can be configured before parts are
 confirmed; only **FT-060 nesting** requires both confirmed parts **and** saved parameters.
