@@ -316,5 +316,58 @@
         "cancel": "Annuler"
       }
     }
+  },
+  "nesting": {
+    "validation": {
+      "idInvalid": "Identifiant de projet invalide.",
+      "sheetWidthPositive": "La largeur de la tôle doit être supérieure à 0.",
+      "sheetHeightPositive": "La hauteur de la tôle doit être supérieure à 0.",
+      "sheetThicknessPositive": "L'épaisseur de la tôle doit être supérieure à 0.",
+      "densityPositive": "La densité du matériau doit être supérieure à 0.",
+      "kerfNonNegative": "La saignée ne peut pas être négative.",
+      "minSpacingNonNegative": "L'espacement minimal ne peut pas être négatif.",
+      "edgeMarginNonNegative": "La marge de bord ne peut pas être négative.",
+      "pricePositive": "Le prix par tôle ne peut pas être négatif.",
+      "materialRequired": "Saisissez un matériau ou laissez le champ vide.",
+      "materialMax": "Le nom du matériau est trop long.",
+      "rotationModeInvalid": "Choisissez une politique de rotation."
+    },
+    "errors": {
+      "notFound": "Projet introuvable.",
+      "invalidFields": "Certaines valeurs sont invalides. Vérifiez le formulaire.",
+      "generic": "Une erreur s'est produite. Veuillez réessayer."
+    },
+    "form": {
+      "title": "Tôle et contraintes de découpe",
+      "description": "Définissez la tôle brute et les règles de découpe utilisées lors de l'imbrication des pièces de ce projet.",
+      "groups": {
+        "sheet": "Tôle",
+        "constraints": "Contraintes de découpe"
+      },
+      "fields": {
+        "sheetWidth": "Largeur",
+        "sheetHeight": "Hauteur",
+        "sheetThickness": "Épaisseur",
+        "material": "Matériau",
+        "pricePerSheet": "Prix par tôle",
+        "materialDensity": "Densité",
+        "kerf": "Saignée",
+        "minSpacing": "Espacement minimal",
+        "edgeMargin": "Marge de bord",
+        "rotationMode": "Politique de rotation"
+      },
+      "units": {
+        "mm": "mm",
+        "kgm3": "kg/m³"
+      },
+      "optional": "Facultatif",
+      "rotation": {
+        "none": "Aucune rotation",
+        "step90": "Pas de 90°",
+        "free": "Libre"
+      },
+      "save": "Enregistrer les paramètres",
+      "success": "Paramètres enregistrés."
+    }
   }
 }
