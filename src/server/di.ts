@@ -2,6 +2,8 @@ import "server-only"
 
 import { createId } from "@paralleldrive/cuid2"
 
+import { createNestingParametersService, type NestingParametersService } from "@/modules/nesting"
+import { bindNestingParametersRepository } from "@/modules/nesting/repositories/nesting-parameters.repository"
 import { detectParts } from "@/modules/parts/detection/detect-parts"
 import { bindConfirmedPartRepository } from "@/modules/parts/repositories/confirmed-part.repository"
 import { bindDetectedPartRepository } from "@/modules/parts/repositories/detected-part.repository"
@@ -102,4 +104,15 @@ export const parseService: ParseService = createParseService({
   bindDetected: bindDetectedPartRepository,
   bindFileStatus,
   withTransaction,
+})
+
+/**
+ * Real {@link NestingParametersService} (FT-050 · R2) — the per-project sheet/constraints config
+ * service. Reuses the `projectService` singleton as the ownership port (it structurally satisfies the
+ * service's `ProjectAccessPort`). No transaction/status writer to inject — saving parameters is a
+ * single-row upsert that never advances `Project.status`.
+ */
+export const nestingParametersService: NestingParametersService = createNestingParametersService({
+  repo: bindNestingParametersRepository(prisma),
+  projects: projectService,
 })

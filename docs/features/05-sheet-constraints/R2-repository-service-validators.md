@@ -340,6 +340,12 @@ Per the R-doc convention (Unit/Integration/E2E; heavy suites finalize in R5).
       (ADR-012 boundaries lint clean). _(all)_
 - [ ] `pnpm typecheck`, `pnpm lint`, `pnpm build`, `pnpm test`, `format:check` pass.
 
-**Status: PLANNED — not implemented. Await user "go" / "go c1".**
+**Status: R2 COMPLETE (2026-07-10).** C1 validators + `DEFAULT_NESTING_PARAMETERS` (26 tests) · C2
+`NestingParametersRepository` (findByProject/upsert, 5 tests) · C3 `NestingParametersService`
+(getForProject saved-or-defaults, saveForProject validate+upsert, local `ProjectAccessPort`, no tx /
+no status) + `nestingParamsErrorPresentation` + barrel + DI (reuses `projectService`, 6 tests). Full
+suite 551 tests green; typecheck / lint / build / format pass. User owns git (each commit per the
+messages above; branch `feat/ft-050-r2-repository-service-validators` merges locally into
+`feat/ft-050-sheet-constraints`).
 
 > **Next:** R3 — `GET`/`PUT /api/nesting-parameters` + `saveNestingParametersAction` (thin adapters over the service). Parameters persist in `NestingParameters`; FT-060 snapshots them into `NestingJob.params` at nest time.
