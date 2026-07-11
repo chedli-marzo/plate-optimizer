@@ -434,22 +434,40 @@ determinism)
 
 ## Definition of Done for R3
 
-- [ ] `NestingJobRepository` (`findById`/`listByProject`/`create`) + `SheetRepository`
+- [x] `NestingJobRepository` (`findById`/`listByProject`/`create`) + `SheetRepository`
       (`createMany`/`listByJob`) — scoped, `Result`, no policy, no own tx, `Json ↔ value` at the
       boundary; binders exported. _(C1)_
-- [ ] `NestingService` (`run`/`getJob`/`listJobs`) — the only nesting-writer + workflow owner: ownership
+- [x] `NestingService` (`run`/`getJob`/`listJobs`) — the only nesting-writer + workflow owner: ownership
       → `NOT_READY`/`TOO_COMPLEX`/`PART_TOO_LARGE` gating → `RunSnapshot` (geometry once) → pure
       `pack` + `computeMetrics` → **one-tx** persist (`DONE`) or a `FAILED` job (`PART_TOO_LARGE`) →
       advance-once post-commit. Upholds the metrics + lifecycle invariants (writes `DONE`/`FAILED`
       directly). _(C2)_
-- [ ] `NestingError` + non-enumerating `nestingErrorPresentation`; `runNestingSchema`/`jobIdSchema`
-      (cuid2). _(C2)_
-- [ ] `MAX_NESTING_PARTS` env cap; `nestingService` wired in `server/di.ts`; arch §3 synced. _(C3)_
-- [ ] No cross-module import inside `modules/nesting` (structural ports only; `di.ts` composes);
+- [x] `NestingError` + non-enumerating `nestingErrorPresentation`; `runNestingSchema`/`jobIdSchema`
+      (cuid). _(C2)_
+- [x] `MAX_NESTING_PARTS` env cap; `nestingService` wired in `server/di.ts`; arch §3 synced. _(C3)_
+- [x] No cross-module import inside `modules/nesting` (structural ports only; `di.ts` composes);
       DB access only via repositories; strategy/metrics stay pure. _(architecture gates)_
-- [ ] `pnpm typecheck`, `lint`, `format:check`, `test`, `build` pass.
+- [x] `pnpm typecheck`, `lint`, `format:check`, `test`, `build` pass.
 
-**Status: PLANNED.**
+**Status: R3 COMPLETE (2026-07-11).** C1: `NestingJobRepository` (`findById` unscoped / `listByProject`
+createdAt-desc / `create`; `snapshot` Json↔`RunSnapshot`; write-once, no update/delete) + `SheetRepository`
+(`createMany` / `listByJob` index-asc; `placements` Json↔`Placement[]`) — binders exported. C2:
+`NestingService` (`run`/`getJob`/`listJobs`); `run` = owner-check → nesting-ready gate → `TOO_COMPLEX`
+cap → params + parts → `RunSnapshot` (geometry once) → rotation-aware `PART_TOO_LARGE` pre-check (writes
+a `FAILED` job) → pure `pack` + `computeMetrics` → one-tx `DONE` job + sheets → advance-once post-commit
+(non-fatal). `NestingError` + `nestingErrorPresentation` + `runNestingSchema`/`jobIdSchema`. C3:
+`MAX_NESTING_PARTS` (default 5000), `nestingService` DI singleton, arch §3 synced. Full gate green:
+typecheck / lint / format:check (ours) / test (**646**, +34) / build. Commit msgs: C1 `feat(nesting): add
+NestingJob + Sheet repositories` · C2 `feat(nesting): add NestingService + NestingError + run validators`
+· C3 `feat(nesting): wire NestingService into DI + part-count cap + arch sync`.
+
+> **Implementation notes:** (1) `fitsUsableSheet` replicates the R2 packer's footprint convention exactly
+> (`w + gap ≤ usableW`, 90° swap when `rotationMode ≠ NONE`) so the pre-check and the packer's precondition
+> never disagree. (2) `PART_TOO_LARGE` writes its `FAILED` job via the **base** `jobs.create` (one row, no
+> tx); only the `DONE` path needs the tx. (3) `parameters` reuses the sibling `NestingParametersService`
+> (intra-module) — its own owner-check is a harmless second resolve. (4) `run` returns `loadResult` (a
+> `sheets.listByJob` re-read) so the aggregate carries the DB-generated sheet ids. (5) ids are cuid **v1**
+> (`z.cuid()`, `@default(cuid())`), not cuid2.
 
 > **Next:** R4 — `POST /api/nesting` (`{ projectId }` → `run` → job) + `GET /api/nesting/[id]` (`getJob`
 > poll) + `runNestingAction` (thin action; validation-family split Option B) — auth → validate →

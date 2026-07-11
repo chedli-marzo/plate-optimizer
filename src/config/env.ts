@@ -54,6 +54,11 @@ const serverSchema = z
     MAX_DXF_ENTITIES: z.coerce.number().int().positive().default(20_000),
     MAX_ENTITY_VERTICES: z.coerce.number().int().positive().default(10_000),
     DXF_CIRCLE_SEGMENTS: z.coerce.number().int().positive().default(64),
+    // Nesting work cap (FT-060 · R3) — bounds the expanded placement count (Σ part quantities) so a
+    // synchronous FAST run stays inside the serverless timeout (risk R2). A run over the cap fails fast
+    // with TOO_COMPLEX before packing. Injected into `NestingService` at the DI call site; never read
+    // inside the module.
+    MAX_NESTING_PARTS: z.coerce.number().int().positive().default(5_000),
   })
   .superRefine((val, ctx) => {
     const driver = val.STORAGE_DRIVER

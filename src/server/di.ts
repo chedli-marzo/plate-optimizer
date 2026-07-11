@@ -2,8 +2,16 @@ import "server-only"
 
 import { createId } from "@paralleldrive/cuid2"
 
-import { createNestingParametersService, type NestingParametersService } from "@/modules/nesting"
+import {
+  createNestingParametersService,
+  createNestingService,
+  type NestingParametersService,
+  type NestingService,
+  rectanglePackingStrategy,
+} from "@/modules/nesting"
+import { bindNestingJobRepository } from "@/modules/nesting/repositories/nesting-job.repository"
 import { bindNestingParametersRepository } from "@/modules/nesting/repositories/nesting-parameters.repository"
+import { bindSheetRepository } from "@/modules/nesting/repositories/sheet.repository"
 import { detectParts } from "@/modules/parts/detection/detect-parts"
 import { bindConfirmedPartRepository } from "@/modules/parts/repositories/confirmed-part.repository"
 import { bindDetectedPartRepository } from "@/modules/parts/repositories/detected-part.repository"
@@ -115,4 +123,28 @@ export const parseService: ParseService = createParseService({
 export const nestingParametersService: NestingParametersService = createNestingParametersService({
   repo: bindNestingParametersRepository(prisma),
   projects: projectService,
+})
+
+/**
+ * Real {@link NestingService} (FT-060 · R3) — the nesting **workflow owner** and only writer of
+ * `NestingJob`/`Sheet`. The job/sheet repos are bound to the `prisma` singleton for reads and passed as
+ * binders (`bindJobs`/`bindSheets`) so the service can re-bind them to its own `withTransaction` for the
+ * atomic persist (the `ParseService` pattern). `parts` is the confirmed-part repo satisfying the local
+ * `ConfirmedPartsPort` (a `ConfirmedPartView` is structurally a `ConfirmedPartRow`); `parameters` reuses
+ * the sibling `nestingParametersService` (always resolves — defaults when unsaved); `projects` is the
+ * ownership + status-advance port. `strategy` is the pure FAST packer (swap in ACCURATE here later);
+ * `now` is the injected clock (`RunSnapshot.generatedAt`), and `maxParts` is the env work cap.
+ */
+export const nestingService: NestingService = createNestingService({
+  jobs: bindNestingJobRepository(prisma),
+  bindJobs: bindNestingJobRepository,
+  sheets: bindSheetRepository(prisma),
+  bindSheets: bindSheetRepository,
+  parts: bindConfirmedPartRepository(prisma),
+  parameters: nestingParametersService,
+  projects: projectService,
+  strategy: rectanglePackingStrategy,
+  now: () => new Date(),
+  maxParts: env.MAX_NESTING_PARTS,
+  withTransaction,
 })
