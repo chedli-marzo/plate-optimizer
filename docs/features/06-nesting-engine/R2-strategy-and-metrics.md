@@ -390,7 +390,24 @@ feat(nesting): add computeMetrics + strategy/metrics unit tests
 - [ ] `pnpm typecheck`, `lint` (boundaries incl. parts→shared, no cross-module import), `format:check`,
       `test`, `build` pass.
 
-**Status: PLANNED — not implemented. Await user "go" / "go c1".**
+**Status: R2 COMPLETE (2026-07-11).** C1: geometry contract relocated to `src/shared/utils/geometry/`
+(+ `polygonArea`); `modules/parts/domain/geometry.ts` re-exports the 3 types (zero churn). C2:
+`nesting-algorithm` constants (`fast-v1`) + `domain/nesting-plan.ts` + `domain/run-snapshot.ts` +
+`orderParts` + `rectanglePackingStrategy` (skyline bottom-left — a MaxRects-equivalent behind the seam;
+`gap = kerf + minSpacing` gutter; `edgeMargin` offset; `rotationMode` 0/90; first-fit multi-sheet;
+total/pure/deterministic) + `polygonNestingStrategy` stub + barrel. C3: `computeMetrics` (true polygon
+area, per-sheet, weight mm³→m³, cost-or-null) + barrel. **Pure** (purity-grep matches imports/calls, not
+prose) + deterministic (coordinate snapshot). Full gate green: typecheck / lint (parts→shared allowed,
+no cross-module) / format:check / test (**612**, +37) / build. Commit msgs: C1 `refactor(geometry):
+relocate geometry contract to shared/utils/geometry + add polygonArea` · C2 `feat(nesting): add pure
+RectanglePackingStrategy + strategy value objects` · C3 `feat(nesting): add computeMetrics +
+strategy/metrics unit tests`.
+
+> **Implementation notes:** (1) packer is **skyline bottom-left**, not full MaxRects — simpler, correct,
+> deterministic, swappable behind the interface. (2) `NestingPlan = { sheets }` (placement only); metrics
+> is a separate `computeMetrics`. (3) `pack` is total+pure — `PART_TOO_LARGE` is R3's guard; the strategy
+> only throws a defensive precondition `Error`. (4) `Placement.x,y` = sheet-space position of the part's
+> **bbox min corner**. (5) purity-grep must match import/call patterns, not the words in doc comments.
 
 > **Next:** R3 — `NestingJobRepository` + `SheetRepository` + `NestingService` (owner-check →
 > `NOT_READY`/`TOO_COMPLEX`/`PART_TOO_LARGE` pre-check → assemble `RunSnapshot` → `pack` → `computeMetrics`

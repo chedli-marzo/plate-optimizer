@@ -29,3 +29,8 @@ export type { RunSnapshot, SnapshotPart } from "./domain/run-snapshot"
 export { orderParts, type OrderedItem } from "./strategy/ordering"
 export { rectanglePackingStrategy } from "./strategy/rectangle-packing-strategy"
 export { polygonNestingStrategy } from "./strategy/polygon-nesting-strategy"
+export {
+  computeMetrics,
+  type NestingMetrics,
+  type ComputeMetricsInput,
+} from "./metrics/compute-metrics"
