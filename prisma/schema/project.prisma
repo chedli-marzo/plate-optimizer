@@ -26,6 +26,7 @@ model Project {
   files             UploadedFile[]     // FT-030 · R1 — file children (cascade delete)
   confirmedParts    ConfirmedPart[]    // FT-040 · R1 — user-owned parts (cascade delete)
   nestingParameters NestingParameters? // FT-050 · R1 — per-project nesting config (1-1, cascade delete)
+  nestingJobs       NestingJob[]       // FT-060 · R1 — immutable nesting runs (cascade delete)
 
   @@index([userId, deletedAt, archivedAt, createdAt(sort: Desc)])
 }

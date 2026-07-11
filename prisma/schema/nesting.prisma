@@ -32,3 +32,56 @@ model NestingParameters {
   createdAt       DateTime     @default(now())
   updatedAt       DateTime     @updatedAt
 }
+
+// ─── Nesting jobs (FT-060 · R1) ──────────────────────────────────────────────
+// Immutable result of one nesting run (see docs/features/06-nesting-engine/…). A run
+// inserts one NestingJob + its Sheets in one tx (R3); re-nesting inserts a NEW job —
+// never an in-place edit (immutability = one row per run, not a lock column).
+// `snapshot` is the structured, versioned RunSnapshot (parameters + strategy +
+// algorithmVersion + geometry ONCE); Sheet.placements are lightweight {partId,x,y,rotation}
+// refs into it. Both Json, re-typed at the repo boundary (R3). Metrics nullability spans
+// DONE (populated) vs FAILED (null) — the invariant is upheld in NestingService, not here.
+
+enum NestingMode {
+  FAST // bounding-box rectangle packing (MVP). ACCURATE / AI added later.
+}
+
+enum NestingJobStatus {
+  PENDING // reserved for the async (Inngest) path
+  RUNNING // reserved for the async path
+  DONE // sync MVP writes this or FAILED directly
+  FAILED
+}
+
+model NestingJob {
+  id              String           @id @default(cuid())
+  projectId       String
+  project         Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  createdByUserId String? // the actor who triggered the run (audit); SetNull keeps the job if the user is removed
+  createdBy       User?            @relation(fields: [createdByUserId], references: [id], onDelete: SetNull)
+  mode            NestingMode
+  status          NestingJobStatus
+  snapshot        Json // structured RunSnapshot (params + strategy + algorithmVersion + geometry once) — re-typed in the repo
+  utilization     Float? // DONE: populated · FAILED: null (invariant in the service)
+  wastePercent    Float?
+  sheetsRequired  Int?
+  estimatedWeight Float?
+  estimatedCost   Float? // null when pricePerSheet unset, even on DONE
+  error           String? // user-safe NestingError code token (FAILED only)
+  createdAt       DateTime         @default(now())
+
+  sheets Sheet[]
+
+  @@index([projectId, createdAt(sort: Desc)])
+}
+
+model Sheet {
+  id           String     @id @default(cuid())
+  nestingJobId String
+  nestingJob   NestingJob @relation(fields: [nestingJobId], references: [id], onDelete: Cascade)
+  index        Int // 0-based sheet number, stable order
+  placements   Json // Placement[] = { partId, x, y, rotation } refs — geometry is on the job snapshot
+  utilization  Float
+
+  @@index([nestingJobId, index])
+}

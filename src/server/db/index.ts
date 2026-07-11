@@ -13,6 +13,8 @@ export type {
   FileStatus,
   DetectedEntityType,
   RotationMode,
+  NestingMode,
+  NestingJobStatus,
 } from "@/generated/prisma/enums"
 export type {
   Project,
@@ -20,6 +22,8 @@ export type {
   DetectedPart,
   ConfirmedPart,
   NestingParameters,
+  NestingJob,
+  Sheet,
 } from "@/generated/prisma/client"
 // The Prisma namespace (type-only) — repositories need `Prisma.InputJsonValue` to write `Json`
 // columns without reaching past the seam into `@/generated/prisma` (ADR-012).
