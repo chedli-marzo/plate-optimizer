@@ -274,7 +274,21 @@ feat(nesting): apply add_nesting_jobs migration and sync architecture docs
       strategy) synced. _(C2)_
 - [ ] `pnpm typecheck`, `lint`, `build`, `test`, `format:check` pass.
 
-**Status: PLANNED — not implemented. Await user "go" / "go c1".**
+**Status: R1 COMPLETE (2026-07-11).** C1: `nesting.prisma` += `NestingJob` + `Sheet` +
+`NestingMode{FAST}` / `NestingJobStatus{PENDING,RUNNING,DONE,FAILED}`; `Project.nestingJobs` +
+`User.nestingJobs` back-relations; `server/db` type-only re-exports; `db:generate` run. C2: migration
+`20260711151054_add_nesting_jobs` (8th) via read-only diff, **applied to Neon (ep-odd-river — the dev
+DB; see URL-drift note)**; `migrate status` up to date, drift diff empty, both tables queryable;
+architecture-design §2 (`NestingJob`/`Sheet` shipped shape + metrics/lifecycle invariants + Relations
+`User 1—N NestingJob` SetNull) + §3 (`NestingService` only-writer, `RectanglePackingStrategy` bbox,
+`computeMetrics`) synced. Full gate green: typecheck / lint / format:check / test (575) / build. Commit
+msgs: C1 `feat(nesting): add NestingJob + Sheet models and nesting enums` · C2 `feat(nesting): apply
+add_nesting_jobs migration and sync architecture docs`.
+
+> **DB note (2026-07-11):** before C2, `.env` `DATABASE_URL` (runtime, ep-odd-river) and `DIRECT_URL`
+> (migrations, ep-polished-cell) had drifted to **different** Neon DBs, so the dev DB lacked the FT-050
+> `NestingParameters` table. Fixed by aligning `DIRECT_URL` → ep-odd-river + deploying the pending FT-050
+> migration; `add_nesting_jobs` then applied cleanly to the same DB. See memory `neon-db-url-drift`.
 
 > **Next:** R2 — the pure `RectanglePackingStrategy` (bbox MaxRects/skyline-BL) + `computeMetrics` →
 > `NestingPlan`, with the `RunSnapshot`/`NestingInput` value objects (no Prisma/clock/RNG).
