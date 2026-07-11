@@ -286,19 +286,32 @@ Nothing new in `modules/nesting` — R4 is transport only.
 
 ## Definition of Done for R4
 
-- [ ] `app/api/nesting/http.ts` — `unauthorized`/`badRequest`/`readJson`/`nestingErrorResponse`
+- [x] `app/api/nesting/http.ts` — `unauthorized`/`badRequest`/`readJson`/`nestingErrorResponse`
       (5xx-only logging, no `cause` leak). _(C1)_
-- [ ] `POST /api/nesting` — thin: session → `runNestingSchema` → `nestingService.run` → `201` +
+- [x] `POST /api/nesting` — thin: session → `runNestingSchema` → `nestingService.run` → `201` +
       `Location` (`{ job, sheets }`) or mapped error; `runtime = "nodejs"`. _(C1)_
-- [ ] `GET /api/nesting/[id]` — thin: session → `jobIdSchema` (`await ctx.params`) →
+- [x] `GET /api/nesting/[id]` — thin: session → `jobIdSchema` (`await ctx.params`) →
       `nestingService.getJob` → `200` or mapped error. _(C1)_
-- [ ] `runNestingAction` — `requireUser` → validate → `nestingService.run` → validation/`errors.*`
+- [x] `runNestingAction` — `requireUser` → validate → `nestingService.run` → validation/`errors.*`
       split → `revalidatePath(detail)`; returns `{ ok, job, sheets }`. _(C2)_
-- [ ] No business logic in routes/action (all in the R3 service); no HTTP self-call; the client supplies
+- [x] No business logic in routes/action (all in the R3 service); no HTTP self-call; the client supplies
       only the id. _(architecture gates)_
-- [ ] `pnpm typecheck`, `lint`, `format:check`, `test`, `build` pass.
+- [x] `pnpm typecheck`, `lint`, `format:check`, `test`, `build` pass.
 
-**Status: PLANNED.**
+**Status: R4 COMPLETE (2026-07-11).** C1: `app/api/nesting/http.ts` (`unauthorized`/`badRequest`/
+`readJson`/`nestingErrorResponse`) + `POST /api/nesting` (session → `runNestingSchema` → `run` → **201 +
+`Location: /api/nesting/{id}`**, body `{ job, sheets }`) + `GET /api/nesting/[id]` (`jobIdSchema` on
+`await ctx.params` → `getJob` → 200). C2: `[projectId]/nesting-actions.ts` `runNestingAction` (`requireUser`
+→ `runNestingSchema` → `run` → validation/`errors.*` split → `revalidatePath(detail)` → `{ ok, job,
+sheets }`). Build registers `ƒ /api/nesting` + `ƒ /api/nesting/[id]`. Full gate green: typecheck / lint /
+format:check / test (**664**, +18) / build. Commit msgs: C1 `feat(nesting): add POST /api/nesting + GET
+/api/nesting/[id] routes` · C2 `feat(nesting): add runNestingAction dashboard server action`.
+
+> **Implementation notes:** (1) `POST` returns **201 + `Location`** (a run persists a `NestingJob`
+> resource with a poll URL) — deliberately unlike the parse route's 200. (2) response shape `{ job, sheets }`
+> for both `POST` and `GET` (the `NestingResult` aggregate). (3) no `listJobs` action — the R5 detail page
+> (a Server Component) reads the latest job through the service at render; the action is only the mutation.
+> (4) i18n messages for the emitted `errors.*`/`validation.*` keys land in R5.
 
 > **Next:** R5 — the project-detail trigger UI (a **Nest** control gated on `PARTS_READY`, a run-pending
 > state, and a latest-job metrics summary) + i18n (`nesting` namespace: the `errors.*`/`validation.*`
