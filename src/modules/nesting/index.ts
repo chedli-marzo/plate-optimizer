@@ -11,6 +11,23 @@ export {
   validateNestingParameters,
 } from "./validators/nesting-parameters-validators"
 export { nestingParamsErrorPresentation } from "./map-nesting-params-error"
+// FT-060 · R3 — nesting engine service + errors + validators (wired in DI at C3).
+export {
+  createNestingService,
+  type NestingService,
+  type NestingError,
+  type NestingErrorCode,
+  type NestingResult,
+  type NestingJobView,
+  type SheetView,
+} from "./services/nesting.service"
+export { nestingErrorPresentation } from "./map-nesting-error"
+export {
+  runNestingSchema,
+  jobIdSchema,
+  type RunNestingRequest,
+  type JobIdParam,
+} from "./validators/nesting-run-validators"
 // FT-060 · R2 — pure packing engine (value objects + strategies). No I/O; wired in R3.
 export {
   ALGORITHM_VERSION,
