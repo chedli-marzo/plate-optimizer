@@ -150,12 +150,12 @@ this is what makes "matches on-screen" true, not just approximately.
 
 ## Definition of Done for R1
 
-- [ ] `@react-pdf/renderer` added; renders under React 19 (smoke `%PDF-`) — or pdfkit fallback recorded.
-- [ ] `toReportModel` pure/total/deterministic (no clock; `runAt = job.createdAt`), unit-tested incl.
+- [x] `@react-pdf/renderer` added; renders under React 19 (smoke `%PDF-`) — or pdfkit fallback recorded.
+- [x] `toReportModel` pure/total/deterministic (no clock; `runAt = job.createdAt`), unit-tested incl.
       unpriced + null-material + multi-sheet.
-- [ ] `ReportDocument` + `renderReportPdf` deterministic; sheets drawn from the shared `polygonToSvgPath` + the shared Y-flip (frames each sheet identically to FT-070); render smoke green.
-- [ ] Public barrel (`modules/reports/index.ts`) exports `toReportModel`, `renderReportPdf`, and the
+- [x] `ReportDocument` + `renderReportPdf` deterministic; sheets drawn from the shared `polygonToSvgPath` + the shared Y-flip (frames each sheet identically to FT-070); render smoke green.
+- [x] Public barrel (`modules/reports/index.ts`) exports `toReportModel`, `renderReportPdf`, and the
       `ReportModel` types (server-consumed in R2).
-- [ ] Gate green: `pnpm typecheck`, `lint`, `format:check`, `test`.
+- [x] Gate green: `pnpm typecheck`, `lint`, `format:check`, `test`.
 
-**Status: PLANNED.**
+**Status: COMPLETE (2026-07-12).** @react-pdf/renderer 4.5.1 verified under React 19 (`%PDF-` smoke incl. Svg/Path); `toSheetLayout`+`LayoutView` moved to `shared/reporting` (structural input; FT-070 unchanged) + `shared/reporting/theme`; pure `toReportModel`; `ReportDocument`+`renderReportPdf` (baked Y-flip, golden geometry snapshot). Gate green.

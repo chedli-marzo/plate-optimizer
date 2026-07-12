@@ -135,11 +135,11 @@ No new env, no new table, no migration.
 
 ## Definition of Done for R2
 
-- [ ] `ReportService.generate` — owned load, `NOT_READY` for non-`DONE`, build+render, returns
+- [x] `ReportService.generate` — owned load, `NOT_READY` for non-`DONE`, build+render, returns
       `{ body, filename }`; **no status write**; never throws across its boundary; never imports the PDF engine.
-- [ ] `GET /api/reports/[jobId]` — `nodejs` runtime; 401/400/404/409 + 200 `application/pdf` attachment;
+- [x] `GET /api/reports/[jobId]` — `nodejs` runtime; 401/400/404/409 + 200 `application/pdf` attachment;
       no `cause` leak; validated `jobId`.
-- [ ] `ReportError` + presentation map; DI wired (nesting + project ports + renderer); no new env/table.
-- [ ] Handler + service tests green; gate green: `pnpm typecheck`, `lint`, `format:check`, `test`.
+- [x] `ReportError` + presentation map; DI wired (nesting + project ports + renderer); no new env/table.
+- [x] Handler + service tests green; gate green: `pnpm typecheck`, `lint`, `format:check`, `test`.
 
-**Status: PLANNED.**
+**Status: COMPLETE (2026-07-12).** `ReportService.generate` (own→NOT_READY-if-not-DONE→render, stateless, engine injected); `GET /api/reports/[jobId]` (nodejs, streams application/pdf attachment); `reportErrorPresentation`; `reports` i18n (pdf.* + errors.*); DI wired (reuses nesting+project services). Handler+service+error-map tests green.

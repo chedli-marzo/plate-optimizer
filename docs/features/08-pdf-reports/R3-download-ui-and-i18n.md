@@ -110,11 +110,11 @@ Add a `reports` namespace:
 
 ## Definition of Done for R3
 
-- [ ] "Download report" link on `[projectId]` for a latest `DONE` job → `/api/reports/{jobId}`; absent
+- [x] "Download report" link on `[projectId]` for a latest `DONE` job → `/api/reports/{jobId}`; absent
       otherwise; server-rendered anchor (no client JS), dark-mode + responsive.
-- [ ] `reports` i18n namespace complete (`en`/`fr`): `download`, `errors.*`, and the `pdf.*` label bundle
+- [x] `reports` i18n namespace complete (`en`/`fr`): `download`, `errors.*`, and the `pdf.*` label bundle
       the route passes into `renderReportPdf`; no hardcoded strings.
-- [ ] `page.test.tsx` extended (link present for `DONE`, absent otherwise) + green.
-- [ ] Gate green: `pnpm typecheck`, `lint`, `format:check`, `test`.
+- [x] `page.test.tsx` extended (link present for `DONE`, absent otherwise) + green.
+- [x] Gate green: `pnpm typecheck`, `lint`, `format:check`, `test`.
 
-**Status: PLANNED.**
+**Status: COMPLETE (2026-07-12).** Server-rendered `<a download href=/api/reports/{id}>` on project detail, shown only for a latest DONE job (no client JS); `reports.download` i18n (en/fr). `page.test` asserts link present for DONE / absent for FAILED + never-nested.
