@@ -14,6 +14,7 @@ model User {
   sessions      Session[]
   accounts      Account[]
   projects      Project[]
+  nestingJobs   NestingJob[] // FT-060 · R1 — jobs this user triggered (createdBy, SetNull on delete)
 }
 
 model Session {

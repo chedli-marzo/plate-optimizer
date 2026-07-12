@@ -316,5 +316,191 @@
         "cancel": "Annuler"
       }
     }
+  },
+  "nesting": {
+    "validation": {
+      "idInvalid": "Identifiant de projet invalide.",
+      "sheetWidthPositive": "La largeur de la tôle doit être supérieure à 0.",
+      "sheetHeightPositive": "La hauteur de la tôle doit être supérieure à 0.",
+      "sheetThicknessPositive": "L'épaisseur de la tôle doit être supérieure à 0.",
+      "densityPositive": "La densité du matériau doit être supérieure à 0.",
+      "kerfNonNegative": "La saignée ne peut pas être négative.",
+      "minSpacingNonNegative": "L'espacement minimal ne peut pas être négatif.",
+      "edgeMarginNonNegative": "La marge de bord ne peut pas être négative.",
+      "pricePositive": "Le prix par tôle ne peut pas être négatif.",
+      "materialRequired": "Saisissez un matériau ou laissez le champ vide.",
+      "materialMax": "Le nom du matériau est trop long.",
+      "rotationModeInvalid": "Choisissez une politique de rotation."
+    },
+    "errors": {
+      "notFound": "Projet introuvable.",
+      "notReady": "Confirmez au moins une pièce avant l'imbrication.",
+      "partTooLarge": "Une pièce est plus grande que la tôle utile. Augmentez la taille de la tôle ou réduisez la pièce.",
+      "tooComplex": "Trop de pièces à imbriquer en une seule fois. Réduisez les quantités et réessayez.",
+      "invalidFields": "Certaines valeurs sont invalides. Vérifiez le formulaire.",
+      "generic": "Une erreur s'est produite. Veuillez réessayer."
+    },
+    "run": {
+      "title": "Imbrication",
+      "description": "Placez les pièces confirmées du projet sur des tôles et calculez le taux d'utilisation, les chutes, le poids et le coût.",
+      "button": "Imbriquer les pièces",
+      "running": "Imbrication…",
+      "disabledHint": "Confirmez au moins une pièce avant de pouvoir imbriquer.",
+      "empty": "Ce projet n'a pas encore été imbriqué.",
+      "summary": {
+        "title": "Dernier résultat d'imbrication",
+        "sheets": "Tôles",
+        "utilization": "Utilisation",
+        "waste": "Chutes",
+        "weight": "Poids",
+        "cost": "Coût",
+        "created": "Exécuté le",
+        "costNotComputed": "Non calculé"
+      },
+      "status": {
+        "done": "Terminé",
+        "failed": "Échec"
+      },
+      "failed": {
+        "reasonLabel": "Raison"
+      },
+      "units": {
+        "kg": "kg"
+      }
+    },
+    "form": {
+      "title": "Tôle et contraintes de découpe",
+      "description": "Définissez la tôle brute et les règles de découpe utilisées lors de l'imbrication des pièces de ce projet.",
+      "groups": {
+        "sheet": "Tôle",
+        "constraints": "Contraintes de découpe"
+      },
+      "fields": {
+        "sheetWidth": "Largeur",
+        "sheetHeight": "Hauteur",
+        "sheetThickness": "Épaisseur",
+        "material": "Matériau",
+        "pricePerSheet": "Prix par tôle",
+        "materialDensity": "Densité",
+        "kerf": "Saignée",
+        "minSpacing": "Espacement minimal",
+        "edgeMargin": "Marge de bord",
+        "rotationMode": "Politique de rotation"
+      },
+      "units": {
+        "mm": "mm",
+        "kgm3": "kg/m³"
+      },
+      "optional": "Facultatif",
+      "rotation": {
+        "none": "Aucune rotation",
+        "step90": "Pas de 90°",
+        "free": "Libre"
+      },
+      "save": "Enregistrer les paramètres",
+      "success": "Paramètres enregistrés."
+    },
+    "viewer": {
+      "title": "Aperçu de la découpe",
+      "sheetLabel": "Tôle {n}",
+      "zoomIn": "Zoom avant",
+      "zoomOut": "Zoom arrière",
+      "reset": "Réinitialiser la vue",
+      "sheetTablist": "Sélection de la tôle",
+      "invalidData": "Données de découpe invalides."
+    }
+  },
+  "parts": {
+    "errors": {
+      "notFound": "Introuvable. L'élément a peut-être été supprimé.",
+      "alreadyParsing": "Ce fichier est déjà en cours d'analyse. Veuillez attendre la fin.",
+      "parseFailed": "Impossible d'analyser ce fichier. Vérifiez qu'il s'agit d'un DXF valide et réessayez.",
+      "tooComplex": "Ce dessin est trop complexe à analyser. Simplifiez-le et réessayez.",
+      "invalidFields": "Certains champs sont invalides. Veuillez les vérifier et réessayer.",
+      "generic": "Une erreur est survenue. Veuillez réessayer."
+    },
+    "validation": {
+      "idInvalid": "Identifiant invalide.",
+      "listScope": "Fournissez exactement un fichier ou un projet.",
+      "quantityInvalid": "La quantité doit être un nombre entier.",
+      "quantityMin": "La quantité doit être d'au moins 1.",
+      "thicknessPositive": "L'épaisseur doit être supérieure à 0.",
+      "materialRequired": "Le matériau est requis.",
+      "materialMax": "Le matériau ne doit pas dépasser 64 caractères.",
+      "rotationRange": "La rotation doit être comprise entre 0 et 360 degrés."
+    },
+    "parseError": {
+      "unreadable": "Ce fichier n'a pas pu être lu comme un DXF.",
+      "tooComplex": "Ce dessin est trop complexe à analyser.",
+      "parserError": "Impossible d'analyser ce fichier."
+    },
+    "warning": {
+      "title": "Certaines entités ont été ignorées",
+      "unsupportedEntity": "Entité non prise en charge — non détectée comme pièce.",
+      "openLoop": "Contour ouvert — le tracé ne se referme pas.",
+      "degenerate": "Forme dégénérée — impossible de former une pièce valide.",
+      "detail": "{entityType} · référence {handle}",
+      "dismiss": "Ignorer"
+    },
+    "entity": {
+      "lwpolyline": "Polyligne LW",
+      "polyline": "Polyligne",
+      "circle": "Cercle"
+    },
+    "review": {
+      "title": "Pièces",
+      "description": "Analysez chaque fichier, examinez les pièces détectées et confirmez-les pour l'imbrication."
+    },
+    "parse": {
+      "parse": "Analyser",
+      "reparse": "Ré-analyser",
+      "parsing": "Analyse…",
+      "summary": "{parts, plural, one {# pièce} other {# pièces}} détectée(s) · {warnings, plural, one {# avertissement} other {# avertissements}}"
+    },
+    "detected": {
+      "title": "Pièces détectées",
+      "empty": "Aucune pièce détectée dans ce fichier.",
+      "confirm": "Confirmer",
+      "dimensions": "{w} × {h} mm"
+    },
+    "confirm": {
+      "title": "Confirmer la pièce",
+      "description": "Renseignez les champs de fabrication pour cette pièce.",
+      "submit": "Confirmer",
+      "cancel": "Annuler",
+      "success": "Pièce confirmée.",
+      "fields": {
+        "quantity": "Quantité",
+        "thickness": "Épaisseur (mm)",
+        "material": "Matériau",
+        "rotation": "Rotation (°)"
+      }
+    },
+    "edit": {
+      "title": "Modifier la pièce",
+      "description": "Mettez à jour les champs de fabrication de cette pièce.",
+      "submit": "Enregistrer",
+      "success": "Pièce mise à jour."
+    },
+    "confirmed": {
+      "title": "Pièces confirmées",
+      "empty": "Confirmez les pièces détectées pour préparer l'imbrication.",
+      "columns": {
+        "preview": "Aperçu",
+        "quantity": "Quantité",
+        "thickness": "Épaisseur (mm)",
+        "material": "Matériau",
+        "rotation": "Rotation (°)",
+        "actions": "Actions"
+      },
+      "edit": "Modifier",
+      "delete": "Supprimer",
+      "deleteConfirm": {
+        "title": "Supprimer cette pièce ?",
+        "description": "Cette action supprime définitivement la pièce confirmée. Elle est irréversible.",
+        "confirm": "Supprimer",
+        "cancel": "Annuler"
+      }
+    }
   }
 }

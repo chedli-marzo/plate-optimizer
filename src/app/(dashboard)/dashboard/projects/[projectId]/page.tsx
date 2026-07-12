@@ -2,22 +2,46 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import { getFormatter, getTranslations } from "next-intl/server"
 
+import { canNest, toJobSummary, toSheetLayout } from "@/modules/nesting"
+import { NestControl } from "@/modules/nesting/components/nest-control"
+import { NestingJobSummary } from "@/modules/nesting/components/nesting-job-summary"
+import { SheetLayout } from "@/modules/nesting/components/sheet-layout"
+import { SheetLayoutViewer } from "@/modules/nesting/components/sheet-layout-viewer"
+import { NestingParametersForm } from "@/modules/nesting/components/nesting-parameters-form"
+import { nestingErrorPresentation } from "@/modules/nesting/map-nesting-error"
+import { nestingParamsErrorPresentation } from "@/modules/nesting/map-nesting-params-error"
 import { ProjectLifecycleActions } from "@/modules/projects/components/project-lifecycle-actions"
 import { ProjectStatusBadge } from "@/modules/projects/components/project-status-badge"
 import { RenameProjectField } from "@/modules/projects/components/rename-project-field"
 import { StatusStepper } from "@/modules/projects/components/status-stepper"
 import { PROJECT_ROUTES } from "@/modules/projects/constants/project-routes"
-import { canArchive, canDelete, canRestore } from "@/modules/projects/domain/project-status"
+import {
+  canArchive,
+  canDelete,
+  canRestore,
+  isActive,
+} from "@/modules/projects/domain/project-status"
 import { projectErrorPresentation } from "@/modules/projects/map-project-error"
 import { statusPresentation } from "@/modules/projects/status-presentation"
 import { projectValidators } from "@/modules/projects/validators"
+import { ConfirmedPartsTable } from "@/modules/parts/components/confirmed-parts-table"
+import { DetectedPartsGrid } from "@/modules/parts/components/detected-parts-grid"
+import { FileReviewPanel } from "@/modules/parts/components/file-review-panel"
+import { partErrorPresentation } from "@/modules/parts/map-part-error"
+import { FileStatusBadge } from "@/modules/uploads/components/file-status-badge"
 import { FileUpload } from "@/modules/uploads/components/file-upload"
 import { UploadedFileList } from "@/modules/uploads/components/uploaded-file-list"
 import { uploadErrorPresentation } from "@/modules/uploads/map-upload-error"
 import { toUploadedFileView } from "@/modules/uploads/uploaded-file-view"
 import { env } from "@/config/env"
 import { requireUser } from "@/server/auth/session"
-import { projectService, uploadService } from "@/server/di"
+import {
+  nestingParametersService,
+  nestingService,
+  projectService,
+  uploadService,
+  parseService,
+} from "@/server/di"
 
 import {
   archiveProjectAction,
@@ -25,6 +49,14 @@ import {
   renameProjectAction,
   restoreProjectAction,
 } from "../actions"
+import { runNestingAction } from "./nesting-actions"
+import { saveNestingParametersAction } from "./nesting-parameters-actions"
+import {
+  confirmPartAction,
+  deleteConfirmedPartAction,
+  parseAction,
+  updateConfirmedPartAction,
+} from "./parts-actions"
 import { deleteUploadedFileAction, uploadFilesAction } from "./upload-actions"
 
 /**
@@ -77,6 +109,32 @@ export default async function ProjectOverviewPage({
   // A file-list fault is not a page 404 — the summary still renders; the section shows an inline
   // error (never the `cause`). The project itself resolved above, so this is a rare infra case.
   const filesResult = await uploadService.list(user.id, project.id)
+  const files = filesResult.ok ? filesResult.value : []
+
+  // Parts review reads (FT-040 · R6). Detected parts only for PARSED files (UPLOADED has none,
+  // PARSING is mid-flight, FAILED shows its error) — a small, bounded fan-out (file count is capped
+  // by env.MAX_UPLOAD_FILES). A read fault degrades one section inline, never a page 404, never `cause`.
+  const parsedFiles = files.filter((file) => file.status === "PARSED")
+  const tParts = await getTranslations("parts")
+  const [detectedResults, confirmedResult] = await Promise.all([
+    Promise.all(parsedFiles.map((file) => parseService.listDetected(user.id, file.id))),
+    parseService.listConfirmed(user.id, project.id),
+  ])
+  const detectedByFile = new Map(parsedFiles.map((file, i) => [file.id, detectedResults[i]!]))
+
+  // Nesting parameters: reuse the already-resolved `project.id` (no extra ownership lookup — the
+  // service still owner-checks). A missing row returns the defaults; only an INTERNAL is an error.
+  const tNesting = await getTranslations("nesting")
+  const paramsResult = await nestingParametersService.getForProject(user.id, project.id)
+
+  // Latest nesting job — the aggregate (job + sheets) in one owned call (FT-070). Feeds BOTH the metrics
+  // summary and the layout viewer; `null` means never nested. A fault renders an inline section error,
+  // never a page 404 — the project already resolved. The Nest control is gated on nesting-readiness + an
+  // active (non-archived) project; the service stays the authority.
+  const latestResult = await nestingService.getLatestJob(user.id, project.id)
+  const latestJob = latestResult.ok ? latestResult.value : null
+  const layout = latestJob ? toSheetLayout(latestJob) : null
+  const nestingDisabled = !canNest(project.status) || !isActive(project)
 
   return (
     <main className="mx-auto flex w-full max-w-4xl flex-col gap-8 p-4 py-10">
@@ -98,10 +156,9 @@ export default async function ProjectOverviewPage({
           </div>
         </div>
       </div>
-
       <StatusStepper status={project.status} />
 
-      <dl className="grid gap-4 sm:grid-cols-2">
+      <dl className="grid gap-4 sm:grid-cols-4">
         <div className="flex flex-col gap-1">
           <dt className="text-xs font-medium text-muted-foreground">
             {t("overview.summary.status")}
@@ -148,6 +205,125 @@ export default async function ProjectOverviewPage({
         ) : (
           <p role="alert" className="text-sm text-destructive">
             {tUploads(uploadErrorPresentation[filesResult.error.code].key)}
+          </p>
+        )}
+      </section>
+
+      <section className="flex flex-col gap-4">
+        <div className="flex flex-col gap-1">
+          <h2 className="text-lg font-semibold">{tNesting("form.title")}</h2>
+          <p className="text-sm text-muted-foreground">{tNesting("form.description")}</p>
+        </div>
+        {paramsResult.ok ? (
+          <NestingParametersForm
+            projectId={project.id}
+            defaultValues={paramsResult.value}
+            action={saveNestingParametersAction}
+          />
+        ) : (
+          <p role="alert" className="text-sm text-destructive">
+            {tNesting(nestingParamsErrorPresentation[paramsResult.error.code].key)}
+          </p>
+        )}
+      </section>
+
+      <section className="flex flex-col gap-4">
+        <div className="flex flex-col gap-1">
+          <h2 className="text-lg font-semibold">{tParts("review.title")}</h2>
+          <p className="text-sm text-muted-foreground">{tParts("review.description")}</p>
+        </div>
+
+        {files.map((file) => {
+          const detected = detectedByFile.get(file.id)
+          return (
+            <FileReviewPanel
+              key={file.id}
+              projectId={project.id}
+              fileId={file.id}
+              fileName={file.originalName}
+              status={file.status}
+              parseError={file.parseError}
+              statusBadge={<FileStatusBadge status={file.status} />}
+              action={parseAction}
+            >
+              {file.status === "PARSED" ? (
+                detected?.ok ? (
+                  <DetectedPartsGrid
+                    parts={detected.value}
+                    projectId={project.id}
+                    action={confirmPartAction}
+                  />
+                ) : (
+                  <p role="alert" className="text-sm text-destructive">
+                    {tParts(partErrorPresentation[detected?.error.code ?? "INTERNAL"].key)}
+                  </p>
+                )
+              ) : null}
+            </FileReviewPanel>
+          )
+        })}
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-base font-semibold">{tParts("confirmed.title")}</h3>
+          {confirmedResult.ok ? (
+            <ConfirmedPartsTable
+              parts={confirmedResult.value}
+              projectId={project.id}
+              updateAction={updateConfirmedPartAction}
+              deleteAction={deleteConfirmedPartAction}
+            />
+          ) : (
+            <p role="alert" className="text-sm text-destructive">
+              {tParts(partErrorPresentation[confirmedResult.error.code].key)}
+            </p>
+          )}
+        </div>
+      </section>
+
+      <section className="flex flex-col gap-4">
+        <div className="flex flex-col gap-1">
+          <h2 className="text-lg font-semibold">{tNesting("run.title")}</h2>
+          <p className="text-sm text-muted-foreground">{tNesting("run.description")}</p>
+        </div>
+        <NestControl projectId={project.id} action={runNestingAction} disabled={nestingDisabled} />
+        {latestResult.ok ? (
+          <>
+            <NestingJobSummary job={latestJob ? toJobSummary(latestJob.job) : null} />
+            {latestJob?.job.status === "DONE" && layout ? (
+              layout.sheets.length > 0 ? (
+                <SheetLayoutViewer
+                  sheets={layout.sheets.map((sheet) => ({
+                    index: sheet.index,
+                    label: tNesting("viewer.sheetLabel", { n: sheet.index + 1 }),
+                  }))}
+                  labels={{
+                    zoomIn: tNesting("viewer.zoomIn"),
+                    zoomOut: tNesting("viewer.zoomOut"),
+                    reset: tNesting("viewer.reset"),
+                    sheetTablist: tNesting("viewer.sheetTablist"),
+                  }}
+                  renderedSheets={layout.sheets.map((sheet) => (
+                    <SheetLayout
+                      key={sheet.index}
+                      sheet={sheet}
+                      sheetWidth={layout.sheetWidth}
+                      sheetHeight={layout.sheetHeight}
+                      edgeMargin={layout.edgeMargin}
+                      label={tNesting("viewer.sheetLabel", { n: sheet.index + 1 })}
+                    />
+                  ))}
+                />
+              ) : (
+                // DONE with zero sheets = invalid persisted data (FT-060: DONE ⇒ ≥1 sheet). Fail loud.
+                <p role="alert" className="text-sm text-destructive">
+                  {tNesting("viewer.invalidData")}
+                </p>
+              )
+            ) : null}
+          </>
+        ) : (
+          <p role="alert" className="text-sm text-destructive">
+            {tNesting(nestingErrorPresentation[latestResult.error.code].key)}
           </p>
         )}
       </section>

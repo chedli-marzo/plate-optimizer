@@ -33,6 +33,22 @@ const SESSION_UPDATE_AGE = 60 * 60 * 24 // ~1 day — rolling refresh on activit
  * `@/server/db/prisma` singleton path — ESLint-enforced). `server-only` keeps this out
  * of any client bundle.
  */
+/**
+ * Origins Better Auth accepts for CSRF / origin checks. Always the configured `BETTER_AUTH_URL`; on
+ * Vercel we additionally trust the deployment's OWN Vercel-issued URLs — the production alias, the
+ * stable per-branch alias, and the current per-deploy URL — so auth works on every preview build
+ * without hardcoding random deploy hashes. These come from Vercel System Environment Variables, so it
+ * is real, first-party origins only — never a `*.vercel.app` wildcard. Deduped; hostnames without a
+ * scheme are promoted to `https://`.
+ */
+const trustedOrigins = Array.from(
+  new Set(
+    [env.BETTER_AUTH_URL, env.VERCEL_PROJECT_PRODUCTION_URL, env.VERCEL_BRANCH_URL, env.VERCEL_URL]
+      .filter((host): host is string => Boolean(host))
+      .map((host) => (host.startsWith("http") ? host : `https://${host}`)),
+  ),
+)
+
 export const auth = betterAuth({
   appName: "plate-optimizer", // namespaces the session cookie — avoids cross-app collisions
   database: prismaAdapter(prisma, { provider: "postgresql" }),
@@ -122,8 +138,8 @@ export const auth = betterAuth({
       secure: isProduction,
     },
   },
-  // Protocol-qualified origin (z.url() guarantees it) for CSRF/origin checks.
-  trustedOrigins: [env.BETTER_AUTH_URL],
+  // Protocol-qualified origins for CSRF/origin checks — see `trustedOrigins` above.
+  trustedOrigins,
   databaseHooks: {
     user: {
       create: {

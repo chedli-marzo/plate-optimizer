@@ -1,0 +1,87 @@
+// ─── Nesting parameters (FT-050 · R1) ────────────────────────────────────────
+// ONE row per Project (see docs/features/05-sheet-constraints/05-sheet-constraints.md
+// § Domain Model). The MUTABLE source of truth for the sheet definition + cutting
+// constraints. FT-060 SNAPSHOTS these values into an immutable NestingJob at nest
+// time — editing here never mutates a past job. Cascade-child of Project; the
+// @@unique(projectId) makes "one set per project" a schema guarantee and doubles
+// as the findByProject lookup index. Scalar-only (no Json/geometry). Ranges are
+// validated by Zod in the service (R2), NEVER here — this schema is validation- and
+// authorization-ignorant. Config defaults live in the app constant
+// DEFAULT_NESTING_PARAMETERS (R2), NOT as DB @defaults (single source of truth).
+
+enum RotationMode {
+  NONE // part keeps its imported orientation
+  STEP_90 // 0 / 90 / 180 / 270 allowed
+  FREE // nester may rotate to any angle
+}
+
+model NestingParameters {
+  id              String       @id @default(cuid())
+  projectId       String       @unique
+  project         Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  sheetWidth      Float // mm, > 0 (validated in the service)
+  sheetHeight     Float // mm, > 0
+  sheetThickness  Float // mm, > 0
+  material        String? // TEXT, optional, length 1..64 when present; FK at FT-080 (no enum)
+  pricePerSheet   Float? // optional, >= 0 (P3: cost = sheets × pricePerSheet, FT-070)
+  materialDensity Float // kg/m³, > 0 (P3b: weight = area × thickness × density, FT-070)
+  kerf            Float // mm, >= 0
+  minSpacing      Float // mm, >= 0
+  edgeMargin      Float // mm, >= 0
+  rotationMode    RotationMode // nesting policy consumed by FT-060
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+}
+
+// ─── Nesting jobs (FT-060 · R1) ──────────────────────────────────────────────
+// Immutable result of one nesting run (see docs/features/06-nesting-engine/…). A run
+// inserts one NestingJob + its Sheets in one tx (R3); re-nesting inserts a NEW job —
+// never an in-place edit (immutability = one row per run, not a lock column).
+// `snapshot` is the structured, versioned RunSnapshot (parameters + strategy +
+// algorithmVersion + geometry ONCE); Sheet.placements are lightweight {partId,x,y,rotation}
+// refs into it. Both Json, re-typed at the repo boundary (R3). Metrics nullability spans
+// DONE (populated) vs FAILED (null) — the invariant is upheld in NestingService, not here.
+
+enum NestingMode {
+  FAST // bounding-box rectangle packing (MVP). ACCURATE / AI added later.
+}
+
+enum NestingJobStatus {
+  PENDING // reserved for the async (Inngest) path
+  RUNNING // reserved for the async path
+  DONE // sync MVP writes this or FAILED directly
+  FAILED
+}
+
+model NestingJob {
+  id              String           @id @default(cuid())
+  projectId       String
+  project         Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  createdByUserId String? // the actor who triggered the run (audit); SetNull keeps the job if the user is removed
+  createdBy       User?            @relation(fields: [createdByUserId], references: [id], onDelete: SetNull)
+  mode            NestingMode
+  status          NestingJobStatus
+  snapshot        Json // structured RunSnapshot (params + strategy + algorithmVersion + geometry once) — re-typed in the repo
+  utilization     Float? // DONE: populated · FAILED: null (invariant in the service)
+  wastePercent    Float?
+  sheetsRequired  Int?
+  estimatedWeight Float?
+  estimatedCost   Float? // null when pricePerSheet unset, even on DONE
+  error           String? // user-safe NestingError code token (FAILED only)
+  createdAt       DateTime         @default(now())
+
+  sheets Sheet[]
+
+  @@index([projectId, createdAt(sort: Desc)])
+}
+
+model Sheet {
+  id           String     @id @default(cuid())
+  nestingJobId String
+  nestingJob   NestingJob @relation(fields: [nestingJobId], references: [id], onDelete: Cascade)
+  index        Int // 0-based sheet number, stable order
+  placements   Json // Placement[] = { partId, x, y, rotation } refs — geometry is on the job snapshot
+  utilization  Float
+
+  @@index([nestingJobId, index])
+}

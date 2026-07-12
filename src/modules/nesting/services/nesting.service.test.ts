@@ -1,0 +1,387 @@
+import { beforeEach, describe, expect, it, vi } from "vitest"
+
+import type { Db } from "@/server/db"
+import { err, ok } from "@/server/result"
+
+import { DEFAULT_NESTING_PARAMETERS } from "../constants/default-nesting-parameters"
+import type { NestingParametersValues } from "../constants/default-nesting-parameters"
+import type { NestingJobView } from "../repositories/nesting-job.repository"
+import { rectanglePackingStrategy } from "../strategy/rectangle-packing-strategy"
+import { createNestingService, type ConfirmedPartRow } from "./nesting.service"
+
+/**
+ * Unit tests for `NestingService` (FT-060 · R3 · C2) with **hand-built fakes** (no `@/server/di`) and
+ * the real pure strategy + metrics (R2) — so a run exercises the whole assemble → pack → measure →
+ * persist path. `now` is injected for determinism. Real-Postgres integration is deferred (no harness).
+ */
+
+const USER = "user1234567890abcdefghijkl"
+const PROJECT = "proj1234567890abcdefghijkl"
+const JOB = "job12345678901234567890abcd"
+const NOW = new Date("2026-07-11T00:00:00.000Z")
+
+const box = (w: number, h: number) => ({ minX: 0, minY: 0, maxX: w, maxY: h })
+const squarePoly = (w: number, h: number) => [
+  { x: 0, y: 0 },
+  { x: w, y: 0 },
+  { x: w, y: h },
+  { x: 0, y: h },
+]
+
+const partRow = (id: string, w: number, h: number, quantity = 1): ConfirmedPartRow => ({
+  id,
+  polygon: squarePoly(w, h),
+  boundingBox: box(w, h),
+  quantity,
+  rotation: 0,
+})
+
+const jobView = (over: Partial<NestingJobView> = {}): NestingJobView => ({
+  id: JOB,
+  projectId: PROJECT,
+  createdByUserId: USER,
+  mode: "FAST",
+  status: "DONE",
+  snapshot: {
+    version: 1,
+    algorithmVersion: "fast-v1",
+    strategy: "FAST",
+    generatedAt: NOW.toISOString(),
+    parameters: DEFAULT_NESTING_PARAMETERS,
+    ordering: "bboxAreaDesc",
+    parts: [],
+  },
+  utilization: 0.5,
+  wastePercent: 50,
+  sheetsRequired: 1,
+  estimatedWeight: 1,
+  estimatedCost: null,
+  error: null,
+  createdAt: NOW,
+  ...over,
+})
+
+const sheetView = () => ({
+  id: "sht12345678901234567890abcd",
+  nestingJobId: JOB,
+  index: 0,
+  placements: [{ partId: "p1", x: 10, y: 10, rotation: 0 }],
+  utilization: 0.5,
+})
+
+const build = (
+  over: {
+    status?: NestingJobView["status"] | "PARTS_READY" | "NESTED"
+    parts?: readonly ConfirmedPartRow[]
+    parameters?: NestingParametersValues
+    maxParts?: number
+  } & Record<string, unknown> = {},
+) => {
+  const txJobs = { findById: vi.fn(), listByProject: vi.fn(), create: vi.fn() }
+  const txSheets = { createMany: vi.fn(), listByJob: vi.fn() }
+  const jobs = {
+    findById: vi.fn(),
+    listByProject: vi.fn(),
+    create: vi.fn(), // base repo — the FAILED (PART_TOO_LARGE) path
+  }
+  const sheets = { createMany: vi.fn(), listByJob: vi.fn() }
+
+  // Sensible happy-path defaults.
+  txJobs.create.mockResolvedValue(ok(jobView()))
+  txSheets.createMany.mockResolvedValue(ok(1))
+  sheets.listByJob.mockResolvedValue(ok([sheetView()]))
+
+  const projectStatus = (over.status as "PARTS_READY" | "NESTED") ?? "PARTS_READY"
+  const projects = {
+    get: vi.fn().mockResolvedValue(ok({ status: projectStatus })),
+    advanceStatus: vi.fn().mockResolvedValue(ok(undefined)),
+  }
+  const parts = {
+    listByProject: vi.fn().mockResolvedValue(ok(over.parts ?? [partRow("p1", 100, 100)])),
+  }
+  const parameters = {
+    getForProject: vi.fn().mockResolvedValue(ok(over.parameters ?? DEFAULT_NESTING_PARAMETERS)),
+  }
+
+  const withTransaction = <T>(fn: (tx: Db) => Promise<T>): Promise<T> => fn({} as Db)
+
+  const service = createNestingService({
+    jobs,
+    bindJobs: vi.fn(() => txJobs),
+    sheets,
+    bindSheets: vi.fn(() => txSheets),
+    parts,
+    parameters,
+    projects,
+    strategy: rectanglePackingStrategy,
+    now: () => NOW,
+    maxParts: over.maxParts ?? 5000,
+    withTransaction,
+  })
+
+  return { service, jobs, txJobs, sheets, txSheets, projects, parts, parameters, withTransaction }
+}
+
+beforeEach(() => vi.clearAllMocks())
+
+describe("run — guards", () => {
+  it("returns NOT_FOUND for a foreign/missing project", async () => {
+    const { service, projects } = build()
+    projects.get.mockResolvedValue(err({ code: "NOT_FOUND" }))
+
+    const res = await service.run(USER, PROJECT)
+
+    expect(res.ok).toBe(false)
+    if (!res.ok) expect(res.error.code).toBe("NOT_FOUND")
+  })
+
+  it("returns NOT_READY when the project has zero confirmed parts", async () => {
+    const { service, txJobs } = build({ parts: [] })
+
+    const res = await service.run(USER, PROJECT)
+
+    expect(res.ok).toBe(false)
+    if (!res.ok) expect(res.error.code).toBe("NOT_READY")
+    expect(txJobs.create).not.toHaveBeenCalled()
+  })
+
+  it("returns TOO_COMPLEX when expanded placements exceed the cap (no job written)", async () => {
+    const { service, jobs, txJobs } = build({ parts: [partRow("p1", 10, 10, 10)], maxParts: 5 })
+
+    const res = await service.run(USER, PROJECT)
+
+    expect(res.ok).toBe(false)
+    if (!res.ok) expect(res.error.code).toBe("TOO_COMPLEX")
+    expect(jobs.create).not.toHaveBeenCalled()
+    expect(txJobs.create).not.toHaveBeenCalled()
+  })
+})
+
+describe("run — PART_TOO_LARGE", () => {
+  it("persists a FAILED job (audit) and returns PART_TOO_LARGE", async () => {
+    const { service, jobs } = build({ parts: [partRow("big", 5000, 5000)] })
+    jobs.create.mockResolvedValue(ok(jobView({ status: "FAILED", error: "PART_TOO_LARGE" })))
+
+    const res = await service.run(USER, PROJECT)
+
+    expect(res.ok).toBe(false)
+    if (!res.ok) expect(res.error.code).toBe("PART_TOO_LARGE")
+    expect(jobs.create).toHaveBeenCalledTimes(1)
+    expect(jobs.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        status: "FAILED",
+        error: "PART_TOO_LARGE",
+        utilization: null,
+        sheetsRequired: null,
+      }),
+    )
+  })
+
+  it("is rotation-aware: a tall part that fits rotated (STEP_90) is NOT too large", async () => {
+    // 100 × 2000 on usable 2980 × 1480: as-is h=2000 > 1480, but swapped fits (w=2000, h=100).
+    const { service, jobs, txJobs } = build({ parts: [partRow("tall", 100, 2000)] })
+
+    const res = await service.run(USER, PROJECT)
+
+    expect(res.ok).toBe(true)
+    expect(jobs.create).not.toHaveBeenCalled() // no FAILED job
+    expect(txJobs.create).toHaveBeenCalledTimes(1) // a DONE job instead
+  })
+
+  it("rejects the same tall part when rotationMode is NONE", async () => {
+    const { service, jobs } = build({
+      parts: [partRow("tall", 100, 2000)],
+      parameters: { ...DEFAULT_NESTING_PARAMETERS, rotationMode: "NONE" },
+    })
+    jobs.create.mockResolvedValue(ok(jobView({ status: "FAILED", error: "PART_TOO_LARGE" })))
+
+    const res = await service.run(USER, PROJECT)
+
+    expect(res.ok).toBe(false)
+    if (!res.ok) expect(res.error.code).toBe("PART_TOO_LARGE")
+  })
+})
+
+describe("run — happy path", () => {
+  it("persists a DONE job + sheets, snapshots geometry once, advances status, returns the aggregate", async () => {
+    const { service, txJobs, txSheets, projects } = build({
+      parts: [partRow("p1", 100, 100), partRow("p2", 100, 100, 3)],
+    })
+
+    const res = await service.run(USER, PROJECT)
+
+    expect(res.ok).toBe(true)
+    if (res.ok) {
+      expect(res.value.job.id).toBe(JOB)
+      expect(res.value.sheets).toHaveLength(1)
+    }
+
+    const createArgs = txJobs.create.mock.calls[0]![0]
+    expect(createArgs.status).toBe("DONE")
+    expect(createArgs.createdByUserId).toBe(USER)
+    expect(createArgs.error).toBeNull()
+    expect(createArgs.sheetsRequired).toBe(1)
+    // Geometry stored ONCE per distinct part (2), NOT per expanded placement (4).
+    expect(createArgs.snapshot.parts).toHaveLength(2)
+    expect(createArgs.snapshot.generatedAt).toBe(NOW.toISOString())
+    expect(txSheets.createMany).toHaveBeenCalledTimes(1)
+    expect(projects.advanceStatus).toHaveBeenCalledWith(USER, PROJECT, "NESTED")
+  })
+
+  it("does not advance (or error) when the project is already NESTED (re-nest)", async () => {
+    const { service, projects, txJobs } = build({ status: "NESTED" })
+
+    const res = await service.run(USER, PROJECT)
+
+    expect(res.ok).toBe(true)
+    expect(txJobs.create).toHaveBeenCalledTimes(1)
+    expect(projects.advanceStatus).not.toHaveBeenCalled()
+  })
+
+  it("still succeeds when the post-commit status advance fails (non-fatal)", async () => {
+    const { service, projects } = build()
+    projects.advanceStatus.mockResolvedValue(err({ code: "INTERNAL" }))
+
+    const res = await service.run(USER, PROJECT)
+
+    expect(res.ok).toBe(true) // the job is the committed product
+  })
+
+  it("is deterministic — same inputs yield identical metrics regardless of the clock", async () => {
+    const a = build()
+    const b = build()
+    await a.service.run(USER, PROJECT)
+    await b.service.run(USER, PROJECT)
+
+    const ca = a.txJobs.create.mock.calls[0]![0]
+    const cb = b.txJobs.create.mock.calls[0]![0]
+    expect(ca.utilization).toBe(cb.utilization)
+    expect(ca.sheetsRequired).toBe(cb.sheetsRequired)
+  })
+})
+
+describe("run — atomic persist", () => {
+  it("rolls back and returns INTERNAL when the job insert fails", async () => {
+    const { service, txJobs, txSheets } = build()
+    txJobs.create.mockResolvedValue(err({ code: "UNKNOWN", cause: new Error("db") }))
+
+    const res = await service.run(USER, PROJECT)
+
+    expect(res.ok).toBe(false)
+    if (!res.ok) expect(res.error.code).toBe("INTERNAL")
+    expect(txSheets.createMany).not.toHaveBeenCalled()
+  })
+
+  it("rolls back and returns INTERNAL when the sheet insert fails", async () => {
+    const { service, txSheets } = build()
+    txSheets.createMany.mockResolvedValue(err({ code: "UNKNOWN", cause: new Error("db") }))
+
+    const res = await service.run(USER, PROJECT)
+
+    expect(res.ok).toBe(false)
+    if (!res.ok) expect(res.error.code).toBe("INTERNAL")
+  })
+})
+
+describe("getJob", () => {
+  it("composes { job, sheets } for an owned job", async () => {
+    const { service, jobs, sheets } = build()
+    jobs.findById.mockResolvedValue(ok(jobView()))
+
+    const res = await service.getJob(USER, JOB)
+
+    expect(res.ok).toBe(true)
+    if (res.ok) expect(res.value.sheets).toHaveLength(1)
+    expect(sheets.listByJob).toHaveBeenCalledWith({ nestingJobId: JOB })
+  })
+
+  it("returns NOT_FOUND for a missing job", async () => {
+    const { service, jobs } = build()
+    jobs.findById.mockResolvedValue(ok(null))
+
+    const res = await service.getJob(USER, JOB)
+
+    expect(res.ok).toBe(false)
+    if (!res.ok) expect(res.error.code).toBe("NOT_FOUND")
+  })
+
+  it("returns NOT_FOUND for a foreign job (owner-check fails, non-enumerating)", async () => {
+    const { service, jobs, projects } = build()
+    jobs.findById.mockResolvedValue(ok(jobView()))
+    projects.get.mockResolvedValue(err({ code: "NOT_FOUND" }))
+
+    const res = await service.getJob(USER, JOB)
+
+    expect(res.ok).toBe(false)
+    if (!res.ok) expect(res.error.code).toBe("NOT_FOUND")
+  })
+})
+
+describe("listJobs", () => {
+  it("returns the owned project's jobs newest-first", async () => {
+    const { service, jobs } = build()
+    jobs.listByProject.mockResolvedValue(ok([jobView()]))
+
+    const res = await service.listJobs(USER, PROJECT)
+
+    expect(res.ok).toBe(true)
+    if (res.ok) expect(res.value).toHaveLength(1)
+    expect(jobs.listByProject).toHaveBeenCalledWith({ projectId: PROJECT })
+  })
+
+  it("returns NOT_FOUND for a foreign project", async () => {
+    const { service, projects } = build()
+    projects.get.mockResolvedValue(err({ code: "NOT_FOUND" }))
+
+    const res = await service.listJobs(USER, PROJECT)
+
+    expect(res.ok).toBe(false)
+    if (!res.ok) expect(res.error.code).toBe("NOT_FOUND")
+  })
+})
+
+describe("getLatestJob", () => {
+  it("composes { job, sheets } for the newest owned job", async () => {
+    const { service, jobs } = build()
+    jobs.listByProject.mockResolvedValue(ok([jobView(), jobView({ id: "older" })]))
+
+    const res = await service.getLatestJob(USER, PROJECT)
+
+    expect(res.ok).toBe(true)
+    if (res.ok) {
+      expect(res.value?.job.id).toBe(JOB) // head = newest (repo contract)
+      expect(res.value?.sheets).toHaveLength(1)
+    }
+    expect(jobs.listByProject).toHaveBeenCalledWith({ projectId: PROJECT })
+  })
+
+  it("returns null when the project has never nested (not an error)", async () => {
+    const { service, jobs } = build()
+    jobs.listByProject.mockResolvedValue(ok([]))
+
+    const res = await service.getLatestJob(USER, PROJECT)
+
+    expect(res.ok).toBe(true)
+    if (res.ok) expect(res.value).toBeNull()
+  })
+
+  it("returns NOT_FOUND for a foreign project", async () => {
+    const { service, projects } = build()
+    projects.get.mockResolvedValue(err({ code: "NOT_FOUND" }))
+
+    const res = await service.getLatestJob(USER, PROJECT)
+
+    expect(res.ok).toBe(false)
+    if (!res.ok) expect(res.error.code).toBe("NOT_FOUND")
+  })
+
+  it("returns INTERNAL when the job list read faults", async () => {
+    const { service, jobs } = build()
+    jobs.listByProject.mockResolvedValue(err({ code: "DB", cause: new Error("boom") }))
+
+    const res = await service.getLatestJob(USER, PROJECT)
+
+    expect(res.ok).toBe(false)
+    if (!res.ok) expect(res.error.code).toBe("INTERNAL")
+  })
+})
