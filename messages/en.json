@@ -537,6 +537,7 @@
       "sheetsHeading": "Sheets",
       "sheet": "Sheet {n}",
       "sheetUtilization": "Utilization"
-    }
+    },
+    "download": "Download report"
   }
 }
