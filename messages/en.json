@@ -33,7 +33,17 @@
     "description": "Your dashboard is coming soon.",
     "signedInAs": "Signed in as {email}",
     "settingsLink": "Account settings",
-    "projectsLink": "Projects"
+    "projectsLink": "Projects",
+    "cards": {
+      "projects": {
+        "title": "Projects",
+        "description": "Create and manage your sheet-nesting projects."
+      },
+      "settings": {
+        "title": "Settings",
+        "description": "Update your account details and default preferences."
+      }
+    }
   },
   "settings": {
     "title": "Settings",
@@ -577,5 +587,22 @@
       "sheetUtilization": "Utilization"
     },
     "download": "Download report"
+  },
+  "nav": {
+    "appName": "Plate Optimizer",
+    "primary": "Primary navigation",
+    "breadcrumb": "Breadcrumb",
+    "dashboard": "Dashboard",
+    "projects": "Projects",
+    "reports": "Reports",
+    "settings": "Settings",
+    "project": "Project",
+    "soon": "Soon",
+    "account": "Account menu",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "collapseSidebar": "Collapse sidebar",
+    "expandSidebar": "Expand sidebar",
+    "search": "Search (coming soon)"
   }
 }

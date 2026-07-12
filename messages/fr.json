@@ -33,7 +33,17 @@
     "description": "Votre tableau de bord arrive bientôt.",
     "signedInAs": "Connecté en tant que {email}",
     "settingsLink": "Paramètres du compte",
-    "projectsLink": "Projets"
+    "projectsLink": "Projets",
+    "cards": {
+      "projects": {
+        "title": "Projets",
+        "description": "Créez et gérez vos projets d'imbrication de tôles."
+      },
+      "settings": {
+        "title": "Paramètres",
+        "description": "Mettez à jour votre compte et vos préférences par défaut."
+      }
+    }
   },
   "settings": {
     "title": "Paramètres",
@@ -577,5 +587,22 @@
       "sheetUtilization": "Utilisation"
     },
     "download": "Télécharger le rapport"
+  },
+  "nav": {
+    "appName": "Plate Optimizer",
+    "primary": "Navigation principale",
+    "breadcrumb": "Fil d'Ariane",
+    "dashboard": "Tableau de bord",
+    "projects": "Projets",
+    "reports": "Rapports",
+    "settings": "Paramètres",
+    "project": "Projet",
+    "soon": "Bientôt",
+    "account": "Menu du compte",
+    "openMenu": "Ouvrir le menu",
+    "closeMenu": "Fermer le menu",
+    "collapseSidebar": "Réduire la barre latérale",
+    "expandSidebar": "Développer la barre latérale",
+    "search": "Recherche (bientôt disponible)"
   }
 }
