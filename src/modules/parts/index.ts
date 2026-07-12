@@ -13,4 +13,4 @@ export type {
 } from "./domain/parsed-drawing"
 export { bySourceEntityHandle } from "./domain/part-order"
 export { detectParts } from "./detection/detect-parts"
-export { polygonToSvgPath } from "./svg/polygon-to-svg-path"
+export { polygonToSvgPath } from "@/shared/utils/geometry"

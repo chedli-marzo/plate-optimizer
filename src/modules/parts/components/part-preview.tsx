@@ -1,7 +1,8 @@
 import { cn } from "@/lib/utils"
 
+import { polygonToSvgPath } from "@/shared/utils/geometry"
+
 import type { BoundingBox, Polygon } from "../domain/geometry"
-import { polygonToSvgPath } from "../svg/polygon-to-svg-path"
 
 /**
  * SVG preview of a detected/confirmed part (FT-040 · R6 · §3) — an **isomorphic, pure** leaf

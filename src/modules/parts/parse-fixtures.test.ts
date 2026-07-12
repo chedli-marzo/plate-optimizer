@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest"
 import { createDxfParser } from "@/server/dxf"
 
 import { detectParts } from "./detection/detect-parts"
-import { polygonToSvgPath } from "./svg/polygon-to-svg-path"
+import { polygonToSvgPath } from "@/shared/utils/geometry"
 
 /**
  * FT-040 · R7 — acceptance sweep over the canonical DXF fixtures (`__fixtures__/*.dxf`), exercising the

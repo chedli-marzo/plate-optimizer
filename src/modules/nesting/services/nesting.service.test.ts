@@ -339,3 +339,49 @@ describe("listJobs", () => {
     if (!res.ok) expect(res.error.code).toBe("NOT_FOUND")
   })
 })
+
+describe("getLatestJob", () => {
+  it("composes { job, sheets } for the newest owned job", async () => {
+    const { service, jobs } = build()
+    jobs.listByProject.mockResolvedValue(ok([jobView(), jobView({ id: "older" })]))
+
+    const res = await service.getLatestJob(USER, PROJECT)
+
+    expect(res.ok).toBe(true)
+    if (res.ok) {
+      expect(res.value?.job.id).toBe(JOB) // head = newest (repo contract)
+      expect(res.value?.sheets).toHaveLength(1)
+    }
+    expect(jobs.listByProject).toHaveBeenCalledWith({ projectId: PROJECT })
+  })
+
+  it("returns null when the project has never nested (not an error)", async () => {
+    const { service, jobs } = build()
+    jobs.listByProject.mockResolvedValue(ok([]))
+
+    const res = await service.getLatestJob(USER, PROJECT)
+
+    expect(res.ok).toBe(true)
+    if (res.ok) expect(res.value).toBeNull()
+  })
+
+  it("returns NOT_FOUND for a foreign project", async () => {
+    const { service, projects } = build()
+    projects.get.mockResolvedValue(err({ code: "NOT_FOUND" }))
+
+    const res = await service.getLatestJob(USER, PROJECT)
+
+    expect(res.ok).toBe(false)
+    if (!res.ok) expect(res.error.code).toBe("NOT_FOUND")
+  })
+
+  it("returns INTERNAL when the job list read faults", async () => {
+    const { service, jobs } = build()
+    jobs.listByProject.mockResolvedValue(err({ code: "DB", cause: new Error("boom") }))
+
+    const res = await service.getLatestJob(USER, PROJECT)
+
+    expect(res.ok).toBe(false)
+    if (!res.ok) expect(res.error.code).toBe("INTERNAL")
+  })
+})

@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it } from "vitest"
 import { cleanup, render, screen } from "@testing-library/react"
 
-import { polygonToSvgPath } from "../svg/polygon-to-svg-path"
+import { polygonToSvgPath } from "@/shared/utils/geometry"
 import { PartPreview } from "./part-preview"
 
 /**

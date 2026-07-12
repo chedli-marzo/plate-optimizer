@@ -98,6 +98,15 @@ export interface NestingService {
   run(userId: string, projectId: string): Promise<Result<NestingResult, NestingError>>
   getJob(userId: string, jobId: string): Promise<Result<NestingResult, NestingError>>
   listJobs(userId: string, projectId: string): Promise<Result<NestingJobView[], NestingError>>
+  /**
+   * The latest job for an owned project as the full aggregate (job + sheets), or `null` when the project
+   * has never nested (not an error). Feeds FT-070's summary + layout viewer in one owned call. Named to
+   * parallel {@link getJob} — the domain concept is _job_ (avoids reading as a `Result<T,E>`).
+   */
+  getLatestJob(
+    userId: string,
+    projectId: string,
+  ): Promise<Result<NestingResult | null, NestingError>>
 }
 
 const EPS = 1e-6
@@ -314,6 +323,18 @@ export function createNestingService({
       const rows = await jobs.listByProject({ projectId })
       if (!rows.ok) return err(nestingError("INTERNAL", rows.error.cause))
       return ok(rows.value)
+    },
+
+    async getLatestJob(userId, projectId) {
+      const owned = await projects.get(userId, projectId)
+      if (!owned.ok) return err(mapProjectError(owned.error.code))
+
+      const rows = await jobs.listByProject({ projectId }) // newest-first (repo contract)
+      if (!rows.ok) return err(nestingError("INTERNAL", rows.error.cause))
+
+      const latest = rows.value[0]
+      if (!latest) return ok(null) // never nested — the page renders the empty state
+      return loadResult(latest)
     },
   }
 }

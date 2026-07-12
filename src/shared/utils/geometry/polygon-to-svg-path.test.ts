@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import type { Polygon } from "../domain/geometry"
+import type { Polygon } from "@/shared/utils/geometry"
 import { polygonToSvgPath } from "./polygon-to-svg-path"
 
 describe("polygonToSvgPath", () => {
