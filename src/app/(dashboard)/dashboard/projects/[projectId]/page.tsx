@@ -1,6 +1,9 @@
+import { FileDown } from "lucide-react"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { getFormatter, getTranslations } from "next-intl/server"
+
+import { buttonVariants } from "@/components/ui/button"
 
 import { canNest, toJobSummary, toSheetLayout } from "@/modules/nesting"
 import { NestControl } from "@/modules/nesting/components/nest-control"
@@ -125,6 +128,7 @@ export default async function ProjectOverviewPage({
   // Nesting parameters: reuse the already-resolved `project.id` (no extra ownership lookup — the
   // service still owner-checks). A missing row returns the defaults; only an INTERNAL is an error.
   const tNesting = await getTranslations("nesting")
+  const tReports = await getTranslations("reports")
   const paramsResult = await nestingParametersService.getForProject(user.id, project.id)
 
   // Latest nesting job — the aggregate (job + sheets) in one owned call (FT-070). Feeds BOTH the metrics
@@ -289,6 +293,15 @@ export default async function ProjectOverviewPage({
         {latestResult.ok ? (
           <>
             <NestingJobSummary job={latestJob ? toJobSummary(latestJob.job) : null} />
+            {latestJob?.job.status === "DONE" ? (
+              <a
+                href={`/api/reports/${latestJob.job.id}`}
+                className={buttonVariants({ variant: "outline", size: "sm" })}
+              >
+                <FileDown aria-hidden />
+                {tReports("download")}
+              </a>
+            ) : null}
             {latestJob?.job.status === "DONE" && layout ? (
               layout.sheets.length > 0 ? (
                 <SheetLayoutViewer
