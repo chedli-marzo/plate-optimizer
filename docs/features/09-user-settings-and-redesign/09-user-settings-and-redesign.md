@@ -1,6 +1,29 @@
 # FT-090 — User Settings + Dashboard/Project Redesign
 
-Status: **In progress** (single branch `feat/ft-090-prefs-and-redesign`, off `develop`).
+Status: 🎉 **COMPLETE 2026-07-12** — all 8 chunks on `feat/ft-090-prefs-and-redesign` (off `develop`),
+NOT pushed. Full gate green: typecheck / lint / format / test **808** / build / e2e **18**.
+
+**Scope decisions that landed as-built (differ from / refine the target design):**
+
+- **Parameters "3 cards"** → 3 grouped `<fieldset>`s (Sheet / Material / Cutting) _inside the one
+  validated client form_, not 3 separate cards — re-architecting the tested form into 3 cards was
+  out of proportion to the MVP value.
+- **MetricCards** → the existing `NestingJobSummary` metrics grid (kept; page tests pin it) plus a
+  quick-metrics strip in the hero. No duplicate metric component.
+- **Report download** = the hero's single primary action (exactly one `download` link on the page).
+- **Reports nav item** shown disabled ("soon") — reports are per-project, no index route (no routing
+  invented).
+- **Viewer** kept as-is (its own controls); surrounded by a Results `SectionCard` rather than a new
+  toolbar intercepting the client viewer.
+- Shell lives in **`src/app/(dashboard)/_shell/`** (app layer), not `shared` — it imports module route
+  constants + is a client tree, which `shared` (a leaf) may not do (ADR-012 boundaries). Generic
+  presentational pieces (`SectionCard`, `EmptyState`) DO live in `shared`.
+- Collapsibles use native `<details>`/`<summary>` (Server-Component, zero client JS) — inputs collapse
+  once the project has a DONE job; Results stays open.
+
+Original plan (below) preserved for reference.
+
+---
 
 Three bundled deliverables, one branch, committed per logical chunk (no push — user reviews then
 pushes/PRs). This doc is the source of truth for scope + locked decisions; mirrors the R-split style of
