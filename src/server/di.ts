@@ -9,6 +9,8 @@ import {
   type NestingService,
   rectanglePackingStrategy,
 } from "@/modules/nesting"
+import { createPreferencesService, type PreferencesService } from "@/modules/preferences"
+import { bindUserPreferencesRepository } from "@/modules/preferences/repositories/user-preferences.repository"
 import { createReportService, renderReportPdf, type ReportService } from "@/modules/reports"
 import { bindNestingJobRepository } from "@/modules/nesting/repositories/nesting-job.repository"
 import { bindNestingParametersRepository } from "@/modules/nesting/repositories/nesting-parameters.repository"
@@ -161,4 +163,14 @@ export const reportService: ReportService = createReportService({
   jobs: nestingService,
   projects: projectService,
   render: renderReportPdf,
+})
+
+/**
+ * Real {@link PreferencesService} (FT-090) — per-user preferences over the single `UserPreferences`
+ * row. Only the repository (bound to the `prisma` singleton) is injected: there is no ownership port
+ * (the session user is always the owner), no transaction, and no status writer — saving preferences is
+ * a single-row upsert.
+ */
+export const preferencesService: PreferencesService = createPreferencesService({
+  repo: bindUserPreferencesRepository(prisma),
 })

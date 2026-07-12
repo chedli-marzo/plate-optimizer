@@ -15,6 +15,7 @@ export type {
   RotationMode,
   NestingMode,
   NestingJobStatus,
+  PreferredUnits,
 } from "@/generated/prisma/enums"
 export type {
   Project,
@@ -24,6 +25,7 @@ export type {
   NestingParameters,
   NestingJob,
   Sheet,
+  UserPreferences,
 } from "@/generated/prisma/client"
 // The Prisma namespace (type-only) — repositories need `Prisma.InputJsonValue` to write `Json`
 // columns without reaching past the seam into `@/generated/prisma` (ADR-012).
