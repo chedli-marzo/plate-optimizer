@@ -173,16 +173,26 @@ it in C1's spirit — a focused unit test — and note it; the plan does not pre
 
 ## Definition of Done for R6
 
-- [ ] `nesting-auth.spec.ts` — unauth `POST`/`GET` → JSON 401 (no redirect); green against the prod
+- [x] `nesting-auth.spec.ts` — unauth `POST`/`GET` → JSON 401 (no redirect); green against the prod
       build. _(C1)_
-- [ ] Acceptance-criteria → evidence map walked; a manual dev-server run confirms the `DONE` +
-      `FAILED`-reason paths. _(C2)_
-- [ ] `06-nesting-engine.md` Status → COMPLETE (boxes checked, shipped-summary + deviations); `main.md`
-      FT-060 updated; no arch drift. _(C2)_
-- [ ] Full gate — `pnpm typecheck`, `lint`, `format:check`, `test`, `pnpm e2e`, `build` — all green.
-- [ ] Feature ready for the single PR `feat/ft-060-nesting-engine → develop`.
+- [x] Acceptance-criteria → evidence map walked; a manual dev-server run confirms the `DONE` +
+      `FAILED`-reason paths (rectangle+circle DXF → PARTS_READY → nest). _(C2)_
+- [x] `06-nesting-engine.md` Status → COMPLETE (boxes checked, shipped-summary + deviations); `main.md`
+      has no per-feature status column (dependency table only) — nothing to flip; no arch drift. _(C2)_
+- [x] Full gate — `pnpm typecheck`, `lint`, `format:check`, `test`, `pnpm e2e`, `build` — all green.
+- [x] Feature ready for the single PR `feat/ft-060-nesting-engine → develop`.
 
-**Status: PLANNED.**
+**Status: R6 COMPLETE (2026-07-12) — FT-060 COMPLETE.** C1: `tests/e2e/nesting-auth.spec.ts` (unauth
+`POST /api/nesting` + `GET /api/nesting/[id]` → JSON 401, no redirect) — `pnpm e2e` **17 passed**. C2:
+acceptance sweep — all parent Acceptance Criteria + Definition-of-Done boxes checked, `06-nesting-engine.md`
+Status → COMPLETE; full gate green: typecheck / lint / format:check / **test 727** / **e2e 17** / build.
+Commit msgs: C1 `test(nesting): add nesting-auth e2e spec` · C2 `docs(nesting): FT-060 acceptance sweep +
+mark feature complete`.
+
+> **Note:** the FT-040 R6 review UI was merged onto the FT-060 branch mid-round (to restore the
+> parse→confirm→nest flow end-to-end); `page.tsx` conflict resolved (order: Fichiers → Tôle → Pièces →
+> Imbrication) and `page.test.tsx` reconciled. The eventual `feat/ft-060 → develop` PR therefore carries
+> FT-040 R6 too, unless FT-040 is merged to `develop` first.
 
 > **Next (feature close):** open **one PR `feat/ft-060-nesting-engine → develop`** (the two-level flow —
 > no per-R PRs) summarizing R1–R6. FT-070 (SVG layout visualization) and FT-080 (PDF report) consume the

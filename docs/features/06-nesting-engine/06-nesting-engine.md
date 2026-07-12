@@ -1,6 +1,7 @@
 # FT-060 — Nesting Engine
 
-**Status:** PLANNED — parent doc + decisions locked (2026-07-10). Not implemented.
+**Status:** ✅ COMPLETE (2026-07-12) — R1–R6 shipped; all acceptance criteria + DoD met; full gate green
+(727 unit/handler/component/page tests + 17 e2e). See per-R plan docs for detail.
 **Depends on:** FT-040 (`ConfirmedPart` — the parts to nest, with geometry + quantity + rotation),
 FT-050 (`NestingParameters` — sheet size + kerf/spacing/margin + rotation policy, snapshotted at run
 time), FT-020 (`Project` ownership + status machine; advances `PARTS_READY → NESTED`).
@@ -9,7 +10,7 @@ time), FT-020 (`Project` ownership + status machine; advances `PARTS_READY → N
 **Feature branch:** `feat/ft-060-nesting-engine` (off `develop`). Each requirement branches off **this**
 branch (e.g. `feat/ft-060-r1-nesting-schema`) and merges back **locally** (no per-R PR); one PR —
 feature → `develop` — closes the feature (two-level flow, `CONTRIBUTING.md`).
-**Last Updated:** 2026-07-10
+**Last Updated:** 2026-07-12
 
 > Turns a project's **confirmed parts** + **nesting parameters** into an **optimized sheet layout**.
 > Groups the parts, snapshots the parameters, runs a **FAST rectangle (bounding-box) packing**
@@ -363,22 +364,22 @@ Computed from the plan + the snapshotted parameters (a pure `computeMetrics`, or
 
 ## Acceptance Criteria
 
-- [ ] Running nesting on a `PARTS_READY` project produces a persisted `NestingJob` (`DONE`) with ≥ 1
+- [x] Running nesting on a `PARTS_READY` project produces a persisted `NestingJob` (`DONE`) with ≥ 1
       `Sheet`, placements (`x,y,rotation` + geometry), and metrics (utilization, waste, sheets,
       weight, cost).
-- [ ] Parts overflow onto **multiple sheets** when they don't fit one; each sheet has its own
+- [x] Parts overflow onto **multiple sheets** when they don't fit one; each sheet has its own
       utilization.
-- [ ] The run **snapshots** parameters + part geometry — editing parameters/parts afterward does not
+- [x] The run **snapshots** parameters + part geometry — editing parameters/parts afterward does not
       change the job; **re-nesting creates a new job**, never mutates a past one.
-- [ ] `quantity` is respected (a part with qty N places N times); `rotationMode` is honored (fixed /
+- [x] `quantity` is respected (a part with qty N places N times); `rotationMode` is honored (fixed /
       90° swap).
-- [ ] First successful job advances the project `PARTS_READY → NESTED`; a later job does not error.
-- [ ] Zero confirmed parts → `NOT_READY`; a part larger than the usable sheet → `PART_TOO_LARGE`
+- [x] First successful job advances the project `PARTS_READY → NESTED`; a later job does not error.
+- [x] Zero confirmed parts → `NOT_READY`; a part larger than the usable sheet → `PART_TOO_LARGE`
       (job `FAILED`, user-safe reason); over the part cap → `TOO_COMPLEX`, no hang.
-- [ ] Ownership enforced through the project (foreign `projectId`/`jobId` → 404, no leak); the client
+- [x] Ownership enforced through the project (foreign `projectId`/`jobId` → 404, no leak); the client
       supplies no geometry.
-- [ ] Same parts + parameters → identical job (deterministic). Migration applied; arch §2/§3 updated.
-- [ ] All FT-000 gates pass (typecheck, lint, format, test, e2e, build).
+- [x] Same parts + parameters → identical job (deterministic). Migration applied; arch §2/§3 updated.
+- [x] All FT-000 gates pass (typecheck, lint, format, test, e2e, build).
 
 ---
 
@@ -428,19 +429,19 @@ report on it.**
 
 Follows `docs/definition-of-done.md`:
 
-- [ ] TypeScript strict (no `any`); ESLint incl. layer boundaries + no raw `process.env`/`console`
-- [ ] Responsive trigger UI + job summary; dark mode; i18n `en`/`fr`, no hardcoded strings
-- [ ] Meaningful, non-enumerating errors; user-safe `error` token; no `cause` leak
-- [ ] Loading (run pending) / empty (never nested) / error (`FAILED` reason) states
-- [ ] Tests — unit + handler + e2e per `Test Requirements`
-- [ ] Docs updated — this file, per-R plan docs, architecture-design §2/§3
+- [x] TypeScript strict (no `any`); ESLint incl. layer boundaries + no raw `process.env`/`console`
+- [x] Responsive trigger UI + job summary; dark mode; i18n `en`/`fr`, no hardcoded strings
+- [x] Meaningful, non-enumerating errors; user-safe `error` token; no `cause` leak
+- [x] Loading (run pending) / empty (never nested) / error (`FAILED` reason) states
+- [x] Tests — unit + handler + e2e per `Test Requirements`
+- [x] Docs updated — this file, per-R plan docs, architecture-design §2/§3
 
 ### Architecture gates
 
-- [ ] No business logic in UI/routes; strategy + metrics **pure** (return `NestingPlan`); only
+- [x] No business logic in UI/routes; strategy + metrics **pure** (return `NestingPlan`); only
       `NestingService` writes jobs/sheets via repos
-- [ ] Data access only via repositories (ADR-012); DB library only behind Prisma (`server/db`)
-- [ ] Ownership via `ProjectService`; project status only via `advanceStatus`; `NestingJob` immutable
+- [x] Data access only via repositories (ADR-012); DB library only behind Prisma (`server/db`)
+- [x] Ownership via `ProjectService`; project status only via `advanceStatus`; `NestingJob` immutable
       (one row per run, snapshotted); REST canonical, action thin
 
 ---
