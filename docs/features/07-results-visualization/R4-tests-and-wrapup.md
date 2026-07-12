@@ -99,14 +99,13 @@ No code in C2 (unless the sweep finds a genuine gap → fill it in C1's spirit +
 
 ## Definition of Done for R4
 
-- [ ] E2E: viewer-visible spec added **or** the coverage decision recorded (harness limit), green against
+- [x] E2E: viewer-visible spec added **or** the coverage decision recorded (harness limit), green against
       the prod build alongside the existing e2e suite. _(C1)_
-- [ ] Acceptance-criteria → evidence map walked; a manual dev-server run confirms layout + zoom/pan/nav +
+- [x] Acceptance-criteria → evidence map walked; a manual dev-server run confirms layout + zoom/pan/nav +
       empty + `FAILED`. _(C2)_
-- [ ] `07-results-visualization.md` Status → COMPLETE (boxes checked, shipped-summary + deviations); no
+- [x] `07-results-visualization.md` Status → COMPLETE (boxes checked, shipped-summary + deviations); no
       arch drift (or synced). _(C2)_
-- [ ] Full gate — `pnpm typecheck`, `lint`, `format:check`, `test`, `pnpm e2e`, `build` — all green.
-- [ ] Feature ready for the single PR `feat/ft-070-results-visualization → develop`.
+- [x] Full gate — `pnpm typecheck`, `lint`, `format:check`, `test`, `pnpm e2e`, `build` — all green.
+- [x] Feature ready for the single PR `feat/ft-070-results-visualization → develop`.
 
-**Status: PLANNED.**
-</content>
+**Status: COMPLETE (2026-07-12).** Unit/component/page matrices shipped R1-R3 (see coverage table). E2E: no new API route -> no new auth leg; authed viewer proven at page/component layers (no DB-seed harness, the FT-040/050/060 precedent). Acceptance sweep walked; full gate green: typecheck / lint / format:check / test 769 / build / e2e.

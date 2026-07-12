@@ -136,16 +136,15 @@ motion` (transform is direct, not animated by default).
 
 ## Definition of Done for R2
 
-- [ ] `SheetLayout` is a pure RSC leaf (no `"use client"`, no hooks): sheet rect + margin guide + a path
+- [x] `SheetLayout` is a pure RSC leaf (no `"use client"`, no hooks): sheet rect + margin guide + a path
       per placed part, Y-flipped, **presentation attributes only** (no per-part transform), semantic
       dark-mode-safe tokens, `<title>` per part, degenerate/zero-dim guards, `role="img"`.
-- [ ] `SheetLayoutViewer` is a client shell owning only viewport state: wheel/button zoom (cursor-anchored,
+- [x] `SheetLayoutViewer` is a client shell owning only viewport state: wheel/button zoom (cursor-anchored,
       clamped), drag + keyboard pan, reset/fit, multi-sheet tablist (all sheets via `renderedSheets`,
       no refetch), `aria`-labeled + keyboard-operable, dark-mode + responsive.
-- [ ] No geometry/data fetching in either component; the shell takes a `labels` prop (no hardcoded text);
+- [x] No geometry/data fetching in either component; the shell takes a `labels` prop (no hardcoded text);
       no `any`.
-- [ ] Component tests + the golden SVG snapshot green; gate green: `pnpm typecheck`, `lint`,
+- [x] Component tests + the golden SVG snapshot green; gate green: `pnpm typecheck`, `lint`,
       `format:check`, `test`.
 
-**Status: PLANNED.**
-</content>
+**Status: COMPLETE (2026-07-12).** `SheetLayout` RSC leaf (presentation-attrs-only, Y-flip, guards) + `SheetLayoutViewer` client shell (cursor-anchored clamped zoom, drag/keyboard pan, reset, multi-sheet tablist via `renderedSheets`). Golden `simple-job` SVG snapshot committed. 14 component tests green.

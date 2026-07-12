@@ -1,6 +1,6 @@
 # FT-070 — Results & Visualization
 
-**Status:** 🚧 IN PROGRESS — parent doc + R-split (2026-07-12). Decisions locked (below); R1 next.
+**Status:** ✅ COMPLETE (2026-07-12) — R1–R4 shipped; all acceptance criteria + DoD met; full gate green (769 unit/component/page tests + e2e + build). Net-new: server-rendered SVG sheet layout + custom pan/zoom/sheet-nav viewer, fed by the immutable job via `getLatestJob`/`toSheetLayout`; metrics summary (FT-060 R5) reused. Deviations: none — built as designed.
 **Depends on:** FT-060 (`NestingJob` + `Sheet` — the immutable result this feature reads; its `RunSnapshot`
 carries the part geometry, `Placement`s carry `x,y,rotation`), FT-050 (`NestingParameters` snapshotted on
 the job — sheet size + margin drive the SVG viewBox), FT-040 (the `Polygon`/`BoundingBox` geometry
@@ -210,20 +210,20 @@ Same posture as FT-060, applied to a read:
 
 ## Acceptance Criteria
 
-- [ ] A project with a `DONE` nesting job shows an **SVG sheet layout** — the sheet outline + every placed
+- [x] A project with a `DONE` nesting job shows an **SVG sheet layout** — the sheet outline + every placed
       part in its correct position and rotation — beneath the existing metrics summary.
-- [ ] The layout supports **zoom** (wheel + buttons), **pan** (drag), and **reset/fit**; a **multi-sheet**
+- [x] The layout supports **zoom** (wheel + buttons), **pan** (drag), and **reset/fit**; a **multi-sheet**
       job exposes **sheet navigation** and every sheet is inspectable.
-- [ ] Metrics (utilization, waste, weight, cost — or "cost not computed") are shown, **derived solely from
+- [x] Metrics (utilization, waste, weight, cost — or "cost not computed") are shown, **derived solely from
       the persisted job**; the algorithm is **never rerun** during visualization.
-- [ ] A never-nested project shows the empty state; a `FAILED` job shows its reason and no layout; a
+- [x] A never-nested project shows the empty state; a `FAILED` job shows its reason and no layout; a
       `DONE` job with zero sheets (invalid persisted data) shows the inline error state, never a blank.
-- [ ] Geometry _processing_ (raw polygons + transform logic) stays server-side; the client gets finished
+- [x] Geometry _processing_ (raw polygons + transform logic) stays server-side; the client gets finished
       SVG markup only; ownership is enforced (a foreign/missing job never renders).
-- [ ] Placed parts match the packer (a 90°-rotated part renders swapped, bbox-min at `x,y`) — pinned by a
+- [x] Placed parts match the packer (a 90°-rotated part renders swapped, bbox-min at `x,y`) — pinned by a
       **golden fixture** (view model → SVG snapshot).
-- [ ] Responsive, dark-mode, keyboard-operable + `aria`-labeled; i18n `en`/`fr`, no hardcoded strings.
-- [ ] All FT-000 gates pass (typecheck, lint, format, test, e2e, build).
+- [x] Responsive, dark-mode, keyboard-operable + `aria`-labeled; i18n `en`/`fr`, no hardcoded strings.
+- [x] All FT-000 gates pass (typecheck, lint, format, test, e2e, build).
 
 ---
 
@@ -267,24 +267,24 @@ PDF report.**
 
 Follows `docs/definition-of-done.md`:
 
-- [ ] TypeScript strict (no `any`); ESLint incl. layer boundaries (`modules/nesting` never imports
+- [x] TypeScript strict (no `any`); ESLint incl. layer boundaries (`modules/nesting` never imports
       `modules/parts`; the shared serializer move removes the only temptation) + no raw
       `process.env`/`console`
-- [ ] Responsive viewer; dark mode; i18n `en`/`fr`, no hardcoded strings
-- [ ] Keyboard-operable + `aria`-labeled zoom/pan/nav; SVG parts have accessible `<title>`s
-- [ ] Loading (RSC — none needed) / empty (never nested) / error (`FAILED` reason + inline section error)
+- [x] Responsive viewer; dark mode; i18n `en`/`fr`, no hardcoded strings
+- [x] Keyboard-operable + `aria`-labeled zoom/pan/nav; SVG parts have accessible `<title>`s
+- [x] Loading (RSC — none needed) / empty (never nested) / error (`FAILED` reason + inline section error)
       states
-- [ ] Tests — unit + component + page + e2e per `Test Requirements`
-- [ ] Docs updated — this file, per-R plan docs, architecture-design §1 (shared serializer) / §3 (read
+- [x] Tests — unit + component + page + e2e per `Test Requirements`
+- [x] Docs updated — this file, per-R plan docs, architecture-design §1 (shared serializer) / §3 (read
       path) if drift
 
 ### Architecture gates
 
-- [ ] No business logic in UI; the SVG geometry (path serialize, placement transform, layout join) is
+- [x] No business logic in UI; the SVG geometry (path serialize, placement transform, layout join) is
       **pure** and server-side; the client shell owns only viewport state
-- [ ] Read-only — no packing, no metrics recompute, no DB write; data via `NestingService` (ADR-012), DB
+- [x] Read-only — no packing, no metrics recompute, no DB write; data via `NestingService` (ADR-012), DB
       only behind Prisma
-- [ ] Ownership via the service; the immutable `NestingJob` is read, never mutated; geometry never shipped
+- [x] Ownership via the service; the immutable `NestingJob` is read, never mutated; geometry never shipped
       raw to the client
 
 ---
@@ -357,6 +357,5 @@ rotation for a future `ACCURATE`/`FREE` layout.
   SVG precedent
 - `docs/architecture-design.md` §1 (shared geometry), §3 (`NestingService`)
 - ADR-012 (data-access / module boundaries)
-</content>
 
 </invoke>
