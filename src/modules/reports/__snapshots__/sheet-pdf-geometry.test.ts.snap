@@ -1,0 +1,29 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`sheetPdfDrawing > produces a stable viewBox + rects + Y-flipped path commands (golden) 1`] = `
+{
+  "margin": {
+    "height": 480,
+    "width": 980,
+    "x": 10,
+    "y": 10,
+  },
+  "parts": [
+    {
+      "d": "M20 480L120 480L120 430L20 430Z",
+      "partId": "rect",
+    },
+    {
+      "d": "M280 480L280 420L260 420L260 460L200 460L200 480Z",
+      "partId": "ell",
+    },
+  ],
+  "sheet": {
+    "height": 500,
+    "width": 1000,
+    "x": 0,
+    "y": 0,
+  },
+  "viewBox": "-20 -20 1040 540",
+}
+`;

@@ -375,6 +375,7 @@ describe("ProjectOverviewPage", () => {
     expect(screen.getByTestId("job-summary").dataset.status).toBe("none")
     expect(getLatestJob).toHaveBeenCalledWith("user_1", A_CUID)
     expect(screen.queryByTestId("sheet-viewer")).toBeNull() // never nested → no viewer
+    expect(screen.queryByRole("link", { name: "download" })).toBeNull() // and no report download
   })
 
   it("enables the control once the project is PARTS_READY", async () => {
@@ -403,6 +404,10 @@ describe("ProjectOverviewPage", () => {
 
     expect(screen.getByTestId("job-summary").dataset.status).toBe("DONE")
     expect(screen.getByTestId("sheet-viewer").dataset.sheets).toBe("1")
+    // FT-080: a DONE job offers a PDF download link to the report route.
+    expect(screen.getByRole("link", { name: "download" }).getAttribute("href")).toContain(
+      "/api/reports/",
+    )
   })
 
   it("exposes every sheet to the viewer for a multi-sheet job", async () => {
@@ -422,6 +427,7 @@ describe("ProjectOverviewPage", () => {
 
     expect(screen.getByTestId("job-summary").dataset.status).toBe("FAILED")
     expect(screen.queryByTestId("sheet-viewer")).toBeNull()
+    expect(screen.queryByRole("link", { name: "download" })).toBeNull() // no report for a FAILED job
   })
 
   it("shows an inline invalid-data error for a DONE job with zero sheets", async () => {

@@ -503,5 +503,41 @@
         "cancel": "Annuler"
       }
     }
+  },
+  "reports": {
+    "validation": {
+      "idInvalid": "Identifiant invalide."
+    },
+    "errors": {
+      "notFound": "Rapport introuvable.",
+      "notReady": "Ce projet n'a aucune imbrication terminée à rapporter.",
+      "generic": "Une erreur est survenue lors de la génération du rapport."
+    },
+    "pdf": {
+      "title": "Rapport de découpe",
+      "projectHeading": "Projet",
+      "status": "Statut",
+      "runAt": "Date d'exécution",
+      "mode": "Mode",
+      "metricsHeading": "Utilisation",
+      "utilization": "Utilisation",
+      "waste": "Chutes",
+      "sheetsRequired": "Tôles nécessaires",
+      "materialHeading": "Matériau",
+      "materialName": "Matériau",
+      "sheetSize": "Dimensions de la tôle",
+      "thickness": "Épaisseur",
+      "density": "Densité",
+      "weight": "Poids",
+      "costHeading": "Coût",
+      "pricePerSheet": "Prix par tôle",
+      "totalCost": "Coût total",
+      "notComputed": "Non calculé",
+      "notSpecified": "—",
+      "sheetsHeading": "Tôles",
+      "sheet": "Tôle {n}",
+      "sheetUtilization": "Utilisation"
+    },
+    "download": "Télécharger le rapport"
   }
 }
