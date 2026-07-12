@@ -11,3 +11,13 @@ export {
 } from "./report-model"
 export type { ReportLabels } from "./report-labels"
 export { renderReportPdf } from "./render-report"
+// FT-080 · R2 — service + error map + validators (wired in DI; consumed by the route).
+export {
+  createReportService,
+  type ReportService,
+  type ReportError,
+  type ReportErrorCode,
+  type GeneratedReport,
+} from "./report.service"
+export { reportErrorPresentation } from "./map-report-error"
+export { reportParamsSchema, type ReportParams } from "./validators"

@@ -9,6 +9,7 @@ import {
   type NestingService,
   rectanglePackingStrategy,
 } from "@/modules/nesting"
+import { createReportService, renderReportPdf, type ReportService } from "@/modules/reports"
 import { bindNestingJobRepository } from "@/modules/nesting/repositories/nesting-job.repository"
 import { bindNestingParametersRepository } from "@/modules/nesting/repositories/nesting-parameters.repository"
 import { bindSheetRepository } from "@/modules/nesting/repositories/sheet.repository"
@@ -147,4 +148,17 @@ export const nestingService: NestingService = createNestingService({
   now: () => new Date(),
   maxParts: env.MAX_NESTING_PARTS,
   withTransaction,
+})
+
+/**
+ * Real {@link ReportService} (FT-080 · R2) — on-demand PDF generation. `jobs` reuses `nestingService`
+ * (its `getJob` structurally satisfies the `NestingJobPort` — a `NestingResult` is a `ReportSource`);
+ * `projects` reuses `projectService` for the report header + filename. `render` is the R1 engine
+ * boundary (`renderReportPdf`), the only injection that knows about `@react-pdf/renderer`. Stateless —
+ * no writer/transaction to inject.
+ */
+export const reportService: ReportService = createReportService({
+  jobs: nestingService,
+  projects: projectService,
+  render: renderReportPdf,
 })

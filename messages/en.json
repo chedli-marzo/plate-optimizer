@@ -503,5 +503,40 @@
         "cancel": "Cancel"
       }
     }
+  },
+  "reports": {
+    "validation": {
+      "idInvalid": "Invalid identifier."
+    },
+    "errors": {
+      "notFound": "Report not found.",
+      "notReady": "This project has no completed nesting to report.",
+      "generic": "Something went wrong generating the report."
+    },
+    "pdf": {
+      "title": "Cutting report",
+      "projectHeading": "Project",
+      "status": "Status",
+      "runAt": "Run date",
+      "mode": "Mode",
+      "metricsHeading": "Utilization",
+      "utilization": "Utilization",
+      "waste": "Waste",
+      "sheetsRequired": "Sheets required",
+      "materialHeading": "Material",
+      "materialName": "Material",
+      "sheetSize": "Sheet size",
+      "thickness": "Thickness",
+      "density": "Density",
+      "weight": "Weight",
+      "costHeading": "Cost",
+      "pricePerSheet": "Price per sheet",
+      "totalCost": "Total cost",
+      "notComputed": "Not computed",
+      "notSpecified": "—",
+      "sheetsHeading": "Sheets",
+      "sheet": "Sheet {n}",
+      "sheetUtilization": "Utilization"
+    }
   }
 }
