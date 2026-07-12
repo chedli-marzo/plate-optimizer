@@ -42,3 +42,14 @@ export const polygonArea = (polygon: Polygon): number => {
   }
   return Math.abs(sum) / 2
 }
+
+/**
+ * Pure geometry helpers reused by every renderer (parts preview, nesting SVG layout, FT-080 PDF). Kept in
+ * `shared` (arch §1) so `modules/nesting` can render without importing `modules/parts`. Each is a small
+ * total function of polygons in → polygons/strings out; none touches Prisma, a clock, or an RNG.
+ */
+export { polygonToSvgPath } from "./polygon-to-svg-path"
+export { boundsOf } from "./bounds"
+export { rotatePolygon } from "./rotate-polygon"
+export { translatePolygon } from "./translate-polygon"
+export { transformPlacement, type PlacementTransform } from "./transform-placement"
