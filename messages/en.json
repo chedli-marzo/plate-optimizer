@@ -32,7 +32,8 @@
     "title": "Welcome, {name}",
     "description": "Your dashboard is coming soon.",
     "signedInAs": "Signed in as {email}",
-    "settingsLink": "Account settings"
+    "settingsLink": "Account settings",
+    "projectsLink": "Projects"
   },
   "settings": {
     "title": "Account settings",

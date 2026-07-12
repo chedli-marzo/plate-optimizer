@@ -32,7 +32,8 @@
     "title": "Bienvenue, {name}",
     "description": "Votre tableau de bord arrive bientôt.",
     "signedInAs": "Connecté en tant que {email}",
-    "settingsLink": "Paramètres du compte"
+    "settingsLink": "Paramètres du compte",
+    "projectsLink": "Projets"
   },
   "settings": {
     "title": "Paramètres du compte",

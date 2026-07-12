@@ -4,6 +4,7 @@ import { getTranslations } from "next-intl/server"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { LogoutButton } from "@/modules/auth/components/logout-button"
 import { AUTH_ROUTES } from "@/modules/auth/constants/auth-routes"
+import { PROJECT_ROUTES } from "@/modules/projects/constants/project-routes"
 import { requireUser } from "@/server/auth/session"
 
 /**
@@ -26,6 +27,12 @@ export default async function DashboardPage() {
         <CardContent className="flex flex-col gap-4">
           <p className="text-muted-foreground text-sm">{t("signedInAs", { email: user.email })}</p>
           <div className="flex items-center gap-4">
+            <Link
+              href={PROJECT_ROUTES.list}
+              className="text-sm font-medium underline underline-offset-4"
+            >
+              {t("projectsLink")}
+            </Link>
             <Link
               href={AUTH_ROUTES.settings}
               className="text-sm font-medium underline underline-offset-4"
