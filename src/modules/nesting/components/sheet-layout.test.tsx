@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it } from "vitest"
 import { cleanup, render, screen } from "@testing-library/react"
 
-import type { SheetLayoutView } from "../domain/sheet-layout"
+import type { SheetLayoutView } from "@/shared/reporting/sheet-layout"
 import { SheetLayout } from "./sheet-layout"
 import { SIMPLE_LAYOUT } from "./__fixtures__/simple-job"
 
