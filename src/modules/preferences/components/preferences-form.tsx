@@ -18,9 +18,14 @@ import {
   FormMessage,
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
-import type { UserPreferencesValues } from "@/modules/preferences"
-import { userPreferencesSchema } from "@/modules/preferences"
-import type { UserPreferencesFields } from "@/modules/preferences"
+// Import the schema + types from their leaf files, NOT the module barrel: the barrel re-exports the
+// `server-only` PreferencesService, which would poison this client bundle (the NestingParametersForm
+// precedent — value imports come from `validators`, only types from the barrel).
+import type { UserPreferencesValues } from "@/modules/preferences/constants/default-preferences"
+import {
+  userPreferencesSchema,
+  type UserPreferencesFields,
+} from "@/modules/preferences/validators/preferences-validators"
 import { cn } from "@/lib/utils"
 
 /**
