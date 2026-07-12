@@ -127,15 +127,14 @@ Add under `nesting`:
 
 ## Definition of Done for R3
 
-- [ ] Page uses `getLatestJob` for both the summary and the viewer (one owned call; `listJobs` no
+- [x] Page uses `getLatestJob` for both the summary and the viewer (one owned call; `listJobs` no
       longer called from the page).
-- [ ] `SheetLayoutViewer` renders under `NestingJobSummary` in the Imbrication section for a `DONE` job
+- [x] `SheetLayoutViewer` renders under `NestingJobSummary` in the Imbrication section for a `DONE` job
       with sheets; RSC `SheetLayout`s built server-side + passed via `renderedSheets` (geometry not
       shipped as data).
-- [ ] Empty (never nested) / `FAILED` (reason, no viewer) / `DONE`-zero-sheets (`invalidData` inline
+- [x] Empty (never nested) / `FAILED` (reason, no viewer) / `DONE`-zero-sheets (`invalidData` inline
       error) / section-read-fault (inline error) states correct; section order preserved.
-- [ ] i18n `en`/`fr` complete for `nesting.viewer.*`; no hardcoded strings; dark mode + responsive.
-- [ ] `page.test.tsx` extended + green; gate green: `pnpm typecheck`, `lint`, `format:check`, `test`.
+- [x] i18n `en`/`fr` complete for `nesting.viewer.*`; no hardcoded strings; dark mode + responsive.
+- [x] `page.test.tsx` extended + green; gate green: `pnpm typecheck`, `lint`, `format:check`, `test`.
 
-**Status: PLANNED.**
-</content>
+**Status: COMPLETE (2026-07-12).** Project detail reads `getLatestJob` (one owned call -> summary + viewer); `SheetLayoutViewer` renders under the summary for a `DONE` job; `DONE`-zero-sheets -> inline invalid-data error. `nesting.viewer.*` i18n (en/fr). `page.test` extended to 19 cases.

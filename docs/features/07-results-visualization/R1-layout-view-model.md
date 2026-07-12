@@ -158,17 +158,16 @@ getLatestJob(userId: string, projectId: string): Promise<Result<NestingResult | 
 
 ## Definition of Done for R1
 
-- [ ] `polygonToSvgPath` lives in `shared/utils/geometry`; `modules/parts` imports still resolve (behavior
+- [x] `polygonToSvgPath` lives in `shared/utils/geometry`; `modules/parts` imports still resolve (behavior
       unchanged); `modules/nesting` no longer needs any `modules/parts` import.
-- [ ] `rotatePolygon` / `translatePolygon` / `transformPlacement` live in `shared/utils/geometry`, are
+- [x] `rotatePolygon` / `translatePolygon` / `transformPlacement` live in `shared/utils/geometry`, are
       pure/total/deterministic (grep-clean of Prisma/di/env/`Date.now`/`Math.random`), and unit-tested
       incl. the 90° direction fixture.
-- [ ] `toSheetLayout(job)` (in `modules/nesting`) joins via the shared transform, names no persistence
+- [x] `toSheetLayout(job)` (in `modules/nesting`) joins via the shared transform, names no persistence
       field, and is pure + unit-tested.
-- [ ] `NestingService.getLatestJob` owned + `null`-on-never-nested; unit-tested; no DI change.
-- [ ] Public barrels export the shared transforms + the `LayoutView`/`SheetLayoutView` types +
+- [x] `NestingService.getLatestJob` owned + `null`-on-never-nested; unit-tested; no DI change.
+- [x] Public barrels export the shared transforms + the `LayoutView`/`SheetLayoutView` types +
       `toSheetLayout` (server-consumed in R2).
-- [ ] Gate green: `pnpm typecheck`, `lint`, `format:check`, `test`.
+- [x] Gate green: `pnpm typecheck`, `lint`, `format:check`, `test`.
 
-**Status: PLANNED.**
-</content>
+**Status: COMPLETE (2026-07-12).** C1 moved `polygonToSvgPath` -> `shared/utils/geometry` (parts re-export; nesting no longer imports parts). C2 added shared `boundsOf`/`rotatePolygon`/`translatePolygon`/`transformPlacement` + nesting `toSheetLayout(job)`. C3 added `NestingService.getLatestJob`. Gate green.
