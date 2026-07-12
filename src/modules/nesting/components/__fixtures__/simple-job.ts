@@ -1,6 +1,6 @@
 import { transformPlacement } from "@/shared/utils/geometry"
 
-import type { LayoutView } from "../../domain/sheet-layout"
+import type { LayoutView } from "@/shared/reporting/sheet-layout"
 
 /**
  * A tiny, deterministic layout for the golden SVG snapshot (FT-070 · R2). One 1000×500 sheet with a

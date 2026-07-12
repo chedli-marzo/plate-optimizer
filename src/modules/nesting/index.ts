@@ -37,7 +37,7 @@ export {
   type LayoutView,
   type SheetLayoutView,
   type PlacedPart,
-} from "./domain/sheet-layout"
+} from "@/shared/reporting/sheet-layout"
 // FT-060 · R2 — pure packing engine (value objects + strategies). No I/O; wired in R3.
 export {
   ALGORITHM_VERSION,

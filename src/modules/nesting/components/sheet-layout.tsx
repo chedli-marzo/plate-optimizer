@@ -1,8 +1,14 @@
 import { polygonToSvgPath } from "@/shared/utils/geometry"
+import type { SheetLayoutView } from "@/shared/reporting/sheet-layout"
+import {
+  MARGIN_DASH,
+  MARGIN_STROKE_WIDTH,
+  PART_STROKE_WIDTH,
+  SHEET_STROKE_WIDTH,
+  VIEWBOX_PAD_RATIO,
+} from "@/shared/reporting/theme"
 
 import { cn } from "@/lib/utils"
-
-import type { SheetLayoutView } from "../domain/sheet-layout"
 
 /**
  * SVG of one nested sheet (FT-070 · R2) — an **isomorphic, pure** leaf (RSC-renderable, no hooks, no
@@ -55,7 +61,7 @@ export function SheetLayout({
     )
   }
 
-  const pad = Math.max(sheetWidth, sheetHeight) * 0.02
+  const pad = Math.max(sheetWidth, sheetHeight) * VIEWBOX_PAD_RATIO
   const usableWidth = sheetWidth - 2 * edgeMargin
   const usableHeight = sheetHeight - 2 * edgeMargin
   const showMargin = edgeMargin > 0 && usableWidth > 0 && usableHeight > 0
@@ -76,7 +82,7 @@ export function SheetLayout({
           width={sheetWidth}
           height={sheetHeight}
           className="fill-muted/30 stroke-border"
-          strokeWidth={1.5}
+          strokeWidth={SHEET_STROKE_WIDTH}
           vectorEffect="non-scaling-stroke"
         />
         {/* Edge-margin usable-area guide (dashed). */}
@@ -87,8 +93,8 @@ export function SheetLayout({
             width={usableWidth}
             height={usableHeight}
             className="fill-none stroke-muted-foreground/50"
-            strokeWidth={1}
-            strokeDasharray="4 3"
+            strokeWidth={MARGIN_STROKE_WIDTH}
+            strokeDasharray={MARGIN_DASH}
             vectorEffect="non-scaling-stroke"
           />
         ) : null}
@@ -101,7 +107,7 @@ export function SheetLayout({
               key={`${part.partId}-${index}`}
               d={d}
               className="fill-primary/20 stroke-primary"
-              strokeWidth={1.5}
+              strokeWidth={PART_STROKE_WIDTH}
               vectorEffect="non-scaling-stroke"
             >
               <title>{part.partId}</title>
