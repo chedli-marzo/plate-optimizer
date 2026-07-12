@@ -8,6 +8,7 @@ import {
   nestingParametersService,
   nestingService,
   parseService,
+  preferencesService,
   projectService,
   uploadService,
 } from "@/server/di"
@@ -31,6 +32,7 @@ vi.mock("@/server/di", () => ({
   uploadService: { list: vi.fn() },
   nestingParametersService: { getForProject: vi.fn() },
   nestingService: { getLatestJob: vi.fn() },
+  preferencesService: { get: vi.fn() },
   parseService: { listDetected: vi.fn(), listConfirmed: vi.fn() },
 }))
 vi.mock("next/navigation", () => ({
@@ -171,6 +173,7 @@ const listDetected = vi.mocked(parseService.listDetected)
 const listConfirmed = vi.mocked(parseService.listConfirmed)
 const getParams = vi.mocked(nestingParametersService.getForProject)
 const getLatestJob = vi.mocked(nestingService.getLatestJob)
+const getPrefs = vi.mocked(preferencesService.get)
 const notFoundMock = vi.mocked(notFound)
 
 // A minimal-but-runtime-complete NestingResult so the page's real `toSheetLayout` + `toJobSummary` run.
@@ -227,6 +230,9 @@ beforeEach(() => {
   listConfirmed.mockResolvedValue(ok([]))
   getParams.mockResolvedValue(ok({} as never))
   getLatestJob.mockResolvedValue(ok(null))
+  getPrefs.mockResolvedValue(
+    ok({ defaultKerf: 0.2, defaultMinSpacing: 5, defaultEdgeMargin: 10, units: "MM" }),
+  )
 })
 
 afterEach(() => {

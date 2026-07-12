@@ -64,10 +64,23 @@ const toValues = (view: NestingParametersView): NestingParametersValues => ({
   rotationMode: view.rotationMode,
 })
 
+/**
+ * The cutting-constraint subset a caller may seed into the empty-form defaults (FT-090). When a project
+ * has **no saved row**, `getForProject` merges this over `DEFAULT_NESTING_PARAMETERS` so the review form
+ * prefills from the user's saved defaults. Deliberately generic (kerf/spacing/margin, not "preferences")
+ * — `modules/nesting` stays ignorant of the preferences feature; the page maps prefs → seed at the
+ * composition edge. A saved row ignores the seed (never overwrites persisted values).
+ */
+export type NestingParameterSeed = Pick<
+  NestingParametersValues,
+  "kerf" | "minSpacing" | "edgeMargin"
+>
+
 export interface NestingParametersService {
   getForProject(
     userId: string,
     projectId: string,
+    seed?: NestingParameterSeed,
   ): Promise<Result<NestingParametersValues, NestingParamsError>>
   saveForProject(
     userId: string,
@@ -84,15 +97,17 @@ export function createNestingParametersService({
   projects: ProjectAccessPort
 }): NestingParametersService {
   return {
-    async getForProject(userId, projectId) {
+    async getForProject(userId, projectId, seed) {
       const owned = await projects.get(userId, projectId)
       if (!owned.ok) return err(nestingParamsError("NOT_FOUND", owned.error))
 
       const found = await repo.findByProject({ projectId })
       if (!found.ok) return err(nestingParamsError("INTERNAL", found.error))
 
-      // A missing row is not an error — it is the defaults (form always populated).
-      return ok(found.value ? toValues(found.value) : DEFAULT_NESTING_PARAMETERS)
+      // A saved row wins untouched. A missing row is not an error — it is the app defaults, with the
+      // caller's optional per-field seed (FT-090 user preferences) merged in so the form prefills.
+      if (found.value) return ok(toValues(found.value))
+      return ok(seed ? { ...DEFAULT_NESTING_PARAMETERS, ...seed } : DEFAULT_NESTING_PARAMETERS)
     },
 
     async saveForProject(userId, projectId, fields) {

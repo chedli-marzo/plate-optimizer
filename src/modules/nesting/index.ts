@@ -4,6 +4,7 @@ export {
   type NestingParamsError,
   type NestingParamsErrorCode,
   type NestingParametersValues,
+  type NestingParameterSeed,
 } from "./services/nesting-parameters.service"
 export { DEFAULT_NESTING_PARAMETERS } from "./constants/default-nesting-parameters"
 export {

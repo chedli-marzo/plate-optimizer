@@ -41,6 +41,7 @@ import { requireUser } from "@/server/auth/session"
 import {
   nestingParametersService,
   nestingService,
+  preferencesService,
   projectService,
   uploadService,
   parseService,
@@ -127,9 +128,20 @@ export default async function ProjectOverviewPage({
 
   // Nesting parameters: reuse the already-resolved `project.id` (no extra ownership lookup — the
   // service still owner-checks). A missing row returns the defaults; only an INTERNAL is an error.
+  // FT-090: for a project with no saved row, seed the empty-form defaults from the user's saved
+  // cutting preferences (kerf/spacing/margin); a saved row ignores the seed. A prefs read fault
+  // silently falls back to the app defaults (never blocks the page).
   const tNesting = await getTranslations("nesting")
   const tReports = await getTranslations("reports")
-  const paramsResult = await nestingParametersService.getForProject(user.id, project.id)
+  const prefsResult = await preferencesService.get(user.id)
+  const paramsSeed = prefsResult.ok
+    ? {
+        kerf: prefsResult.value.defaultKerf,
+        minSpacing: prefsResult.value.defaultMinSpacing,
+        edgeMargin: prefsResult.value.defaultEdgeMargin,
+      }
+    : undefined
+  const paramsResult = await nestingParametersService.getForProject(user.id, project.id, paramsSeed)
 
   // Latest nesting job — the aggregate (job + sheets) in one owned call (FT-070). Feeds BOTH the metrics
   // summary and the layout viewer; `null` means never nested. A fault renders an inline section error,
