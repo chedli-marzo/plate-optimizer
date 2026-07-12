@@ -404,10 +404,10 @@ describe("ProjectOverviewPage", () => {
 
     expect(screen.getByTestId("job-summary").dataset.status).toBe("DONE")
     expect(screen.getByTestId("sheet-viewer").dataset.sheets).toBe("1")
-    // FT-080: a DONE job offers a PDF download link to the report route.
-    expect(screen.getByRole("link", { name: "download" }).getAttribute("href")).toContain(
-      "/api/reports/",
-    )
+    // FT-080: a DONE job offers a PDF report link to the report route, opened in a new tab.
+    const reportLink = screen.getByRole("link", { name: "download" })
+    expect(reportLink.getAttribute("href")).toContain("/api/reports/")
+    expect(reportLink.getAttribute("target")).toBe("_blank")
   })
 
   it("exposes every sheet to the viewer for a multi-sheet job", async () => {

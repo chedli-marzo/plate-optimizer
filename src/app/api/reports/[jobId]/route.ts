@@ -12,8 +12,10 @@ import { badRequest, reportErrorResponse, unauthorized } from "../http"
  * PDF report API (FT-080 · R2). Thin transport over `reportService.generate`: authenticate → validate the
  * `{ jobId }` path param → build the localized PDF label bundle (request locale) → call the service → map
  * the `Result`. A foreign or missing job both surface as `404` (the service owner-checks through the
- * project) — non-enumerating; a non-`DONE` job → `409`. On success, streams `application/pdf` as an
- * attachment. `runtime = "nodejs"` (react-pdf needs Node); `params` is a Promise in Next 16.
+ * project) — non-enumerating; a non-`DONE` job → `409`. On success, streams `application/pdf`
+ * **inline** (`Content-Disposition: inline`) so the browser opens it in a new tab rather than forcing a
+ * download; the `filename` is still supplied so a save keeps the report name. `runtime = "nodejs"`
+ * (react-pdf needs Node); `params` is a Promise in Next 16.
  */
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -62,7 +64,7 @@ export const GET = withRequestContext(
       status: 200,
       headers: {
         "Content-Type": "application/pdf",
-        "Content-Disposition": `attachment; filename="${result.value.filename}"`,
+        "Content-Disposition": `inline; filename="${result.value.filename}"`,
         "Cache-Control": "private, no-store",
       },
     })

@@ -66,14 +66,14 @@ describe("GET /api/reports/[jobId]", () => {
     expect(res.status).toBe(409)
   })
 
-  it("streams application/pdf as an attachment on success", async () => {
+  it("streams application/pdf inline (opens in a new tab) on success", async () => {
     generate.mockResolvedValue(
       ok({ body: Buffer.from("%PDF-1.7 fake"), filename: "report-bracket-clh12345.pdf" }),
     )
     const res = await GET(request(), ctx(A_CUID))
     expect(res.status).toBe(200)
     expect(res.headers.get("content-type")).toBe("application/pdf")
-    expect(res.headers.get("content-disposition")).toContain('attachment; filename="report-')
+    expect(res.headers.get("content-disposition")).toContain('inline; filename="report-')
     const body = Buffer.from(await res.arrayBuffer())
     expect(body.subarray(0, 5).toString()).toBe("%PDF-")
     expect(generate).toHaveBeenCalledWith("user_1", A_CUID, expect.any(Object))

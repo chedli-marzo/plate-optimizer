@@ -296,6 +296,8 @@ export default async function ProjectOverviewPage({
             {latestJob?.job.status === "DONE" ? (
               <a
                 href={`/api/reports/${latestJob.job.id}`}
+                target="_blank"
+                rel="noopener noreferrer"
                 className={buttonVariants({ variant: "outline", size: "sm" })}
               >
                 <FileDown aria-hidden />
