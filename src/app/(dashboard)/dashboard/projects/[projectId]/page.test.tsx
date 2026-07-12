@@ -8,6 +8,7 @@ import {
   nestingParametersService,
   nestingService,
   parseService,
+  preferencesService,
   projectService,
   uploadService,
 } from "@/server/di"
@@ -31,6 +32,7 @@ vi.mock("@/server/di", () => ({
   uploadService: { list: vi.fn() },
   nestingParametersService: { getForProject: vi.fn() },
   nestingService: { getLatestJob: vi.fn() },
+  preferencesService: { get: vi.fn() },
   parseService: { listDetected: vi.fn(), listConfirmed: vi.fn() },
 }))
 vi.mock("next/navigation", () => ({
@@ -40,7 +42,10 @@ vi.mock("next/navigation", () => ({
 }))
 vi.mock("next-intl/server", () => ({
   getTranslations: vi.fn(async () => (key: string) => key),
-  getFormatter: vi.fn(async () => ({ dateTime: () => "1 Jan 2026" })),
+  getFormatter: vi.fn(async () => ({
+    dateTime: () => "1 Jan 2026",
+    number: (n: number) => String(n), // hero quick-metrics format numbers/percent (FT-090 redesign)
+  })),
 }))
 vi.mock("@/modules/projects/components/project-status-badge", () => ({
   ProjectStatusBadge: () => <span data-testid="badge" />,
@@ -171,6 +176,7 @@ const listDetected = vi.mocked(parseService.listDetected)
 const listConfirmed = vi.mocked(parseService.listConfirmed)
 const getParams = vi.mocked(nestingParametersService.getForProject)
 const getLatestJob = vi.mocked(nestingService.getLatestJob)
+const getPrefs = vi.mocked(preferencesService.get)
 const notFoundMock = vi.mocked(notFound)
 
 // A minimal-but-runtime-complete NestingResult so the page's real `toSheetLayout` + `toJobSummary` run.
@@ -227,6 +233,9 @@ beforeEach(() => {
   listConfirmed.mockResolvedValue(ok([]))
   getParams.mockResolvedValue(ok({} as never))
   getLatestJob.mockResolvedValue(ok(null))
+  getPrefs.mockResolvedValue(
+    ok({ defaultKerf: 0.2, defaultMinSpacing: 5, defaultEdgeMargin: 10, units: "MM" }),
+  )
 })
 
 afterEach(() => {
@@ -404,10 +413,10 @@ describe("ProjectOverviewPage", () => {
 
     expect(screen.getByTestId("job-summary").dataset.status).toBe("DONE")
     expect(screen.getByTestId("sheet-viewer").dataset.sheets).toBe("1")
-    // FT-080: a DONE job offers a PDF download link to the report route.
-    expect(screen.getByRole("link", { name: "download" }).getAttribute("href")).toContain(
-      "/api/reports/",
-    )
+    // FT-080: a DONE job offers a PDF report link to the report route, opened in a new tab.
+    const reportLink = screen.getByRole("link", { name: "download" })
+    expect(reportLink.getAttribute("href")).toContain("/api/reports/")
+    expect(reportLink.getAttribute("target")).toBe("_blank")
   })
 
   it("exposes every sheet to the viewer for a multi-sheet job", async () => {

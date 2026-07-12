@@ -33,11 +33,21 @@
     "description": "Your dashboard is coming soon.",
     "signedInAs": "Signed in as {email}",
     "settingsLink": "Account settings",
-    "projectsLink": "Projects"
+    "projectsLink": "Projects",
+    "cards": {
+      "projects": {
+        "title": "Projects",
+        "description": "Create and manage your sheet-nesting projects."
+      },
+      "settings": {
+        "title": "Settings",
+        "description": "Update your account details and default preferences."
+      }
+    }
   },
   "settings": {
-    "title": "Account settings",
-    "description": "Manage your account details.",
+    "title": "Settings",
+    "description": "Manage your account and preferences.",
     "name": {
       "title": "Display name",
       "description": "The name shown across the app.",
@@ -61,6 +71,44 @@
       "label": "New email",
       "submit": "Change email",
       "pending": "Check your new inbox to confirm the change. Your current email stays active until then."
+    },
+    "appearance": {
+      "title": "Appearance",
+      "description": "Customize the theme and language.",
+      "theme": "Theme",
+      "language": "Language"
+    },
+    "preferences": {
+      "title": "Preferences",
+      "description": "Defaults applied when a new project has no saved parameters yet.",
+      "groups": {
+        "defaults": "Default cutting constraints",
+        "display": "Display"
+      },
+      "fields": {
+        "defaultKerf": "Default kerf",
+        "defaultMinSpacing": "Default spacing",
+        "defaultEdgeMargin": "Default edge margin",
+        "units": "Preferred units"
+      },
+      "units": {
+        "mm": "mm",
+        "mmOption": "Millimeters (mm)",
+        "inOption": "Inches (in)"
+      },
+      "unitsHint": "Values are always stored in millimeters; this is a display preference for now.",
+      "save": "Save preferences",
+      "success": "Preferences saved.",
+      "validation": {
+        "kerfNonNegative": "Kerf must be zero or greater.",
+        "minSpacingNonNegative": "Spacing must be zero or greater.",
+        "edgeMarginNonNegative": "Edge margin must be zero or greater.",
+        "unitsInvalid": "Invalid unit."
+      },
+      "errors": {
+        "invalidFields": "Some fields are invalid.",
+        "generic": "Something went wrong. Please try again."
+      }
     }
   },
   "email": {
@@ -374,6 +422,7 @@
       "description": "Define the stock sheet and cutting rules used when nesting this project's parts.",
       "groups": {
         "sheet": "Sheet",
+        "material": "Material",
         "constraints": "Cutting constraints"
       },
       "fields": {
@@ -450,7 +499,9 @@
     },
     "review": {
       "title": "Parts",
-      "description": "Parse each file, review its detected parts, and confirm them for nesting."
+      "description": "Parse each file, review its detected parts, and confirm them for nesting.",
+      "emptyTitle": "No files to review yet",
+      "emptyDescription": "Upload a DXF file above to detect and confirm its parts."
     },
     "parse": {
       "parse": "Parse",
@@ -539,5 +590,22 @@
       "sheetUtilization": "Utilization"
     },
     "download": "Download report"
+  },
+  "nav": {
+    "appName": "Plate Optimizer",
+    "primary": "Primary navigation",
+    "breadcrumb": "Breadcrumb",
+    "dashboard": "Dashboard",
+    "projects": "Projects",
+    "reports": "Reports",
+    "settings": "Settings",
+    "project": "Project",
+    "soon": "Soon",
+    "account": "Account menu",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "collapseSidebar": "Collapse sidebar",
+    "expandSidebar": "Expand sidebar",
+    "search": "Search (coming soon)"
   }
 }

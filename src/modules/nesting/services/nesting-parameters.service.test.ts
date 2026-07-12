@@ -83,6 +83,38 @@ describe("getForProject", () => {
     if (res.ok) expect(res.value).toEqual(DEFAULT_NESTING_PARAMETERS)
   })
 
+  it("merges a FT-090 seed over the defaults when no row exists (prefill)", async () => {
+    repo.findByProject.mockResolvedValue(ok(null))
+
+    const res = await service().getForProject(USER_ID, PROJECT_ID, {
+      kerf: 0.5,
+      minSpacing: 12,
+      edgeMargin: 20,
+    })
+
+    expect(res.ok).toBe(true)
+    if (res.ok)
+      expect(res.value).toEqual({
+        ...DEFAULT_NESTING_PARAMETERS,
+        kerf: 0.5,
+        minSpacing: 12,
+        edgeMargin: 20,
+      })
+  })
+
+  it("ignores the seed when a saved row exists (never overwrites persisted values)", async () => {
+    repo.findByProject.mockResolvedValue(ok(view))
+
+    const res = await service().getForProject(USER_ID, PROJECT_ID, {
+      kerf: 0.5,
+      minSpacing: 12,
+      edgeMargin: 20,
+    })
+
+    expect(res.ok).toBe(true)
+    if (res.ok) expect(res.value).toEqual(viewValues) // saved kerf 0.1 / spacing 3 / margin 8 win
+  })
+
   it("projects the saved row down to values (no id/timestamps)", async () => {
     repo.findByProject.mockResolvedValue(ok(view))
 

@@ -157,6 +157,12 @@ export function NestingParametersForm({
             <NumberField control={form.control} name="sheetWidth" unit={mm} />
             <NumberField control={form.control} name="sheetHeight" unit={mm} />
             <NumberField control={form.control} name="sheetThickness" unit={mm} />
+          </div>
+        </fieldset>
+
+        <fieldset className="flex flex-col gap-4">
+          <legend className="text-sm font-medium">{t("form.groups.material")}</legend>
+          <div className="grid gap-4 sm:grid-cols-3">
             <FormField
               control={form.control}
               name="material"

@@ -1,9 +1,13 @@
-import { FileDown } from "lucide-react"
+import { ArrowLeft, Boxes, FileDown, LayoutGrid, SlidersHorizontal, Upload } from "lucide-react"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { getFormatter, getTranslations } from "next-intl/server"
 
 import { buttonVariants } from "@/components/ui/button"
+import { EmptyState } from "@/components/empty-state"
+import { SectionCard } from "@/components/section-card"
+
+import { ProjectHero } from "./_components/project-hero"
 
 import { canNest, toJobSummary, toSheetLayout } from "@/modules/nesting"
 import { NestControl } from "@/modules/nesting/components/nest-control"
@@ -25,7 +29,6 @@ import {
   isActive,
 } from "@/modules/projects/domain/project-status"
 import { projectErrorPresentation } from "@/modules/projects/map-project-error"
-import { statusPresentation } from "@/modules/projects/status-presentation"
 import { projectValidators } from "@/modules/projects/validators"
 import { ConfirmedPartsTable } from "@/modules/parts/components/confirmed-parts-table"
 import { DetectedPartsGrid } from "@/modules/parts/components/detected-parts-grid"
@@ -41,6 +44,7 @@ import { requireUser } from "@/server/auth/session"
 import {
   nestingParametersService,
   nestingService,
+  preferencesService,
   projectService,
   uploadService,
   parseService,
@@ -127,9 +131,20 @@ export default async function ProjectOverviewPage({
 
   // Nesting parameters: reuse the already-resolved `project.id` (no extra ownership lookup — the
   // service still owner-checks). A missing row returns the defaults; only an INTERNAL is an error.
+  // FT-090: for a project with no saved row, seed the empty-form defaults from the user's saved
+  // cutting preferences (kerf/spacing/margin); a saved row ignores the seed. A prefs read fault
+  // silently falls back to the app defaults (never blocks the page).
   const tNesting = await getTranslations("nesting")
   const tReports = await getTranslations("reports")
-  const paramsResult = await nestingParametersService.getForProject(user.id, project.id)
+  const prefsResult = await preferencesService.get(user.id)
+  const paramsSeed = prefsResult.ok
+    ? {
+        kerf: prefsResult.value.defaultKerf,
+        minSpacing: prefsResult.value.defaultMinSpacing,
+        edgeMargin: prefsResult.value.defaultEdgeMargin,
+      }
+    : undefined
+  const paramsResult = await nestingParametersService.getForProject(user.id, project.id, paramsSeed)
 
   // Latest nesting job — the aggregate (job + sheets) in one owned call (FT-070). Feeds BOTH the metrics
   // summary and the layout viewer; `null` means never nested. A fault renders an inline section error,
@@ -140,61 +155,113 @@ export default async function ProjectOverviewPage({
   const layout = latestJob ? toSheetLayout(latestJob) : null
   const nestingDisabled = !canNest(project.status) || !isActive(project)
 
+  // ── Hero-derived values (FT-090 redesign) ────────────────────────────────────────────────────
+  const summary = latestJob ? toJobSummary(latestJob.job) : null
+  const isDone = latestJob?.job.status === "DONE"
+  // Once a project has a completed nesting result, the input sections collapse by default so the page
+  // opens on the results a returning user came back to inspect.
+  const collapseInputs = isDone
+
+  const heroMeta = [
+    {
+      label: t("overview.summary.created"),
+      value: format.dateTime(project.createdAt, { dateStyle: "medium" }),
+    },
+    {
+      label: t("overview.summary.updated"),
+      value: format.dateTime(project.updatedAt, { dateStyle: "medium" }),
+    },
+    ...(project.archivedAt
+      ? [
+          {
+            label: t("overview.summary.archived"),
+            value: format.dateTime(project.archivedAt, { dateStyle: "medium" }),
+          },
+        ]
+      : []),
+  ]
+
+  const dash = "—"
+  const heroMetrics =
+    isDone && summary
+      ? [
+          { label: tNesting("run.summary.sheets"), value: String(summary.sheetsRequired ?? dash) },
+          {
+            label: tNesting("run.summary.utilization"),
+            value:
+              summary.utilization != null
+                ? format.number(summary.utilization, { style: "percent", maximumFractionDigits: 1 })
+                : dash,
+          },
+          {
+            label: tNesting("run.summary.weight"),
+            value:
+              summary.estimatedWeight != null
+                ? `${format.number(summary.estimatedWeight, { maximumFractionDigits: 2 })} ${tNesting("run.units.kg")}`
+                : dash,
+          },
+          {
+            label: tNesting("run.summary.cost"),
+            value:
+              summary.estimatedCost != null
+                ? format.number(summary.estimatedCost, { maximumFractionDigits: 2 })
+                : tNesting("run.summary.costNotComputed"),
+          },
+        ]
+      : undefined
+
+  // The report link is the hero's primary action (a DONE job only); rendered exactly once on the page.
+  const reportLink =
+    isDone && latestJob ? (
+      <a
+        href={`/api/reports/${latestJob.job.id}`}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={buttonVariants({ variant: "default", size: "default" })}
+      >
+        <FileDown aria-hidden />
+        {tReports("download")}
+      </a>
+    ) : undefined
+
   return (
-    <main className="mx-auto flex w-full max-w-4xl flex-col gap-8 p-4 py-10">
-      <div className="flex flex-col gap-4">
-        <Link href={PROJECT_ROUTES.list} className="text-sm text-muted-foreground hover:underline">
-          {t("overview.back")}
-        </Link>
-        <div className="flex flex-wrap items-center justify-between gap-3">
+    <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 p-4 py-8 sm:px-6">
+      <Link
+        href={PROJECT_ROUTES.list}
+        className="inline-flex w-fit items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground"
+      >
+        <ArrowLeft className="size-4" aria-hidden />
+        {t("overview.back")}
+      </Link>
+
+      <ProjectHero
+        title={
           <RenameProjectField id={project.id} name={project.name} action={renameProjectAction} />
-          <div className="flex items-center gap-3">
-            <ProjectStatusBadge status={project.status} />
-            <ProjectLifecycleActions
-              id={project.id}
-              available={available}
-              archiveAction={archiveProjectAction}
-              restoreAction={restoreProjectAction}
-              deleteAction={deleteProjectAction}
-            />
-          </div>
-        </div>
-      </div>
+        }
+        badge={<ProjectStatusBadge status={project.status} />}
+        actions={
+          <ProjectLifecycleActions
+            id={project.id}
+            available={available}
+            archiveAction={archiveProjectAction}
+            restoreAction={restoreProjectAction}
+            deleteAction={deleteProjectAction}
+          />
+        }
+        meta={heroMeta}
+        metrics={heroMetrics}
+        primary={reportLink}
+      />
+
       <StatusStepper status={project.status} />
 
-      <dl className="grid gap-4 sm:grid-cols-4">
-        <div className="flex flex-col gap-1">
-          <dt className="text-xs font-medium text-muted-foreground">
-            {t("overview.summary.status")}
-          </dt>
-          <dd className="text-sm">{t(statusPresentation[project.status].labelKey)}</dd>
-        </div>
-        <div className="flex flex-col gap-1">
-          <dt className="text-xs font-medium text-muted-foreground">
-            {t("overview.summary.created")}
-          </dt>
-          <dd className="text-sm">{format.dateTime(project.createdAt, { dateStyle: "medium" })}</dd>
-        </div>
-        <div className="flex flex-col gap-1">
-          <dt className="text-xs font-medium text-muted-foreground">
-            {t("overview.summary.updated")}
-          </dt>
-          <dd className="text-sm">{format.dateTime(project.updatedAt, { dateStyle: "medium" })}</dd>
-        </div>
-        {project.archivedAt && (
-          <div className="flex flex-col gap-1">
-            <dt className="text-xs font-medium text-muted-foreground">
-              {t("overview.summary.archived")}
-            </dt>
-            <dd className="text-sm">
-              {format.dateTime(project.archivedAt, { dateStyle: "medium" })}
-            </dd>
-          </div>
-        )}
-      </dl>
-
-      <section className="flex flex-col gap-4">
-        <h2 className="text-lg font-semibold">{tUploads("list.title")}</h2>
+      {/* Configuration — collapses once the project has a completed nesting result. */}
+      <SectionCard
+        title={tUploads("list.title")}
+        icon={Upload}
+        collapsible
+        defaultOpen={!collapseInputs}
+      >
         <FileUpload
           projectId={project.id}
           action={uploadFilesAction}
@@ -211,13 +278,15 @@ export default async function ProjectOverviewPage({
             {tUploads(uploadErrorPresentation[filesResult.error.code].key)}
           </p>
         )}
-      </section>
+      </SectionCard>
 
-      <section className="flex flex-col gap-4">
-        <div className="flex flex-col gap-1">
-          <h2 className="text-lg font-semibold">{tNesting("form.title")}</h2>
-          <p className="text-sm text-muted-foreground">{tNesting("form.description")}</p>
-        </div>
+      <SectionCard
+        title={tNesting("form.title")}
+        description={tNesting("form.description")}
+        icon={SlidersHorizontal}
+        collapsible
+        defaultOpen={!collapseInputs}
+      >
         {paramsResult.ok ? (
           <NestingParametersForm
             projectId={project.id}
@@ -229,45 +298,55 @@ export default async function ProjectOverviewPage({
             {tNesting(nestingParamsErrorPresentation[paramsResult.error.code].key)}
           </p>
         )}
-      </section>
+      </SectionCard>
 
-      <section className="flex flex-col gap-4">
-        <div className="flex flex-col gap-1">
-          <h2 className="text-lg font-semibold">{tParts("review.title")}</h2>
-          <p className="text-sm text-muted-foreground">{tParts("review.description")}</p>
-        </div>
+      {/* Manufacturing — parts review + confirmed parts. */}
+      <SectionCard
+        title={tParts("review.title")}
+        description={tParts("review.description")}
+        icon={Boxes}
+        collapsible
+        defaultOpen={!collapseInputs}
+      >
+        {files.length === 0 ? (
+          <EmptyState
+            icon={Upload}
+            title={tParts("review.emptyTitle")}
+            description={tParts("review.emptyDescription")}
+          />
+        ) : (
+          files.map((file) => {
+            const detected = detectedByFile.get(file.id)
+            return (
+              <FileReviewPanel
+                key={file.id}
+                projectId={project.id}
+                fileId={file.id}
+                fileName={file.originalName}
+                status={file.status}
+                parseError={file.parseError}
+                statusBadge={<FileStatusBadge status={file.status} />}
+                action={parseAction}
+              >
+                {file.status === "PARSED" ? (
+                  detected?.ok ? (
+                    <DetectedPartsGrid
+                      parts={detected.value}
+                      projectId={project.id}
+                      action={confirmPartAction}
+                    />
+                  ) : (
+                    <p role="alert" className="text-sm text-destructive">
+                      {tParts(partErrorPresentation[detected?.error.code ?? "INTERNAL"].key)}
+                    </p>
+                  )
+                ) : null}
+              </FileReviewPanel>
+            )
+          })
+        )}
 
-        {files.map((file) => {
-          const detected = detectedByFile.get(file.id)
-          return (
-            <FileReviewPanel
-              key={file.id}
-              projectId={project.id}
-              fileId={file.id}
-              fileName={file.originalName}
-              status={file.status}
-              parseError={file.parseError}
-              statusBadge={<FileStatusBadge status={file.status} />}
-              action={parseAction}
-            >
-              {file.status === "PARSED" ? (
-                detected?.ok ? (
-                  <DetectedPartsGrid
-                    parts={detected.value}
-                    projectId={project.id}
-                    action={confirmPartAction}
-                  />
-                ) : (
-                  <p role="alert" className="text-sm text-destructive">
-                    {tParts(partErrorPresentation[detected?.error.code ?? "INTERNAL"].key)}
-                  </p>
-                )
-              ) : null}
-            </FileReviewPanel>
-          )
-        })}
-
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-3 border-t border-border pt-4">
           <h3 className="text-base font-semibold">{tParts("confirmed.title")}</h3>
           {confirmedResult.ok ? (
             <ConfirmedPartsTable
@@ -282,27 +361,19 @@ export default async function ProjectOverviewPage({
             </p>
           )}
         </div>
-      </section>
+      </SectionCard>
 
-      <section className="flex flex-col gap-4">
-        <div className="flex flex-col gap-1">
-          <h2 className="text-lg font-semibold">{tNesting("run.title")}</h2>
-          <p className="text-sm text-muted-foreground">{tNesting("run.description")}</p>
-        </div>
+      {/* Results — the anchor once nested; always expanded. Also the primary "Nest" action area. */}
+      <SectionCard
+        title={tNesting("run.title")}
+        description={tNesting("run.description")}
+        icon={LayoutGrid}
+      >
         <NestControl projectId={project.id} action={runNestingAction} disabled={nestingDisabled} />
         {latestResult.ok ? (
           <>
-            <NestingJobSummary job={latestJob ? toJobSummary(latestJob.job) : null} />
-            {latestJob?.job.status === "DONE" ? (
-              <a
-                href={`/api/reports/${latestJob.job.id}`}
-                className={buttonVariants({ variant: "outline", size: "sm" })}
-              >
-                <FileDown aria-hidden />
-                {tReports("download")}
-              </a>
-            ) : null}
-            {latestJob?.job.status === "DONE" && layout ? (
+            <NestingJobSummary job={summary} />
+            {isDone && layout ? (
               layout.sheets.length > 0 ? (
                 <SheetLayoutViewer
                   sheets={layout.sheets.map((sheet) => ({
@@ -339,7 +410,7 @@ export default async function ProjectOverviewPage({
             {tNesting(nestingErrorPresentation[latestResult.error.code].key)}
           </p>
         )}
-      </section>
+      </SectionCard>
     </main>
   )
 }
