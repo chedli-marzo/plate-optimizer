@@ -36,8 +36,8 @@
     "projectsLink": "Projets"
   },
   "settings": {
-    "title": "Paramètres du compte",
-    "description": "Gérez les informations de votre compte.",
+    "title": "Paramètres",
+    "description": "Gérez votre compte et vos préférences.",
     "name": {
       "title": "Nom affiché",
       "description": "Le nom affiché dans l'application.",
@@ -61,6 +61,44 @@
       "label": "Nouvel e-mail",
       "submit": "Changer l'e-mail",
       "pending": "Consultez votre nouvelle boîte de réception pour confirmer le changement. Votre e-mail actuel reste actif jusque-là."
+    },
+    "appearance": {
+      "title": "Apparence",
+      "description": "Personnalisez le thème et la langue.",
+      "theme": "Thème",
+      "language": "Langue"
+    },
+    "preferences": {
+      "title": "Préférences",
+      "description": "Valeurs par défaut appliquées aux nouveaux projets sans paramètres enregistrés.",
+      "groups": {
+        "defaults": "Contraintes de découpe par défaut",
+        "display": "Affichage"
+      },
+      "fields": {
+        "defaultKerf": "Trait de coupe par défaut",
+        "defaultMinSpacing": "Espacement par défaut",
+        "defaultEdgeMargin": "Marge de bord par défaut",
+        "units": "Unités préférées"
+      },
+      "units": {
+        "mm": "mm",
+        "mmOption": "Millimètres (mm)",
+        "inOption": "Pouces (in)"
+      },
+      "unitsHint": "Les valeurs sont toujours stockées en millimètres ; il s'agit pour l'instant d'une préférence d'affichage.",
+      "save": "Enregistrer les préférences",
+      "success": "Préférences enregistrées.",
+      "validation": {
+        "kerfNonNegative": "Le trait de coupe doit être supérieur ou égal à zéro.",
+        "minSpacingNonNegative": "L'espacement doit être supérieur ou égal à zéro.",
+        "edgeMarginNonNegative": "La marge doit être supérieure ou égale à zéro.",
+        "unitsInvalid": "Unité invalide."
+      },
+      "errors": {
+        "invalidFields": "Certains champs sont invalides.",
+        "generic": "Une erreur est survenue. Veuillez réessayer."
+      }
     }
   },
   "email": {
