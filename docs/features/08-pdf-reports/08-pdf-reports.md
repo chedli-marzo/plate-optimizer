@@ -1,6 +1,6 @@
 # FT-080 — PDF Reports
 
-**Status:** 🚧 IN PROGRESS — parent doc + R-split (2026-07-12). Decisions locked (below); R1 next.
+**Status:** ✅ COMPLETE (2026-07-12) — R1–R4 shipped; all acceptance criteria + DoD met; full gate green. Net-new: on-demand vector PDF report (`@react-pdf/renderer`) drawn from the shared `toSheetLayout` geometry, streamed from `GET /api/reports/[jobId]`, downloaded from project detail. Stateless (no status change — REPORT_READY deferred). Closes the MVP happy path.
 **Depends on:** FT-070 (`LayoutView` / `toSheetLayout` — the renderer-agnostic geometry view-model this
 reuses; the `SheetLayout` SVG was its first consumer, the PDF is the second), FT-060 (the immutable
 `NestingJob` + `Sheet` + `RunSnapshot` metrics/parameters — the only data a report reads;
@@ -181,20 +181,20 @@ private`. `runtime = "nodejs"`, `dynamic = "force-dynamic"`.
 
 ## Acceptance Criteria
 
-- [ ] A `DONE` job produces a downloadable PDF containing: project summary, one vector layout per sheet,
+- [x] A `DONE` job produces a downloadable PDF containing: project summary, one vector layout per sheet,
       material summary, cost summary (or "cost not computed"), and utilization/waste — all from the stored
       job, no DXF reprocessing, no algorithm rerun.
-- [ ] The PDF sheet layouts **match the on-screen FT-070 layout** (same `toSheetLayout` geometry + Placement
+- [x] The PDF sheet layouts **match the on-screen FT-070 layout** (same `toSheetLayout` geometry + Placement
       Contract) — a part rendered 90° on screen is 90° in the PDF, in the same position.
-- [ ] Report is **generated on demand and streamed** (`application/pdf`, `attachment`); nothing is stored;
+- [x] Report is **generated on demand and streamed** (`application/pdf`, `attachment`); nothing is stored;
       regenerating the same job yields an identical document.
-- [ ] Ownership enforced (foreign/missing `jobId` → 404, no leak); a non-`DONE` job is not reportable.
-- [ ] Generation is a **stateless read** — the project status is not changed by downloading a report.
-- [ ] The service + route never import the PDF engine — only `renderReportPdf` does (swappable to pdfkit);
+- [x] Ownership enforced (foreign/missing `jobId` → 404, no leak); a non-`DONE` job is not reportable.
+- [x] Generation is a **stateless read** — the project status is not changed by downloading a report.
+- [x] The service + route never import the PDF engine — only `renderReportPdf` does (swappable to pdfkit);
       FT-080 performs no geometry (consumes the `ReportModel`).
-- [ ] Responsive, dark-mode-safe trigger; i18n `en`/`fr`, no hardcoded strings; meaningful non-enumerating
+- [x] Responsive, dark-mode-safe trigger; i18n `en`/`fr`, no hardcoded strings; meaningful non-enumerating
       errors, no `cause` leak.
-- [ ] All FT-000 gates pass (typecheck, lint, format, test, e2e, build).
+- [x] All FT-000 gates pass (typecheck, lint, format, test, e2e, build).
 
 ---
 
@@ -235,21 +235,21 @@ closes the MVP happy path: upload → parse → confirm → configure → nest �
 
 Follows `docs/definition-of-done.md`:
 
-- [ ] TypeScript strict (no `any`); ESLint incl. layer boundaries (`modules/reports` reaches other modules
+- [x] TypeScript strict (no `any`); ESLint incl. layer boundaries (`modules/reports` reaches other modules
       only via injected ports; DB only behind Prisma) + no raw `process.env`/`console`
-- [ ] Responsive, dark-mode-safe download trigger; i18n `en`/`fr`, no hardcoded strings
-- [ ] Meaningful, non-enumerating errors; user-safe token; no `cause` leak
-- [ ] Loading / empty (no `DONE` job → no trigger) / error states
-- [ ] Tests — unit + handler + service + e2e per `Test Requirements`
-- [ ] Docs updated — this file, per-R plan docs, architecture-design if drift
+- [x] Responsive, dark-mode-safe download trigger; i18n `en`/`fr`, no hardcoded strings
+- [x] Meaningful, non-enumerating errors; user-safe token; no `cause` leak
+- [x] Loading / empty (no `DONE` job → no trigger) / error states
+- [x] Tests — unit + handler + service + e2e per `Test Requirements`
+- [x] Docs updated — this file, per-R plan docs, architecture-design if drift
 
 ### Architecture gates
 
-- [ ] No business logic in the route; report model + document are **pure**/deterministic; the service owns
+- [x] No business logic in the route; report model + document are **pure**/deterministic; the service owns
       only ownership + assembly; geometry reused from `shared` (not re-derived); PDF engine only behind
       `renderReportPdf`
-- [ ] Data access only via `NestingService`/`ProjectService` ports (ADR-012); DB only behind Prisma
-- [ ] Fully read-only — no DB write, no status change; the `NestingJob` is never mutated; no DXF reprocessing
+- [x] Data access only via `NestingService`/`ProjectService` ports (ADR-012); DB only behind Prisma
+- [x] Fully read-only — no DB write, no status change; the `NestingJob` is never mutated; no DXF reprocessing
 
 ---
 

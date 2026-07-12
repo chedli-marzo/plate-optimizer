@@ -110,11 +110,11 @@ No code in C2 unless the sweep finds a gap (fill it in C1's spirit + note it).
 
 ## Definition of Done for R4
 
-- [ ] `reports-auth.spec.ts` — unauth `GET` → JSON 401 (no redirect); green against the prod build.
-- [ ] Acceptance-criteria → evidence map walked; a manual dev-server run confirms the download, the
+- [x] `reports-auth.spec.ts` — unauth `GET` → JSON 401 (no redirect); green against the prod build.
+- [x] Acceptance-criteria → evidence map walked; a manual dev-server run confirms the download, the
       layout match, the unpriced path, and that download changes no project state.
-- [ ] `08-pdf-reports.md` Status → COMPLETE (boxes checked, shipped-summary + deviations); no arch drift.
-- [ ] Full gate — `pnpm typecheck`, `lint`, `format:check`, `test`, `pnpm e2e`, `build` — all green.
-- [ ] Feature ready for the single PR `feat/ft-080-pdf-reports → develop`.
+- [x] `08-pdf-reports.md` Status → COMPLETE (boxes checked, shipped-summary + deviations); no arch drift.
+- [x] Full gate — `pnpm typecheck`, `lint`, `format:check`, `test`, `pnpm e2e`, `build` — all green.
+- [x] Feature ready for the single PR `feat/ft-080-pdf-reports → develop`.
 
-**Status: PLANNED.**
+**Status: COMPLETE (2026-07-12).** `reports-auth.spec.ts` (unauth GET→JSON 401, no redirect/PDF). Acceptance sweep walked; full gate green: typecheck / lint / format:check / test / e2e / build.
