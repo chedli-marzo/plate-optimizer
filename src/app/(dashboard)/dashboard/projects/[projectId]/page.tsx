@@ -22,6 +22,11 @@ import {
 import { projectErrorPresentation } from "@/modules/projects/map-project-error"
 import { statusPresentation } from "@/modules/projects/status-presentation"
 import { projectValidators } from "@/modules/projects/validators"
+import { ConfirmedPartsTable } from "@/modules/parts/components/confirmed-parts-table"
+import { DetectedPartsGrid } from "@/modules/parts/components/detected-parts-grid"
+import { FileReviewPanel } from "@/modules/parts/components/file-review-panel"
+import { partErrorPresentation } from "@/modules/parts/map-part-error"
+import { FileStatusBadge } from "@/modules/uploads/components/file-status-badge"
 import { FileUpload } from "@/modules/uploads/components/file-upload"
 import { UploadedFileList } from "@/modules/uploads/components/uploaded-file-list"
 import { uploadErrorPresentation } from "@/modules/uploads/map-upload-error"
@@ -33,6 +38,7 @@ import {
   nestingService,
   projectService,
   uploadService,
+  parseService,
 } from "@/server/di"
 
 import {
@@ -43,6 +49,12 @@ import {
 } from "../actions"
 import { runNestingAction } from "./nesting-actions"
 import { saveNestingParametersAction } from "./nesting-parameters-actions"
+import {
+  confirmPartAction,
+  deleteConfirmedPartAction,
+  parseAction,
+  updateConfirmedPartAction,
+} from "./parts-actions"
 import { deleteUploadedFileAction, uploadFilesAction } from "./upload-actions"
 
 /**
@@ -95,6 +107,18 @@ export default async function ProjectOverviewPage({
   // A file-list fault is not a page 404 — the summary still renders; the section shows an inline
   // error (never the `cause`). The project itself resolved above, so this is a rare infra case.
   const filesResult = await uploadService.list(user.id, project.id)
+  const files = filesResult.ok ? filesResult.value : []
+
+  // Parts review reads (FT-040 · R6). Detected parts only for PARSED files (UPLOADED has none,
+  // PARSING is mid-flight, FAILED shows its error) — a small, bounded fan-out (file count is capped
+  // by env.MAX_UPLOAD_FILES). A read fault degrades one section inline, never a page 404, never `cause`.
+  const parsedFiles = files.filter((file) => file.status === "PARSED")
+  const tParts = await getTranslations("parts")
+  const [detectedResults, confirmedResult] = await Promise.all([
+    Promise.all(parsedFiles.map((file) => parseService.listDetected(user.id, file.id))),
+    parseService.listConfirmed(user.id, project.id),
+  ])
+  const detectedByFile = new Map(parsedFiles.map((file, i) => [file.id, detectedResults[i]!]))
 
   // Nesting parameters: reuse the already-resolved `project.id` (no extra ownership lookup — the
   // service still owner-checks). A missing row returns the defaults; only an INTERNAL is an error.
@@ -128,10 +152,9 @@ export default async function ProjectOverviewPage({
           </div>
         </div>
       </div>
-
       <StatusStepper status={project.status} />
 
-      <dl className="grid gap-4 sm:grid-cols-2">
+      <dl className="grid gap-4 sm:grid-cols-4">
         <div className="flex flex-col gap-1">
           <dt className="text-xs font-medium text-muted-foreground">
             {t("overview.summary.status")}
@@ -213,6 +236,54 @@ export default async function ProjectOverviewPage({
             {tNesting(nestingErrorPresentation[jobsResult.error.code].key)}
           </p>
         )}
+        <h2 className="text-lg font-semibold">{tParts("review.title")}</h2>
+        <p className="text-sm text-muted-foreground">{tParts("review.description")}</p>
+
+        {files.map((file) => {
+          const detected = detectedByFile.get(file.id)
+          return (
+            <FileReviewPanel
+              key={file.id}
+              projectId={project.id}
+              fileId={file.id}
+              fileName={file.originalName}
+              status={file.status}
+              parseError={file.parseError}
+              statusBadge={<FileStatusBadge status={file.status} />}
+              action={parseAction}
+            >
+              {file.status === "PARSED" ? (
+                detected?.ok ? (
+                  <DetectedPartsGrid
+                    parts={detected.value}
+                    projectId={project.id}
+                    action={confirmPartAction}
+                  />
+                ) : (
+                  <p role="alert" className="text-sm text-destructive">
+                    {tParts(partErrorPresentation[detected?.error.code ?? "INTERNAL"].key)}
+                  </p>
+                )
+              ) : null}
+            </FileReviewPanel>
+          )
+        })}
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-base font-semibold">{tParts("confirmed.title")}</h3>
+          {confirmedResult.ok ? (
+            <ConfirmedPartsTable
+              parts={confirmedResult.value}
+              projectId={project.id}
+              updateAction={updateConfirmedPartAction}
+              deleteAction={deleteConfirmedPartAction}
+            />
+          ) : (
+            <p role="alert" className="text-sm text-destructive">
+              {tParts(partErrorPresentation[confirmedResult.error.code].key)}
+            </p>
+          )}
+        </div>
       </section>
     </main>
   )

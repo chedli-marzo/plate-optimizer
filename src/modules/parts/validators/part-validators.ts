@@ -54,11 +54,20 @@ export const validateConfirmPartFields = (
 
 /**
  * Transport request validation (FT-040 · R5) — well-formedness of the ids/scope the route + actions
- * receive, before any service/DB round-trip. Every id is a cuid (`@default(cuid())`, R1). Messages are
- * `parts`-namespace i18n keys (`validation.*`); `.strip()` drops any extra client field (a `userId`, a
- * `polygon`, a `status`) so it is never forwarded. Field values reuse `confirmPartFieldsSchema` above.
+ * receive, before any service/DB round-trip. Messages are `parts`-namespace i18n keys
+ * (`validation.*`); `.strip()` drops any extra client field (a `userId`, a `polygon`, a `status`) so
+ * it is never forwarded. Field values reuse `confirmPartFieldsSchema` above.
+ *
+ * **Ids are cuids, but not one flavour:** Prisma `@default(cuid())` emits **cuid v1** (`c…`, 25 chars)
+ * for `Project`/`DetectedPart`/`ConfirmedPart`, while the uploads service mints **file ids with
+ * `@paralleldrive/cuid2`** (v2 — 24 chars, any leading letter) so the storage key can embed the id
+ * before insert (FT-030 · R4). A plain `z.cuid()` (v1 only) rejects a real `fileId`. So validate
+ * either flavour by shape — 24–25 lowercase-alphanumeric chars, leading letter — purely to reject
+ * garbage cheaply; the service still owner-checks and resolves the actual row (ids are opaque here,
+ * not a security boundary). Kept generator-agnostic on purpose: a table switching cuid strategy later
+ * must not silently start 400-ing.
  */
-const cuid = z.cuid({ message: "validation.idInvalid" })
+const cuid = z.string().regex(/^[a-z][a-z0-9]{23,24}$/i, { message: "validation.idInvalid" })
 
 /** Readability helper for the list scope: true iff exactly one of the two is present. */
 const exactlyOne = (a: unknown, b: unknown): boolean => (a === undefined) !== (b === undefined)

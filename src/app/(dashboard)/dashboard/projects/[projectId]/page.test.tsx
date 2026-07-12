@@ -4,22 +4,20 @@ import { cleanup, render, screen } from "@testing-library/react"
 
 import type { ServerSession } from "@/server/auth/session"
 import { requireUser } from "@/server/auth/session"
-import {
-  nestingParametersService,
-  nestingService,
-  projectService,
-  uploadService,
-} from "@/server/di"
+import { projectService, uploadService } from "@/server/di"
+import { parseService } from "@/server/di"
 import { notFound } from "next/navigation"
 import { err, ok } from "@/server/result"
-import type { Project } from "@/server/db"
+import type { Project, UploadedFile } from "@/server/db"
+import type { ConfirmedPartView, DetectedPartView } from "@/modules/parts/services/parse.service"
 
 /**
- * FT-020 · R6 · C1. The two load-bearing control-flow branches of the overview page:
- * ownership/absence collapses to `notFound()` (non-cuid, foreign, missing — all identical),
- * and a real backend failure (`INTERNAL`) renders an inline error rather than a 404. The
- * service + framework seams are mocked; the child components are stubbed so the test stays
- * on the page's routing decisions.
+ * FT-020 · R6 · C1 + FT-040 · R6 · C4. The load-bearing control-flow branches of the overview page:
+ * ownership/absence collapses to `notFound()` (non-cuid, foreign, missing — all identical), a real
+ * backend failure (`INTERNAL`) renders an inline error rather than a 404, and the parts-review section
+ * wires panels/grids/table per file with section-level (never page-level) read-fault handling. The
+ * service + framework seams are mocked; the child components are stubbed so the test stays on the
+ * page's wiring decisions (message mapping is proven in the components' own unit tests).
  */
 
 vi.mock("@/server/auth/session", () => ({ requireUser: vi.fn() }))
@@ -28,6 +26,7 @@ vi.mock("@/server/di", () => ({
   uploadService: { list: vi.fn() },
   nestingParametersService: { getForProject: vi.fn() },
   nestingService: { listJobs: vi.fn() },
+  parseService: { listDetected: vi.fn(), listConfirmed: vi.fn() },
 }))
 vi.mock("next/navigation", () => ({
   notFound: vi.fn(() => {
@@ -58,17 +57,34 @@ vi.mock("@/modules/uploads/components/uploaded-file-list", () => ({
 vi.mock("@/modules/uploads/components/file-upload", () => ({
   FileUpload: () => <div data-testid="file-upload" />,
 }))
-vi.mock("@/modules/nesting/components/nesting-parameters-form", () => ({
-  NestingParametersForm: () => <div data-testid="nesting-form" />,
+vi.mock("@/modules/uploads/components/file-status-badge", () => ({
+  FileStatusBadge: () => <span data-testid="status-badge" />,
 }))
-vi.mock("@/modules/nesting/components/nest-control", () => ({
-  NestControl: ({ disabled }: { disabled: boolean }) => (
-    <div data-testid="nest-control" data-disabled={String(disabled)} />
+vi.mock("@/modules/parts/components/file-review-panel", () => ({
+  FileReviewPanel: ({
+    fileId,
+    status,
+    parseError,
+    children,
+  }: {
+    fileId: string
+    status: string
+    parseError: string | null
+    children?: React.ReactNode
+  }) => (
+    <div data-testid={`panel-${fileId}`} data-status={status} data-parse-error={parseError ?? ""}>
+      {children}
+    </div>
   ),
 }))
-vi.mock("@/modules/nesting/components/nesting-job-summary", () => ({
-  NestingJobSummary: ({ job }: { job: { status: string } | null }) => (
-    <div data-testid="job-summary" data-status={job?.status ?? "none"} />
+vi.mock("@/modules/parts/components/detected-parts-grid", () => ({
+  DetectedPartsGrid: ({ parts }: { parts: { id: string }[] }) => (
+    <div data-testid="detected-grid" data-ids={parts.map((p) => p.id).join(",")} />
+  ),
+}))
+vi.mock("@/modules/parts/components/confirmed-parts-table", () => ({
+  ConfirmedPartsTable: ({ parts }: { parts: { id: string }[] }) => (
+    <div data-testid="confirmed-table" data-ids={parts.map((p) => p.id).join(",")} />
   ),
 }))
 vi.mock("@/config/env", () => ({ env: { MAX_UPLOAD_BYTES: 100, MAX_UPLOAD_FILES: 3 } }))
@@ -76,8 +92,12 @@ vi.mock("./upload-actions", () => ({
   uploadFilesAction: vi.fn(),
   deleteUploadedFileAction: vi.fn(),
 }))
-vi.mock("./nesting-parameters-actions", () => ({ saveNestingParametersAction: vi.fn() }))
-vi.mock("./nesting-actions", () => ({ runNestingAction: vi.fn() }))
+vi.mock("./parts-actions", () => ({
+  parseAction: vi.fn(),
+  confirmPartAction: vi.fn(),
+  updateConfirmedPartAction: vi.fn(),
+  deleteConfirmedPartAction: vi.fn(),
+}))
 
 const { default: ProjectOverviewPage } = await import("./page")
 
@@ -98,18 +118,36 @@ const aProject: Project = {
   updatedAt: new Date("2026-01-01T00:00:00Z"),
 }
 
+// The stubbed grid/table read only `.id`, so a minimal object stands in for the full view.
+const detected = (id: string) => ({ id }) as unknown as DetectedPartView
+const confirmed = (id: string) => ({ id }) as unknown as ConfirmedPartView
+
+const uploadedFile = (over: Partial<UploadedFile>): UploadedFile => ({
+  id: "f1",
+  projectId: A_CUID,
+  storageKey: "k",
+  originalName: "part.dxf",
+  mimeType: "application/octet-stream",
+  sizeBytes: 10,
+  status: "UPLOADED",
+  parseError: null,
+  createdAt: new Date("2026-01-01T00:00:00Z"),
+  updatedAt: new Date("2026-01-01T00:00:00Z"),
+  ...over,
+})
+
 const requireUserMock = vi.mocked(requireUser)
 const get = vi.mocked(projectService.get)
 const listFiles = vi.mocked(uploadService.list)
-const getParams = vi.mocked(nestingParametersService.getForProject)
-const listJobs = vi.mocked(nestingService.listJobs)
+const listDetected = vi.mocked(parseService.listDetected)
+const listConfirmed = vi.mocked(parseService.listConfirmed)
 const notFoundMock = vi.mocked(notFound)
 
 beforeEach(() => {
   requireUserMock.mockResolvedValue(authedSession)
   listFiles.mockResolvedValue(ok([]))
-  getParams.mockResolvedValue(ok({} as never))
-  listJobs.mockResolvedValue(ok([]))
+  listDetected.mockResolvedValue(ok([]))
+  listConfirmed.mockResolvedValue(ok([]))
 })
 
 afterEach(() => {
@@ -172,52 +210,80 @@ describe("ProjectOverviewPage", () => {
     expect(notFoundMock).not.toHaveBeenCalled()
   })
 
-  it("renders the nesting section with the control disabled for a not-ready (DRAFT) project", async () => {
-    get.mockResolvedValue(ok(aProject)) // DRAFT
+  it("renders a review panel + detected grid for a PARSED file", async () => {
+    get.mockResolvedValue(ok(aProject))
+    listFiles.mockResolvedValue(ok([uploadedFile({ id: "f1", status: "PARSED" })]))
+    listDetected.mockResolvedValue(ok([detected("dp_1"), detected("dp_2")]))
 
     render(await ProjectOverviewPage({ params: Promise.resolve({ projectId: A_CUID }) }))
 
-    expect(screen.getByTestId("nest-control").dataset.disabled).toBe("true")
-    expect(screen.getByTestId("job-summary").dataset.status).toBe("none")
-    expect(listJobs).toHaveBeenCalledWith("user_1", A_CUID)
+    expect(screen.getByTestId("panel-f1").getAttribute("data-status")).toBe("PARSED")
+    expect(screen.getByTestId("detected-grid").getAttribute("data-ids")).toBe("dp_1,dp_2")
+    expect(listDetected).toHaveBeenCalledWith("user_1", "f1")
+    expect(notFoundMock).not.toHaveBeenCalled()
   })
 
-  it("enables the control once the project is PARTS_READY", async () => {
-    get.mockResolvedValue(ok({ ...aProject, status: "PARTS_READY" }))
-
-    render(await ProjectOverviewPage({ params: Promise.resolve({ projectId: A_CUID }) }))
-
-    expect(screen.getByTestId("nest-control").dataset.disabled).toBe("false")
-  })
-
-  it("disables the control for an archived project even at PARTS_READY", async () => {
-    get.mockResolvedValue(
-      ok({ ...aProject, status: "PARTS_READY", archivedAt: new Date("2026-01-02T00:00:00Z") }),
+  it("passes the parseError token to a FAILED file's panel and renders no grid", async () => {
+    get.mockResolvedValue(ok(aProject))
+    listFiles.mockResolvedValue(
+      ok([uploadedFile({ id: "f1", status: "FAILED", parseError: "UNREADABLE" })]),
     )
 
     render(await ProjectOverviewPage({ params: Promise.resolve({ projectId: A_CUID }) }))
 
-    expect(screen.getByTestId("nest-control").dataset.disabled).toBe("true")
+    expect(screen.getByTestId("panel-f1").getAttribute("data-parse-error")).toBe("UNREADABLE")
+    expect(screen.queryByTestId("detected-grid")).toBeNull()
+    // A FAILED file is never read for detected parts.
+    expect(listDetected).not.toHaveBeenCalled()
   })
 
-  it("passes the latest job to the summary", async () => {
-    get.mockResolvedValue(ok({ ...aProject, status: "NESTED" }))
-    listJobs.mockResolvedValue(ok([{ status: "DONE" } as never]))
-
-    render(await ProjectOverviewPage({ params: Promise.resolve({ projectId: A_CUID }) }))
-
-    expect(screen.getByTestId("job-summary").dataset.status).toBe("DONE")
-  })
-
-  it("renders an inline nesting-section error when listJobs fails — not a 404", async () => {
+  it("renders the confirmed table with the service rows", async () => {
     get.mockResolvedValue(ok(aProject))
-    listJobs.mockResolvedValue(err({ code: "INTERNAL" }))
+    listConfirmed.mockResolvedValue(ok([confirmed("cp_1"), confirmed("cp_2")]))
 
     render(await ProjectOverviewPage({ params: Promise.resolve({ projectId: A_CUID }) }))
 
-    expect(screen.getByRole("heading", { name: "Bracket batch" })).toBeTruthy()
+    expect(screen.getByTestId("confirmed-table").getAttribute("data-ids")).toBe("cp_1,cp_2")
+  })
+
+  it("shows an inline section error (not a 404) when listDetected faults", async () => {
+    get.mockResolvedValue(ok(aProject))
+    listFiles.mockResolvedValue(ok([uploadedFile({ id: "f1", status: "PARSED" })]))
+    listDetected.mockResolvedValue(err({ code: "INTERNAL" }))
+
+    render(await ProjectOverviewPage({ params: Promise.resolve({ projectId: A_CUID }) }))
+
     expect(screen.getByRole("alert").textContent).toBe("errors.generic")
-    expect(screen.queryByTestId("job-summary")).toBeNull()
+    expect(screen.queryByTestId("detected-grid")).toBeNull()
     expect(notFoundMock).not.toHaveBeenCalled()
+  })
+
+  it("shows an inline section error (not a 404) when listConfirmed faults", async () => {
+    get.mockResolvedValue(ok(aProject))
+    listConfirmed.mockResolvedValue(err({ code: "INTERNAL" }))
+
+    render(await ProjectOverviewPage({ params: Promise.resolve({ projectId: A_CUID }) }))
+
+    expect(screen.getByRole("alert").textContent).toBe("errors.generic")
+    expect(screen.queryByTestId("confirmed-table")).toBeNull()
+    expect(notFoundMock).not.toHaveBeenCalled()
+  })
+
+  it("leaves the confirmed table unchanged when a re-parse changes the detected set", async () => {
+    get.mockResolvedValue(ok(aProject))
+    listFiles.mockResolvedValue(ok([uploadedFile({ id: "f1", status: "PARSED" })]))
+    listConfirmed.mockResolvedValue(ok([confirmed("cp_1")]))
+
+    listDetected.mockResolvedValue(ok([detected("dp_A")]))
+    render(await ProjectOverviewPage({ params: Promise.resolve({ projectId: A_CUID }) }))
+    expect(screen.getByTestId("detected-grid").getAttribute("data-ids")).toBe("dp_A")
+    expect(screen.getByTestId("confirmed-table").getAttribute("data-ids")).toBe("cp_1")
+    cleanup()
+
+    // A re-parse yields a different detected set; the confirmed snapshot is untouched (parent invariant).
+    listDetected.mockResolvedValue(ok([detected("dp_B")]))
+    render(await ProjectOverviewPage({ params: Promise.resolve({ projectId: A_CUID }) }))
+    expect(screen.getByTestId("detected-grid").getAttribute("data-ids")).toBe("dp_B")
+    expect(screen.getByTestId("confirmed-table").getAttribute("data-ids")).toBe("cp_1")
   })
 })
