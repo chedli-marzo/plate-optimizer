@@ -30,7 +30,7 @@ export default defineConfig({
       DATABASE_URL: "postgresql://test:test@localhost:5432/test",
       BETTER_AUTH_SECRET: "test-secret-not-real",
       BETTER_AUTH_URL: "http://localhost:3000",
-      RESEND_API_KEY: "re_test_not_real",
+      BREVO_API_KEY: "test-brevo-key-not-real",
       EMAIL_FROM: "no-reply@test.local",
     },
     coverage: {

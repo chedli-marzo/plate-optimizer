@@ -33,11 +33,11 @@ describe("server env validation", () => {
     await expect(import("./env")).rejects.toThrow(/BETTER_AUTH_SECRET/)
   })
 
-  it("requires RESEND_API_KEY (FT-010 · R4)", async () => {
-    vi.stubEnv("RESEND_API_KEY", "")
+  it("requires BREVO_API_KEY (email transport)", async () => {
+    vi.stubEnv("BREVO_API_KEY", "")
     vi.resetModules()
 
-    await expect(import("./env")).rejects.toThrow(/RESEND_API_KEY/)
+    await expect(import("./env")).rejects.toThrow(/BREVO_API_KEY/)
   })
 
   it("requires EMAIL_FROM to be a valid email (FT-010 · R4)", async () => {

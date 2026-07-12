@@ -166,7 +166,7 @@ describe("changeEmailAction", () => {
     // The notification is best-effort — a failed heads-up must not fail the email change.
     sendEmailChangeNotification.mockResolvedValue({
       ok: false,
-      error: { code: "SEND_FAILED", message: "The email could not be sent." },
+      error: { type: "SEND_FAILED", message: "The email could not be sent." },
     })
 
     const result = await changeEmailAction({ newEmail: "ada.new@example.com" })

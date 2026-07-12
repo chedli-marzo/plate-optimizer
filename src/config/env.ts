@@ -31,9 +31,11 @@ const serverSchema = z
     // Better Auth (FT-010) — required from FT-010 onward.
     BETTER_AUTH_SECRET: z.string().min(1, "BETTER_AUTH_SECRET is required"),
     BETTER_AUTH_URL: z.url(),
-    // Resend transactional email (FT-010 · R4) — required from R4 onward.
-    RESEND_API_KEY: z.string().min(1, "RESEND_API_KEY is required"),
+    // Brevo transactional email (replaces Resend). `BREVO_API_KEY` authenticates the transactional
+    // send API; `EMAIL_FROM`/`EMAIL_FROM_NAME` are the verified sender identity.
+    BREVO_API_KEY: z.string().min(1, "BREVO_API_KEY is required"),
     EMAIL_FROM: z.email(),
+    EMAIL_FROM_NAME: z.string().min(1).default("Plate Optimizer"),
     // Object storage (FT-030 · R2). Default `fs` so local dev/test needs no bucket.
     STORAGE_DRIVER: z.enum(["r2", "s3", "fs"]).default("fs"),
     LOCAL_STORAGE_DIR: z.string().default(".storage/objects"),
