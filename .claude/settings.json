@@ -2,7 +2,8 @@
   "permissions": {
     "allow": [
       "Bash(node -e 'const{PrismaClient}=require\\('\\\\''./src/generated/prisma/client'\\\\''\\);const p=new PrismaClient\\(\\);Promise.all\\([p.nestingJob.findMany\\({take:1}\\),p.sheet.findMany\\({take:1}\\)]\\).then\\(\\([j,s]\\)=>{console.log\\('\\\\''nestingJob rows:'\\\\'',j.length,'\\\\''sheet rows:'\\\\'',s.length\\)}\\).catch\\(e=>console.error\\('\\\\''ERR'\\\\'',e.message\\)\\).finally\\(\\(\\)=>p.$disconnect\\(\\)\\)')",
-      "Bash(pnpm vitest *)"
+      "Bash(pnpm vitest *)",
+      "Bash(node -e \"const m=require\\('./messages/fr.json'\\); console.log\\(JSON.stringify\\(m.nesting.errors,null,2\\)\\); console.log\\('---run?', m.nesting.run\\)\")"
     ]
   }
 }

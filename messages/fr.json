@@ -334,8 +334,39 @@
     },
     "errors": {
       "notFound": "Projet introuvable.",
+      "notReady": "Confirmez au moins une pièce avant l'imbrication.",
+      "partTooLarge": "Une pièce est plus grande que la tôle utile. Augmentez la taille de la tôle ou réduisez la pièce.",
+      "tooComplex": "Trop de pièces à imbriquer en une seule fois. Réduisez les quantités et réessayez.",
       "invalidFields": "Certaines valeurs sont invalides. Vérifiez le formulaire.",
       "generic": "Une erreur s'est produite. Veuillez réessayer."
+    },
+    "run": {
+      "title": "Imbrication",
+      "description": "Placez les pièces confirmées du projet sur des tôles et calculez le taux d'utilisation, les chutes, le poids et le coût.",
+      "button": "Imbriquer les pièces",
+      "running": "Imbrication…",
+      "disabledHint": "Confirmez au moins une pièce avant de pouvoir imbriquer.",
+      "empty": "Ce projet n'a pas encore été imbriqué.",
+      "summary": {
+        "title": "Dernier résultat d'imbrication",
+        "sheets": "Tôles",
+        "utilization": "Utilisation",
+        "waste": "Chutes",
+        "weight": "Poids",
+        "cost": "Coût",
+        "created": "Exécuté le",
+        "costNotComputed": "Non calculé"
+      },
+      "status": {
+        "done": "Terminé",
+        "failed": "Échec"
+      },
+      "failed": {
+        "reasonLabel": "Raison"
+      },
+      "units": {
+        "kg": "kg"
+      }
     },
     "form": {
       "title": "Tôle et contraintes de découpe",

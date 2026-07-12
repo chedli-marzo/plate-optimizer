@@ -28,6 +28,9 @@ export {
   type RunNestingRequest,
   type JobIdParam,
 } from "./validators/nesting-run-validators"
+// FT-060 · R5 — trigger UI helpers (components are imported by path).
+export { canNest } from "./domain/nesting-status"
+export { toJobSummary, type NestingJobSummaryView } from "./nesting-job-summary"
 // FT-060 · R2 — pure packing engine (value objects + strategies). No I/O; wired in R3.
 export {
   ALGORITHM_VERSION,
