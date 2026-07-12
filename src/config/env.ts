@@ -31,6 +31,13 @@ const serverSchema = z
     // Better Auth (FT-010) — required from FT-010 onward.
     BETTER_AUTH_SECRET: z.string().min(1, "BETTER_AUTH_SECRET is required"),
     BETTER_AUTH_URL: z.url(),
+    // Vercel-injected deployment URLs (System Environment Variables — present only on Vercel, hence
+    // optional; hostnames with no scheme). Used to add the deployment's OWN Vercel-issued origins to
+    // Better Auth `trustedOrigins`, so auth works on every preview build without hardcoding the random
+    // per-deploy hash — real Vercel origins only, never a wildcard.
+    VERCEL_URL: z.string().optional(), // per-deploy: plate-optimizer-<hash>-…vercel.app
+    VERCEL_BRANCH_URL: z.string().optional(), // stable per-branch: plate-optimizer-git-<branch>-…vercel.app
+    VERCEL_PROJECT_PRODUCTION_URL: z.string().optional(), // prod alias: plate-optimizer.vercel.app
     // Brevo transactional email (replaces Resend). `BREVO_API_KEY` authenticates the transactional
     // send API; `EMAIL_FROM`/`EMAIL_FROM_NAME` are the verified sender identity.
     BREVO_API_KEY: z.string().min(1, "BREVO_API_KEY is required"),
