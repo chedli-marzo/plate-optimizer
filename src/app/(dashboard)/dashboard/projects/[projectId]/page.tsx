@@ -2,14 +2,23 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import { getFormatter, getTranslations } from "next-intl/server"
 
+import { canNest, toJobSummary } from "@/modules/nesting"
+import { NestControl } from "@/modules/nesting/components/nest-control"
+import { NestingJobSummary } from "@/modules/nesting/components/nesting-job-summary"
 import { NestingParametersForm } from "@/modules/nesting/components/nesting-parameters-form"
+import { nestingErrorPresentation } from "@/modules/nesting/map-nesting-error"
 import { nestingParamsErrorPresentation } from "@/modules/nesting/map-nesting-params-error"
 import { ProjectLifecycleActions } from "@/modules/projects/components/project-lifecycle-actions"
 import { ProjectStatusBadge } from "@/modules/projects/components/project-status-badge"
 import { RenameProjectField } from "@/modules/projects/components/rename-project-field"
 import { StatusStepper } from "@/modules/projects/components/status-stepper"
 import { PROJECT_ROUTES } from "@/modules/projects/constants/project-routes"
-import { canArchive, canDelete, canRestore } from "@/modules/projects/domain/project-status"
+import {
+  canArchive,
+  canDelete,
+  canRestore,
+  isActive,
+} from "@/modules/projects/domain/project-status"
 import { projectErrorPresentation } from "@/modules/projects/map-project-error"
 import { statusPresentation } from "@/modules/projects/status-presentation"
 import { projectValidators } from "@/modules/projects/validators"
@@ -19,7 +28,12 @@ import { uploadErrorPresentation } from "@/modules/uploads/map-upload-error"
 import { toUploadedFileView } from "@/modules/uploads/uploaded-file-view"
 import { env } from "@/config/env"
 import { requireUser } from "@/server/auth/session"
-import { nestingParametersService, projectService, uploadService } from "@/server/di"
+import {
+  nestingParametersService,
+  nestingService,
+  projectService,
+  uploadService,
+} from "@/server/di"
 
 import {
   archiveProjectAction,
@@ -27,6 +41,7 @@ import {
   renameProjectAction,
   restoreProjectAction,
 } from "../actions"
+import { runNestingAction } from "./nesting-actions"
 import { saveNestingParametersAction } from "./nesting-parameters-actions"
 import { deleteUploadedFileAction, uploadFilesAction } from "./upload-actions"
 
@@ -85,6 +100,13 @@ export default async function ProjectOverviewPage({
   // service still owner-checks). A missing row returns the defaults; only an INTERNAL is an error.
   const tNesting = await getTranslations("nesting")
   const paramsResult = await nestingParametersService.getForProject(user.id, project.id)
+
+  // Latest nesting job for the run summary (newest-first; take the head). A fault renders an inline
+  // section error, never a page 404 — the project already resolved. The Nest control is gated on
+  // nesting-readiness + an active (non-archived) project; the service stays the authority.
+  const jobsResult = await nestingService.listJobs(user.id, project.id)
+  const latestJob = jobsResult.ok ? (jobsResult.value[0] ?? null) : null
+  const nestingDisabled = !canNest(project.status) || !isActive(project)
 
   return (
     <main className="mx-auto flex w-full max-w-4xl flex-col gap-8 p-4 py-10">
@@ -174,6 +196,21 @@ export default async function ProjectOverviewPage({
         ) : (
           <p role="alert" className="text-sm text-destructive">
             {tNesting(nestingParamsErrorPresentation[paramsResult.error.code].key)}
+          </p>
+        )}
+      </section>
+
+      <section className="flex flex-col gap-4">
+        <div className="flex flex-col gap-1">
+          <h2 className="text-lg font-semibold">{tNesting("run.title")}</h2>
+          <p className="text-sm text-muted-foreground">{tNesting("run.description")}</p>
+        </div>
+        <NestControl projectId={project.id} action={runNestingAction} disabled={nestingDisabled} />
+        {jobsResult.ok ? (
+          <NestingJobSummary job={latestJob ? toJobSummary(latestJob) : null} />
+        ) : (
+          <p role="alert" className="text-sm text-destructive">
+            {tNesting(nestingErrorPresentation[jobsResult.error.code].key)}
           </p>
         )}
       </section>

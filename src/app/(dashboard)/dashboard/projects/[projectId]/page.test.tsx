@@ -4,7 +4,12 @@ import { cleanup, render, screen } from "@testing-library/react"
 
 import type { ServerSession } from "@/server/auth/session"
 import { requireUser } from "@/server/auth/session"
-import { nestingParametersService, projectService, uploadService } from "@/server/di"
+import {
+  nestingParametersService,
+  nestingService,
+  projectService,
+  uploadService,
+} from "@/server/di"
 import { notFound } from "next/navigation"
 import { err, ok } from "@/server/result"
 import type { Project } from "@/server/db"
@@ -22,6 +27,7 @@ vi.mock("@/server/di", () => ({
   projectService: { get: vi.fn() },
   uploadService: { list: vi.fn() },
   nestingParametersService: { getForProject: vi.fn() },
+  nestingService: { listJobs: vi.fn() },
 }))
 vi.mock("next/navigation", () => ({
   notFound: vi.fn(() => {
@@ -55,12 +61,23 @@ vi.mock("@/modules/uploads/components/file-upload", () => ({
 vi.mock("@/modules/nesting/components/nesting-parameters-form", () => ({
   NestingParametersForm: () => <div data-testid="nesting-form" />,
 }))
+vi.mock("@/modules/nesting/components/nest-control", () => ({
+  NestControl: ({ disabled }: { disabled: boolean }) => (
+    <div data-testid="nest-control" data-disabled={String(disabled)} />
+  ),
+}))
+vi.mock("@/modules/nesting/components/nesting-job-summary", () => ({
+  NestingJobSummary: ({ job }: { job: { status: string } | null }) => (
+    <div data-testid="job-summary" data-status={job?.status ?? "none"} />
+  ),
+}))
 vi.mock("@/config/env", () => ({ env: { MAX_UPLOAD_BYTES: 100, MAX_UPLOAD_FILES: 3 } }))
 vi.mock("./upload-actions", () => ({
   uploadFilesAction: vi.fn(),
   deleteUploadedFileAction: vi.fn(),
 }))
 vi.mock("./nesting-parameters-actions", () => ({ saveNestingParametersAction: vi.fn() }))
+vi.mock("./nesting-actions", () => ({ runNestingAction: vi.fn() }))
 
 const { default: ProjectOverviewPage } = await import("./page")
 
@@ -85,12 +102,14 @@ const requireUserMock = vi.mocked(requireUser)
 const get = vi.mocked(projectService.get)
 const listFiles = vi.mocked(uploadService.list)
 const getParams = vi.mocked(nestingParametersService.getForProject)
+const listJobs = vi.mocked(nestingService.listJobs)
 const notFoundMock = vi.mocked(notFound)
 
 beforeEach(() => {
   requireUserMock.mockResolvedValue(authedSession)
   listFiles.mockResolvedValue(ok([]))
   getParams.mockResolvedValue(ok({} as never))
+  listJobs.mockResolvedValue(ok([]))
 })
 
 afterEach(() => {
@@ -150,6 +169,55 @@ describe("ProjectOverviewPage", () => {
     expect(screen.getByRole("heading", { name: "Bracket batch" })).toBeTruthy()
     expect(screen.getByRole("alert").textContent).toBe("errors.generic")
     expect(screen.queryByTestId("file-list")).toBeNull()
+    expect(notFoundMock).not.toHaveBeenCalled()
+  })
+
+  it("renders the nesting section with the control disabled for a not-ready (DRAFT) project", async () => {
+    get.mockResolvedValue(ok(aProject)) // DRAFT
+
+    render(await ProjectOverviewPage({ params: Promise.resolve({ projectId: A_CUID }) }))
+
+    expect(screen.getByTestId("nest-control").dataset.disabled).toBe("true")
+    expect(screen.getByTestId("job-summary").dataset.status).toBe("none")
+    expect(listJobs).toHaveBeenCalledWith("user_1", A_CUID)
+  })
+
+  it("enables the control once the project is PARTS_READY", async () => {
+    get.mockResolvedValue(ok({ ...aProject, status: "PARTS_READY" }))
+
+    render(await ProjectOverviewPage({ params: Promise.resolve({ projectId: A_CUID }) }))
+
+    expect(screen.getByTestId("nest-control").dataset.disabled).toBe("false")
+  })
+
+  it("disables the control for an archived project even at PARTS_READY", async () => {
+    get.mockResolvedValue(
+      ok({ ...aProject, status: "PARTS_READY", archivedAt: new Date("2026-01-02T00:00:00Z") }),
+    )
+
+    render(await ProjectOverviewPage({ params: Promise.resolve({ projectId: A_CUID }) }))
+
+    expect(screen.getByTestId("nest-control").dataset.disabled).toBe("true")
+  })
+
+  it("passes the latest job to the summary", async () => {
+    get.mockResolvedValue(ok({ ...aProject, status: "NESTED" }))
+    listJobs.mockResolvedValue(ok([{ status: "DONE" } as never]))
+
+    render(await ProjectOverviewPage({ params: Promise.resolve({ projectId: A_CUID }) }))
+
+    expect(screen.getByTestId("job-summary").dataset.status).toBe("DONE")
+  })
+
+  it("renders an inline nesting-section error when listJobs fails — not a 404", async () => {
+    get.mockResolvedValue(ok(aProject))
+    listJobs.mockResolvedValue(err({ code: "INTERNAL" }))
+
+    render(await ProjectOverviewPage({ params: Promise.resolve({ projectId: A_CUID }) }))
+
+    expect(screen.getByRole("heading", { name: "Bracket batch" })).toBeTruthy()
+    expect(screen.getByRole("alert").textContent).toBe("errors.generic")
+    expect(screen.queryByTestId("job-summary")).toBeNull()
     expect(notFoundMock).not.toHaveBeenCalled()
   })
 })

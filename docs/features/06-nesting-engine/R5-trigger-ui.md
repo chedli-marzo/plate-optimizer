@@ -252,21 +252,35 @@ No change to `modules/nesting` services/repos/validators — R5 is UI + i18n onl
 
 ## Definition of Done for R5
 
-- [ ] `NestingJobSummaryView` + `toJobSummary` (drops `snapshot` — no geometry to the client); `canNest`
+- [x] `NestingJobSummaryView` + `toJobSummary` (drops `snapshot` — no geometry to the client); `canNest`
       gate. _(C1)_
-- [ ] `NestControl` (actions-as-props, `useTransition` pending, inline error, `router.refresh`, disabled
+- [x] `NestControl` (actions-as-props, `useTransition` pending, inline error, `router.refresh`, disabled
       hint) + `NestingJobSummary` (empty / `DONE` metrics / `FAILED` reason / cost-not-computed). _(C1)_
-- [ ] i18n `nesting.errors.{notReady,partTooLarge,tooComplex}` + `nesting.run.*` in **`en` + `fr`**; no
+- [x] i18n `nesting.errors.{notReady,partTooLarge,tooComplex}` + `nesting.run.*` in **`en` + `fr`**; no
       hardcoded strings. _(C1)_
-- [ ] Project-detail **Nesting run** section: latest-job read + gate + control + summary + inline-error
+- [x] Project-detail **Nesting run** section: latest-job read + gate + control + summary + inline-error
       fallback. _(C2)_
-- [ ] Dark mode + responsive (Tailwind, no hardcoded colors); loading (pending) / empty (never nested) /
+- [x] Dark mode + responsive (Tailwind, no hardcoded colors); loading (pending) / empty (never nested) /
       error (`FAILED` reason + inline) states. _(C1/C2)_
-- [ ] No app-layer / `@/server/di` import inside `modules/nesting` components (actions-as-props); SVG
+- [x] No app-layer / `@/server/di` import inside `modules/nesting` components (actions-as-props); SVG
       layout viz **not** here (FT-070). _(architecture gates)_
-- [ ] `pnpm typecheck`, `lint`, `format:check`, `test`, `build` pass.
+- [x] `pnpm typecheck`, `lint`, `format:check`, `test`, `build` pass.
 
-**Status: PLANNED.**
+**Status: R5 COMPLETE (2026-07-12).** C1: `toJobSummary`/`NestingJobSummaryView` (drops `snapshot`),
+`canNest`, `NestControl` (`useTransition` + `router.refresh` on every attempt + inline error + disabled
+hint), `NestingJobSummary` (empty / `DONE` metrics grid / `FAILED` reason), i18n `en`+`fr`
+(`nesting.errors.{notReady,partTooLarge,tooComplex}` + `nesting.run.*`). C2: project-detail **Nesting
+run** section — `nestingService.listJobs` head → `toJobSummary`, `disabled = !canNest(status) ||
+!isActive(project)`, `NestControl` + `NestingJobSummary`, inline-error fallback on a `listJobs` fault.
+Full gate green: typecheck / lint / format:check / test (**683**, +19) / build. Commit msgs: C1
+`feat(nesting): add Nest trigger control + job-summary UI + i18n` · C2 `feat(nesting): wire nesting run +
+latest-job summary into project detail`.
+
+> **Implementation notes:** (1) `router.refresh()` fires on **every** run attempt (ok & !ok) so a
+> `PART_TOO_LARGE` FAILED job surfaces in the summary without touching R4's success-only `revalidatePath`.
+> (2) the summary island gets the **lean projection** — no `snapshot`/geometry crosses to the client.
+> (3) the gate combines `canNest` with `isActive` (an archived project can't run). (4) latest job via
+> `listJobs[0]` — the full-row read is the recorded, bounded MVP choice (`findLatestByProject` deferred).
 
 > **Next:** R6 — tests + wrap-up: unit (strategy/metrics/service already shipped per-round — fill any
 > gaps), handler matrices (shipped in R4), **`nesting-auth.spec.ts`** (unauth `POST`/`GET` → JSON 401),
