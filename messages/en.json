@@ -399,6 +399,15 @@
       },
       "save": "Save parameters",
       "success": "Parameters saved."
+    },
+    "viewer": {
+      "title": "Cutting layout",
+      "sheetLabel": "Sheet {n}",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "reset": "Reset view",
+      "sheetTablist": "Sheet selection",
+      "invalidData": "Invalid cutting data."
     }
   },
   "parts": {

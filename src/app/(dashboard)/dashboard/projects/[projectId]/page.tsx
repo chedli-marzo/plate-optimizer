@@ -2,9 +2,11 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import { getFormatter, getTranslations } from "next-intl/server"
 
-import { canNest, toJobSummary } from "@/modules/nesting"
+import { canNest, toJobSummary, toSheetLayout } from "@/modules/nesting"
 import { NestControl } from "@/modules/nesting/components/nest-control"
 import { NestingJobSummary } from "@/modules/nesting/components/nesting-job-summary"
+import { SheetLayout } from "@/modules/nesting/components/sheet-layout"
+import { SheetLayoutViewer } from "@/modules/nesting/components/sheet-layout-viewer"
 import { NestingParametersForm } from "@/modules/nesting/components/nesting-parameters-form"
 import { nestingErrorPresentation } from "@/modules/nesting/map-nesting-error"
 import { nestingParamsErrorPresentation } from "@/modules/nesting/map-nesting-params-error"
@@ -125,11 +127,13 @@ export default async function ProjectOverviewPage({
   const tNesting = await getTranslations("nesting")
   const paramsResult = await nestingParametersService.getForProject(user.id, project.id)
 
-  // Latest nesting job for the run summary (newest-first; take the head). A fault renders an inline
-  // section error, never a page 404 — the project already resolved. The Nest control is gated on
-  // nesting-readiness + an active (non-archived) project; the service stays the authority.
-  const jobsResult = await nestingService.listJobs(user.id, project.id)
-  const latestJob = jobsResult.ok ? (jobsResult.value[0] ?? null) : null
+  // Latest nesting job — the aggregate (job + sheets) in one owned call (FT-070). Feeds BOTH the metrics
+  // summary and the layout viewer; `null` means never nested. A fault renders an inline section error,
+  // never a page 404 — the project already resolved. The Nest control is gated on nesting-readiness + an
+  // active (non-archived) project; the service stays the authority.
+  const latestResult = await nestingService.getLatestJob(user.id, project.id)
+  const latestJob = latestResult.ok ? latestResult.value : null
+  const layout = latestJob ? toSheetLayout(latestJob) : null
   const nestingDisabled = !canNest(project.status) || !isActive(project)
 
   return (
@@ -282,11 +286,44 @@ export default async function ProjectOverviewPage({
           <p className="text-sm text-muted-foreground">{tNesting("run.description")}</p>
         </div>
         <NestControl projectId={project.id} action={runNestingAction} disabled={nestingDisabled} />
-        {jobsResult.ok ? (
-          <NestingJobSummary job={latestJob ? toJobSummary(latestJob) : null} />
+        {latestResult.ok ? (
+          <>
+            <NestingJobSummary job={latestJob ? toJobSummary(latestJob.job) : null} />
+            {latestJob?.job.status === "DONE" && layout ? (
+              layout.sheets.length > 0 ? (
+                <SheetLayoutViewer
+                  sheets={layout.sheets.map((sheet) => ({
+                    index: sheet.index,
+                    label: tNesting("viewer.sheetLabel", { n: sheet.index + 1 }),
+                  }))}
+                  labels={{
+                    zoomIn: tNesting("viewer.zoomIn"),
+                    zoomOut: tNesting("viewer.zoomOut"),
+                    reset: tNesting("viewer.reset"),
+                    sheetTablist: tNesting("viewer.sheetTablist"),
+                  }}
+                  renderedSheets={layout.sheets.map((sheet) => (
+                    <SheetLayout
+                      key={sheet.index}
+                      sheet={sheet}
+                      sheetWidth={layout.sheetWidth}
+                      sheetHeight={layout.sheetHeight}
+                      edgeMargin={layout.edgeMargin}
+                      label={tNesting("viewer.sheetLabel", { n: sheet.index + 1 })}
+                    />
+                  ))}
+                />
+              ) : (
+                // DONE with zero sheets = invalid persisted data (FT-060: DONE ⇒ ≥1 sheet). Fail loud.
+                <p role="alert" className="text-sm text-destructive">
+                  {tNesting("viewer.invalidData")}
+                </p>
+              )
+            ) : null}
+          </>
         ) : (
           <p role="alert" className="text-sm text-destructive">
-            {tNesting(nestingErrorPresentation[jobsResult.error.code].key)}
+            {tNesting(nestingErrorPresentation[latestResult.error.code].key)}
           </p>
         )}
       </section>

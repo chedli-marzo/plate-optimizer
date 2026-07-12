@@ -30,7 +30,7 @@ vi.mock("@/server/di", () => ({
   projectService: { get: vi.fn() },
   uploadService: { list: vi.fn() },
   nestingParametersService: { getForProject: vi.fn() },
-  nestingService: { listJobs: vi.fn() },
+  nestingService: { getLatestJob: vi.fn() },
   parseService: { listDetected: vi.fn(), listConfirmed: vi.fn() },
 }))
 vi.mock("next/navigation", () => ({
@@ -116,6 +116,14 @@ vi.mock("@/modules/nesting/components/nesting-job-summary", () => ({
     <div data-testid="job-summary" data-status={job?.status ?? "none"} />
   ),
 }))
+vi.mock("@/modules/nesting/components/sheet-layout", () => ({
+  SheetLayout: () => <div data-testid="sheet-layout" />,
+}))
+vi.mock("@/modules/nesting/components/sheet-layout-viewer", () => ({
+  SheetLayoutViewer: ({ sheets }: { sheets: readonly unknown[] }) => (
+    <div data-testid="sheet-viewer" data-sheets={String(sheets.length)} />
+  ),
+}))
 vi.mock("./nesting-parameters-actions", () => ({ saveNestingParametersAction: vi.fn() }))
 vi.mock("./nesting-actions", () => ({ runNestingAction: vi.fn() }))
 
@@ -162,8 +170,55 @@ const listFiles = vi.mocked(uploadService.list)
 const listDetected = vi.mocked(parseService.listDetected)
 const listConfirmed = vi.mocked(parseService.listConfirmed)
 const getParams = vi.mocked(nestingParametersService.getForProject)
-const listJobs = vi.mocked(nestingService.listJobs)
+const getLatestJob = vi.mocked(nestingService.getLatestJob)
 const notFoundMock = vi.mocked(notFound)
+
+// A minimal-but-runtime-complete NestingResult so the page's real `toSheetLayout` + `toJobSummary` run.
+const nestingResult = (status: "DONE" | "FAILED", sheetCount: number) => ({
+  job: {
+    id: "job1",
+    projectId: A_CUID,
+    createdByUserId: "user_1",
+    mode: "FAST",
+    status,
+    snapshot: {
+      version: 1,
+      algorithmVersion: "fast-v1",
+      strategy: "FAST",
+      generatedAt: "2026-07-12T00:00:00.000Z",
+      parameters: { sheetWidth: 1000, sheetHeight: 500, edgeMargin: 10 },
+      ordering: "bboxAreaDesc",
+      parts: [
+        {
+          partId: "p1",
+          polygon: [
+            { x: 0, y: 0 },
+            { x: 10, y: 0 },
+            { x: 10, y: 10 },
+            { x: 0, y: 10 },
+          ],
+          boundingBox: { minX: 0, minY: 0, maxX: 10, maxY: 10 },
+          quantity: 1,
+          rotation: 0,
+        },
+      ],
+    },
+    utilization: status === "DONE" ? 0.5 : null,
+    wastePercent: status === "DONE" ? 50 : null,
+    sheetsRequired: status === "DONE" ? sheetCount : null,
+    estimatedWeight: status === "DONE" ? 1 : null,
+    estimatedCost: null,
+    error: status === "FAILED" ? "PART_TOO_LARGE" : null,
+    createdAt: new Date("2026-07-12T00:00:00.000Z"),
+  },
+  sheets: Array.from({ length: sheetCount }, (_, i) => ({
+    id: `s${i}`,
+    nestingJobId: "job1",
+    index: i,
+    placements: [{ partId: "p1", x: 0, y: 0, rotation: 0 }],
+    utilization: 0.5,
+  })),
+})
 
 beforeEach(() => {
   requireUserMock.mockResolvedValue(authedSession)
@@ -171,7 +226,7 @@ beforeEach(() => {
   listDetected.mockResolvedValue(ok([]))
   listConfirmed.mockResolvedValue(ok([]))
   getParams.mockResolvedValue(ok({} as never))
-  listJobs.mockResolvedValue(ok([]))
+  getLatestJob.mockResolvedValue(ok(null))
 })
 
 afterEach(() => {
@@ -318,7 +373,8 @@ describe("ProjectOverviewPage", () => {
 
     expect(screen.getByTestId("nest-control").dataset.disabled).toBe("true")
     expect(screen.getByTestId("job-summary").dataset.status).toBe("none")
-    expect(listJobs).toHaveBeenCalledWith("user_1", A_CUID)
+    expect(getLatestJob).toHaveBeenCalledWith("user_1", A_CUID)
+    expect(screen.queryByTestId("sheet-viewer")).toBeNull() // never nested → no viewer
   })
 
   it("enables the control once the project is PARTS_READY", async () => {
@@ -339,24 +395,55 @@ describe("ProjectOverviewPage", () => {
     expect(screen.getByTestId("nest-control").dataset.disabled).toBe("true")
   })
 
-  it("passes the latest job to the summary", async () => {
+  it("passes the latest job to the summary and renders the layout viewer for a DONE job", async () => {
     get.mockResolvedValue(ok({ ...aProject, status: "NESTED" }))
-    listJobs.mockResolvedValue(ok([{ status: "DONE" } as never]))
+    getLatestJob.mockResolvedValue(ok(nestingResult("DONE", 1) as never))
 
     render(await ProjectOverviewPage({ params: Promise.resolve({ projectId: A_CUID }) }))
 
     expect(screen.getByTestId("job-summary").dataset.status).toBe("DONE")
+    expect(screen.getByTestId("sheet-viewer").dataset.sheets).toBe("1")
   })
 
-  it("renders an inline nesting-section error when listJobs fails — not a 404", async () => {
+  it("exposes every sheet to the viewer for a multi-sheet job", async () => {
+    get.mockResolvedValue(ok({ ...aProject, status: "NESTED" }))
+    getLatestJob.mockResolvedValue(ok(nestingResult("DONE", 3) as never))
+
+    render(await ProjectOverviewPage({ params: Promise.resolve({ projectId: A_CUID }) }))
+
+    expect(screen.getByTestId("sheet-viewer").dataset.sheets).toBe("3")
+  })
+
+  it("shows the summary but no viewer for a FAILED job", async () => {
+    get.mockResolvedValue(ok({ ...aProject, status: "PARTS_READY" }))
+    getLatestJob.mockResolvedValue(ok(nestingResult("FAILED", 0) as never))
+
+    render(await ProjectOverviewPage({ params: Promise.resolve({ projectId: A_CUID }) }))
+
+    expect(screen.getByTestId("job-summary").dataset.status).toBe("FAILED")
+    expect(screen.queryByTestId("sheet-viewer")).toBeNull()
+  })
+
+  it("shows an inline invalid-data error for a DONE job with zero sheets", async () => {
+    get.mockResolvedValue(ok({ ...aProject, status: "NESTED" }))
+    getLatestJob.mockResolvedValue(ok(nestingResult("DONE", 0) as never))
+
+    render(await ProjectOverviewPage({ params: Promise.resolve({ projectId: A_CUID }) }))
+
+    expect(screen.queryByTestId("sheet-viewer")).toBeNull()
+    expect(screen.getByText("viewer.invalidData")).toBeTruthy()
+  })
+
+  it("renders an inline nesting-section error when getLatestJob fails — not a 404", async () => {
     get.mockResolvedValue(ok(aProject))
-    listJobs.mockResolvedValue(err({ code: "INTERNAL" }))
+    getLatestJob.mockResolvedValue(err({ code: "INTERNAL" }))
 
     render(await ProjectOverviewPage({ params: Promise.resolve({ projectId: A_CUID }) }))
 
     expect(screen.getByRole("heading", { name: "Bracket batch" })).toBeTruthy()
     expect(screen.getByRole("alert").textContent).toBe("errors.generic")
     expect(screen.queryByTestId("job-summary")).toBeNull()
+    expect(screen.queryByTestId("sheet-viewer")).toBeNull()
     expect(notFoundMock).not.toHaveBeenCalled()
   })
 })
