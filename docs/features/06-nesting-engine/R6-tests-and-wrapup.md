@@ -113,7 +113,7 @@ it in C1's spirit — a focused unit test — and note it; the plan does not pre
 
 **Verify**
 
-- `pnpm test:e2e` (or the repo's e2e script) runs the spec green against the production build; the two
+- `pnpm e2e nesting-auth` runs the spec green against the production build; the two
   new tests pass alongside the existing `*-auth.spec.ts` suite.
 
 **Commit** `test(nesting): add nesting-auth e2e spec`
@@ -135,7 +135,7 @@ it in C1's spirit — a focused unit test — and note it; the plan does not pre
 
 **Verify** (the full FT-000 gate — the Definition-of-Done bar)
 
-- `pnpm typecheck`, `lint`, `format:check`, `test` (unit + handler + component + page), `test:e2e`,
+- `pnpm typecheck`, `lint`, `format:check`, `test` (unit + handler + component + page), `pnpm e2e`,
   `build` all green.
 
 **Commit** `docs(nesting): FT-060 acceptance sweep + mark feature complete`
@@ -179,7 +179,7 @@ it in C1's spirit — a focused unit test — and note it; the plan does not pre
       `FAILED`-reason paths. _(C2)_
 - [ ] `06-nesting-engine.md` Status → COMPLETE (boxes checked, shipped-summary + deviations); `main.md`
       FT-060 updated; no arch drift. _(C2)_
-- [ ] Full gate — `pnpm typecheck`, `lint`, `format:check`, `test`, `test:e2e`, `build` — all green.
+- [ ] Full gate — `pnpm typecheck`, `lint`, `format:check`, `test`, `pnpm e2e`, `build` — all green.
 - [ ] Feature ready for the single PR `feat/ft-060-nesting-engine → develop`.
 
 **Status: PLANNED.**
