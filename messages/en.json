@@ -422,6 +422,7 @@
       "description": "Define the stock sheet and cutting rules used when nesting this project's parts.",
       "groups": {
         "sheet": "Sheet",
+        "material": "Material",
         "constraints": "Cutting constraints"
       },
       "fields": {
@@ -498,7 +499,9 @@
     },
     "review": {
       "title": "Parts",
-      "description": "Parse each file, review its detected parts, and confirm them for nesting."
+      "description": "Parse each file, review its detected parts, and confirm them for nesting.",
+      "emptyTitle": "No files to review yet",
+      "emptyDescription": "Upload a DXF file above to detect and confirm its parts."
     },
     "parse": {
       "parse": "Parse",

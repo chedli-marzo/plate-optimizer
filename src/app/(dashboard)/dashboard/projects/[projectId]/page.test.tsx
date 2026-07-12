@@ -42,7 +42,10 @@ vi.mock("next/navigation", () => ({
 }))
 vi.mock("next-intl/server", () => ({
   getTranslations: vi.fn(async () => (key: string) => key),
-  getFormatter: vi.fn(async () => ({ dateTime: () => "1 Jan 2026" })),
+  getFormatter: vi.fn(async () => ({
+    dateTime: () => "1 Jan 2026",
+    number: (n: number) => String(n), // hero quick-metrics format numbers/percent (FT-090 redesign)
+  })),
 }))
 vi.mock("@/modules/projects/components/project-status-badge", () => ({
   ProjectStatusBadge: () => <span data-testid="badge" />,

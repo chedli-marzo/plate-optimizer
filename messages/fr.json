@@ -422,6 +422,7 @@
       "description": "Définissez la tôle brute et les règles de découpe utilisées lors de l'imbrication des pièces de ce projet.",
       "groups": {
         "sheet": "Tôle",
+        "material": "Matériau",
         "constraints": "Contraintes de découpe"
       },
       "fields": {
@@ -498,7 +499,9 @@
     },
     "review": {
       "title": "Pièces",
-      "description": "Analysez chaque fichier, examinez les pièces détectées et confirmez-les pour l'imbrication."
+      "description": "Analysez chaque fichier, examinez les pièces détectées et confirmez-les pour l'imbrication.",
+      "emptyTitle": "Aucun fichier à examiner",
+      "emptyDescription": "Importez un fichier DXF ci-dessus pour détecter et confirmer ses pièces."
     },
     "parse": {
       "parse": "Analyser",
