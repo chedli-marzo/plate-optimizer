@@ -225,19 +225,9 @@ export default async function ProjectOverviewPage({
 
       <section className="flex flex-col gap-4">
         <div className="flex flex-col gap-1">
-          <h2 className="text-lg font-semibold">{tNesting("run.title")}</h2>
-          <p className="text-sm text-muted-foreground">{tNesting("run.description")}</p>
+          <h2 className="text-lg font-semibold">{tParts("review.title")}</h2>
+          <p className="text-sm text-muted-foreground">{tParts("review.description")}</p>
         </div>
-        <NestControl projectId={project.id} action={runNestingAction} disabled={nestingDisabled} />
-        {jobsResult.ok ? (
-          <NestingJobSummary job={latestJob ? toJobSummary(latestJob) : null} />
-        ) : (
-          <p role="alert" className="text-sm text-destructive">
-            {tNesting(nestingErrorPresentation[jobsResult.error.code].key)}
-          </p>
-        )}
-        <h2 className="text-lg font-semibold">{tParts("review.title")}</h2>
-        <p className="text-sm text-muted-foreground">{tParts("review.description")}</p>
 
         {files.map((file) => {
           const detected = detectedByFile.get(file.id)
@@ -284,6 +274,21 @@ export default async function ProjectOverviewPage({
             </p>
           )}
         </div>
+      </section>
+
+      <section className="flex flex-col gap-4">
+        <div className="flex flex-col gap-1">
+          <h2 className="text-lg font-semibold">{tNesting("run.title")}</h2>
+          <p className="text-sm text-muted-foreground">{tNesting("run.description")}</p>
+        </div>
+        <NestControl projectId={project.id} action={runNestingAction} disabled={nestingDisabled} />
+        {jobsResult.ok ? (
+          <NestingJobSummary job={latestJob ? toJobSummary(latestJob) : null} />
+        ) : (
+          <p role="alert" className="text-sm text-destructive">
+            {tNesting(nestingErrorPresentation[jobsResult.error.code].key)}
+          </p>
+        )}
       </section>
     </main>
   )
