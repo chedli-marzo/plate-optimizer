@@ -35,7 +35,9 @@ export function ResendVerificationForm({ defaultEmail = "" }: { defaultEmail?: s
     try {
       await authClient.sendVerificationEmail({
         email: values.email,
-        callbackURL: `${window.location.origin}${AUTH_ROUTES.login}?${AUTH_QUERY.verified}=1`,
+        // Relative callbackURL — same reasoning as RegisterForm (same-origin path stays trusted
+        // across previews/custom domains; an absolute origin threw INVALID_CALLBACK_URL).
+        callbackURL: `${AUTH_ROUTES.login}?${AUTH_QUERY.verified}=1`,
       })
       setSent(true)
     } catch {
