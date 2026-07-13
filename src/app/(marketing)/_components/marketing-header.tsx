@@ -11,6 +11,7 @@ import { MARKETING_ROUTES } from "../_config/routes"
 import { Container } from "./container"
 import { MarketingLogo } from "./marketing-logo"
 import { MobileNav } from "./mobile-nav"
+import { TrackedCta } from "./tracked-cta"
 
 /**
  * Marketing site header (FT-110). Server Component — only the theme/locale dropdowns and the mobile nav
@@ -51,9 +52,13 @@ export async function MarketingHeader() {
             <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex">
               <Link href={AUTH_ROUTES.login}>{t("nav.login")}</Link>
             </Button>
-            <Button asChild size="sm" className="hidden sm:inline-flex">
-              <Link href={AUTH_ROUTES.register}>{t("nav.getStarted")}</Link>
-            </Button>
+            <TrackedCta
+              href={AUTH_ROUTES.register}
+              event="nav_get_started"
+              className="hidden h-8 sm:inline-flex"
+            >
+              {t("nav.getStarted")}
+            </TrackedCta>
             <MobileNav />
           </div>
         </div>

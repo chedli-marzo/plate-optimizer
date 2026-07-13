@@ -1,13 +1,12 @@
 import { Check } from "lucide-react"
 import { getFormatter, getTranslations } from "next-intl/server"
-import Link from "next/link"
 
-import { Button } from "@/components/ui/button"
 import { AUTH_ROUTES } from "@/modules/auth/constants/auth-routes"
 import { PLAN_LIMITS, PRO_PRICE } from "@/modules/billing/config/plans"
 import { cn } from "@/lib/utils"
 
 import { Section, SectionHeading } from "./section"
+import { TrackedCta } from "./tracked-cta"
 
 /**
  * Pricing section (FT-110, spec §9). The Free/Pro comparison. Limits + price come from the billing config
@@ -53,6 +52,7 @@ export async function PricingSection({ id }: { id?: string }) {
             price={t("freePrice")}
             features={freeFeatures}
             cta={t("free.cta")}
+            ctaEvent="pricing_free"
             ctaVariant="outline"
           />
           <PlanCard
@@ -63,6 +63,7 @@ export async function PricingSection({ id }: { id?: string }) {
             badge={t("mostPopular")}
             features={proFeatures}
             cta={t("pro.cta")}
+            ctaEvent="pricing_pro"
             highlighted
           />
         </div>
@@ -80,6 +81,7 @@ function PlanCard({
   badge,
   features,
   cta,
+  ctaEvent,
   ctaVariant = "default",
   highlighted = false,
 }: {
@@ -90,6 +92,7 @@ function PlanCard({
   badge?: string
   features: string[]
   cta: string
+  ctaEvent: string
   ctaVariant?: "default" | "outline"
   highlighted?: boolean
 }) {
@@ -125,9 +128,14 @@ function PlanCard({
           </li>
         ))}
       </ul>
-      <Button asChild variant={ctaVariant} className="h-10">
-        <Link href={AUTH_ROUTES.register}>{cta}</Link>
-      </Button>
+      <TrackedCta
+        href={AUTH_ROUTES.register}
+        event={ctaEvent}
+        variant={ctaVariant}
+        className="h-10"
+      >
+        {cta}
+      </TrackedCta>
     </div>
   )
 }

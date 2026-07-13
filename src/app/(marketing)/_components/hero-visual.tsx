@@ -17,7 +17,7 @@ export async function HeroVisual() {
   const t = await getTranslations("marketing.hero.visual")
 
   return (
-    <div className="flex h-full w-full flex-col gap-3 rounded-2xl border border-border bg-gradient-to-br from-muted/60 to-background p-3 shadow-sm sm:p-4">
+    <div className="flex h-full w-full flex-col gap-3 rounded-2xl border border-border bg-linear-to-br from-muted/60 to-background p-3 shadow-sm sm:p-4">
       <div className="grid flex-1 gap-3 sm:grid-cols-2">
         {/* Raw DXF panel */}
         <div className="flex flex-col gap-2 rounded-xl border border-border bg-card p-3">

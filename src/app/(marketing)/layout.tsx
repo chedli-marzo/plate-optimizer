@@ -1,3 +1,4 @@
+import { Analytics } from "@vercel/analytics/next"
 import type { ReactNode } from "react"
 
 import { MarketingFooter } from "./_components/marketing-footer"
@@ -15,6 +16,7 @@ export default function MarketingLayout({ children }: { children: ReactNode }) {
       <MarketingHeader />
       <main className="flex-1">{children}</main>
       <MarketingFooter />
+      <Analytics />
     </div>
   )
 }

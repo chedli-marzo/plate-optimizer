@@ -1,7 +1,5 @@
 import { getTranslations } from "next-intl/server"
-import Link from "next/link"
 
-import { Button } from "@/components/ui/button"
 import { AUTH_ROUTES } from "@/modules/auth/constants/auth-routes"
 
 import { SCREENSHOTS } from "../_config/media"
@@ -9,6 +7,7 @@ import { MARKETING_ROUTES } from "../_config/routes"
 import { HeroVisual } from "./hero-visual"
 import { MediaSlot } from "./media-slot"
 import { Section } from "./section"
+import { TrackedCta } from "./tracked-cta"
 
 /**
  * Hero section (FT-110, spec §1). The page's single `<h1>`. Two-column on `lg` (copy + synthesized
@@ -30,12 +29,21 @@ export async function Hero() {
           </h1>
           <p className="max-w-xl text-lg text-muted-foreground text-pretty">{t("subheadline")}</p>
           <div className="flex flex-col gap-3 sm:flex-row">
-            <Button asChild className="h-11 px-6 text-base">
-              <Link href={AUTH_ROUTES.register}>{t("ctaPrimary")}</Link>
-            </Button>
-            <Button asChild variant="outline" className="h-11 px-6 text-base">
-              <Link href={MARKETING_ROUTES.sampleReport}>{t("ctaSecondary")}</Link>
-            </Button>
+            <TrackedCta
+              href={AUTH_ROUTES.register}
+              event="hero_start"
+              className="h-11 px-6 text-base"
+            >
+              {t("ctaPrimary")}
+            </TrackedCta>
+            <TrackedCta
+              href={MARKETING_ROUTES.sampleReport}
+              event="hero_sample_report"
+              variant="outline"
+              className="h-11 px-6 text-base"
+            >
+              {t("ctaSecondary")}
+            </TrackedCta>
           </div>
         </div>
 
