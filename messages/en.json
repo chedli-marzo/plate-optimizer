@@ -109,6 +109,12 @@
         "invalidFields": "Some fields are invalid.",
         "generic": "Something went wrong. Please try again."
       }
+    },
+    "billing": {
+      "title": "Plan & billing",
+      "description": "Your current plan and subscription.",
+      "currentPlan": "Current plan:",
+      "manage": "Manage plan"
     }
   },
   "email": {
@@ -601,6 +607,7 @@
     "dashboard": "Dashboard",
     "projects": "Projects",
     "reports": "Reports",
+    "billing": "Billing",
     "settings": "Settings",
     "project": "Project",
     "soon": "Soon",

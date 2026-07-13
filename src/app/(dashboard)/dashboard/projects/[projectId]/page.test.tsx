@@ -5,6 +5,7 @@ import { cleanup, render, screen } from "@testing-library/react"
 import type { ServerSession } from "@/server/auth/session"
 import { requireUser } from "@/server/auth/session"
 import {
+  billingService,
   nestingParametersService,
   nestingService,
   parseService,
@@ -33,6 +34,7 @@ vi.mock("@/server/di", () => ({
   nestingParametersService: { getForProject: vi.fn() },
   nestingService: { getLatestJob: vi.fn() },
   preferencesService: { get: vi.fn() },
+  billingService: { getPlan: vi.fn() },
   parseService: { listDetected: vi.fn(), listConfirmed: vi.fn() },
 }))
 vi.mock("next/navigation", () => ({
@@ -177,6 +179,7 @@ const listConfirmed = vi.mocked(parseService.listConfirmed)
 const getParams = vi.mocked(nestingParametersService.getForProject)
 const getLatestJob = vi.mocked(nestingService.getLatestJob)
 const getPrefs = vi.mocked(preferencesService.get)
+const getPlan = vi.mocked(billingService.getPlan)
 const notFoundMock = vi.mocked(notFound)
 
 // A minimal-but-runtime-complete NestingResult so the page's real `toSheetLayout` + `toJobSummary` run.
@@ -236,6 +239,7 @@ beforeEach(() => {
   getPrefs.mockResolvedValue(
     ok({ defaultKerf: 0.2, defaultMinSpacing: 5, defaultEdgeMargin: 10, units: "MM" }),
   )
+  getPlan.mockResolvedValue("PRO") // Pro by default so the DONE-job report download link renders
 })
 
 afterEach(() => {
@@ -426,6 +430,19 @@ describe("ProjectOverviewPage", () => {
     render(await ProjectOverviewPage({ params: Promise.resolve({ projectId: A_CUID }) }))
 
     expect(screen.getByTestId("sheet-viewer").dataset.sheets).toBe("3")
+  })
+
+  it("shows an upgrade link (not a report download) for a Free user on a DONE job (FT-100)", async () => {
+    get.mockResolvedValue(ok({ ...aProject, status: "NESTED" }))
+    getLatestJob.mockResolvedValue(ok(nestingResult("DONE", 1) as never))
+    getPlan.mockResolvedValue("FREE") // reports are Pro-only
+
+    render(await ProjectOverviewPage({ params: Promise.resolve({ projectId: A_CUID }) }))
+
+    expect(screen.queryByRole("link", { name: "download" })).toBeNull() // no report download for Free
+    expect(screen.getByRole("link", { name: "upgrade" }).getAttribute("href")).toBe(
+      "/dashboard/billing",
+    )
   })
 
   it("shows the summary but no viewer for a FAILED job", async () => {

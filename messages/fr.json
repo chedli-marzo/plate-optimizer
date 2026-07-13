@@ -109,6 +109,12 @@
         "invalidFields": "Certains champs sont invalides.",
         "generic": "Une erreur est survenue. Veuillez réessayer."
       }
+    },
+    "billing": {
+      "title": "Offre et facturation",
+      "description": "Votre offre actuelle et votre abonnement.",
+      "currentPlan": "Offre actuelle :",
+      "manage": "Gérer l'offre"
     }
   },
   "email": {
@@ -601,6 +607,7 @@
     "dashboard": "Tableau de bord",
     "projects": "Projets",
     "reports": "Rapports",
+    "billing": "Facturation",
     "settings": "Paramètres",
     "project": "Projet",
     "soon": "Bientôt",
