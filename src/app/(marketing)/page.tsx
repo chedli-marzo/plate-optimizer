@@ -4,10 +4,12 @@ import { getTranslations } from "next-intl/server"
 import { PRO_PRICE } from "@/modules/billing/config/plans"
 
 import { Benefits } from "./_components/benefits"
+import { FaqSection } from "./_components/faq-section"
 import { Features } from "./_components/features"
 import { FinalCta } from "./_components/final-cta"
 import { Hero } from "./_components/hero"
 import { JsonLd } from "./_components/json-ld"
+import { PricingSection } from "./_components/pricing-section"
 import { ProblemSolution } from "./_components/problem-solution"
 import { TrustedBy } from "./_components/trusted-by"
 import { Workflow } from "./_components/workflow"
@@ -54,6 +56,8 @@ export default async function LandingPage() {
       <ProblemSolution />
       <Features />
       <Benefits />
+      <PricingSection id="pricing" />
+      <FaqSection id="faq" />
       <FinalCta />
     </>
   )
