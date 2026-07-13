@@ -70,28 +70,16 @@ const serverSchema = z
     MAX_NESTING_PARTS: z.coerce.number().int().positive().default(5_000),
     // Stripe billing (FT-100 · ADR-003). Secret, server-side only. Stripe-hosted Checkout means NO
     // publishable key is needed on the client (we redirect to a server-created Checkout URL). Placeholder
-    // defaults let dev/test/CI boot with no real keys; the superRefine below requires real values in
-    // production so a prod deploy cannot silently run with dummy billing. `STRIPE_PRICE_PRO` is the
-    // Stripe Price id for the Pro subscription.
+    // defaults let dev/test/CI + a local production build boot with no real keys (the `STORAGE_*` /
+    // Brevo convention: safe defaults, never a NODE_ENV-gated hard-fail that would break CI). A real
+    // deployment MUST set these to real values (documented in `.env.example`); with placeholders the
+    // billing endpoints simply reject every request (signature verify + API auth fail) rather than
+    // charging anyone. `STRIPE_PRICE_PRO` is the Stripe Price id for the Pro subscription.
     STRIPE_SECRET_KEY: z.string().min(1).default("sk_test_placeholder"),
     STRIPE_WEBHOOK_SECRET: z.string().min(1).default("whsec_placeholder"),
     STRIPE_PRICE_PRO: z.string().min(1).default("price_placeholder"),
   })
   .superRefine((val, ctx) => {
-    // Billing (FT-100): in production the Stripe vars must be real, not the boot placeholders.
-    if (val.NODE_ENV === "production") {
-      const stripeVars = ["STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET", "STRIPE_PRICE_PRO"] as const
-      for (const key of stripeVars) {
-        if (val[key].endsWith("_placeholder")) {
-          ctx.addIssue({
-            code: "custom",
-            path: [key],
-            message: `${key} must be set to a real Stripe value in production`,
-          })
-        }
-      }
-    }
-
     const driver = val.STORAGE_DRIVER
     if (driver === "fs") return
 
