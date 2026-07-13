@@ -1,14 +1,40 @@
 # FT-110 — Marketing Website & Landing Page
 
-Status: **In progress** — branch `feat/ft-110-landing-page`, **based on `feat/ft-100-billing`**
+Status: 🎉 **COMPLETE 2026-07-13** — branch `feat/ft-110-landing-page`, **based on `feat/ft-100-billing`**
 (stacks on the FT-090 shell + FT-100 billing config; **merge order 090 → 100 → 110**). Committed per
-chunk, **not pushed** (user reviews then pushes/PRs). Follows **ADR-012** (module boundaries: `marketing`
-is a self-contained module; `shared` stays a leaf) and the coding standards (Server Components by default,
-semantic tokens, i18n keys, dark-first). The landing page is **fully static (SSG)** — no per-request
-server work, no auth, no DB.
+chunk, **not pushed** (user reviews then pushes/PRs). Full gate green: typecheck / lint / format / test
+**907** (+70) / build / e2e **24** (+4). Follows **ADR-012** (module boundaries) and the coding standards
+(Server Components by default, semantic tokens, i18n keys, dark-first). The marketing pages do no
+per-request auth/DB work; they are server-rendered-on-demand rather than prerendered only because the
+whole app reads a cookie-based locale (existing i18n architecture — see as-built).
 
 The original product spec (headlines, section copy, FAQ, feature list) is preserved verbatim in the
 **Appendix** below; this top section is the engineering plan.
+
+## As-built notes (deviations from plan)
+
+- **App-layer colocation, no `modules/marketing`.** Everything lives under `src/app/(marketing)/`
+  (`_config/` + `_components/`). Marketing has no business logic/DB/services and must import cross-module
+  constants (`AUTH_ROUTES`, billing `PLAN_LIMITS`/`PRO_PRICE`), which `eslint-plugin-boundaries` forbids
+  between modules — so it follows the FT-090 shell precedent (app layer, not a module).
+- **Not prerendered (SSG) — dynamic.** `getLocale()` reads a cookie, so every route (incl. marketing) is
+  server-rendered-on-demand. Consistent with the existing cookie-based i18n (no `[locale]` segment). The
+  pages are still cache-friendly and do zero auth/DB work; true SSG would require URL-based i18n (deferred).
+- **Header is always-translucent** (`backdrop-blur`), not scroll-reactive — avoids a client scroll
+  listener (zero extra JS). Mobile nav is a small client disclosure leaf.
+- **Visuals = synthesized in-page (decision 1).** Hero + sample-report visuals are inline SVG/HTML using
+  the tokens, wrapped in `MediaSlot` — drop a PNG path into `SCREENSHOTS` (`_config/media.ts`) to swap in
+  a real screenshot later. No fabricated logos/testimonials/ratings.
+- **Deferred (decision 2):** the interactive demo viewer (spec §6) and the 10 free SEO tool pages
+  (spec §Free SEO Tools). The "View Demo" CTA points at the sample-report page instead.
+- **OG image + favicon** are generated on-brand via `next/og` (single-language English copy — the
+  file-convention image isn't locale-negotiated).
+- **Footer legal (Privacy/Terms)** render as muted "Soon" labels, not dead `#` links — no fake legal copy.
+  Contact is a real `mailto:`; LinkedIn/GitHub glyphs are inlined SVG (lucide v1.x dropped brand icons).
+- **Pro price €24 from `PRO_PRICE`** (decision 3), overriding the spec's stale €29. Free limits (3/10)
+  come from `PLAN_LIMITS`. A unit test guards both against drift.
+- **Analytics = `@vercel/analytics`** (decision 2): `<Analytics/>` for page views + `track()` on the
+  hero/pricing/final/nav CTAs via a `TrackedCta` client leaf.
 
 ## Locked decisions (AskUserQuestion, 2026-07-13)
 
