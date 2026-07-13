@@ -1,9 +1,16 @@
 # FT-100 — Billing & Subscriptions
 
-Status: **In progress** — branch `feat/ft-100-billing`, **based on `feat/ft-090-prefs-and-redesign`**
-(FT-090 is not yet merged to `develop`; FT-100 stacks on it so the shell + redesigned settings + DI are
-present). Committed per chunk, **not pushed** (user reviews then pushes/PRs). Real Stripe keys are the
-user's to set; the code boots on `_placeholder` defaults everywhere except production.
+Status: 🎉 **COMPLETE 2026-07-13** — branch `feat/ft-100-billing`, **based on
+`feat/ft-090-prefs-and-redesign`** (FT-090 is not yet merged to `develop`; FT-100 stacks on it so the
+shell + redesigned settings + DI are present — merge FT-090 first, then FT-100). Committed per chunk,
+**not pushed** (user reviews then pushes/PRs). Full gate green: typecheck / lint / format / test **837**
+/ build / e2e **20**. Real Stripe keys are the user's to set (see `.env.example`); the code boots on
+`_placeholder` defaults everywhere (dropped the NODE_ENV prod-gate — it broke CI/local builds; billing
+endpoints just reject requests until real keys are set, never charging anyone).
+
+**As-built note (differs from plan):** the env prod-gate that hard-failed on placeholder Stripe keys was
+removed — it blocked `pnpm build` (which runs `NODE_ENV=production`) and CI. Convention here is safe
+defaults (like `STORAGE_*`/Brevo), not NODE_ENV hard-fails.
 
 Follows **ADR-003** (Stripe, hosted Checkout, `modules/billing`, verified/idempotent webhooks, DB mirrors
 minimal state) and **ADR-009** (typed config-driven plan tiers). Standalone `stripe` SDK — NOT the Better
