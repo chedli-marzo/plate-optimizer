@@ -73,6 +73,8 @@ model NestingJob {
   sheets Sheet[]
 
   @@index([projectId, createdAt(sort: Desc)])
+  // FT-100 — backs the per-user monthly nesting-run quota count (createdByUserId + createdAt window).
+  @@index([createdByUserId, createdAt])
 }
 
 model Sheet {

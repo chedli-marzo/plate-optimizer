@@ -1,0 +1,40 @@
+// ─── Billing & subscriptions (FT-100 · ADR-003) ──────────────────────────────
+// Stripe is the SOURCE OF TRUTH for billing. This table mirrors the MINIMAL derived
+// state we need to gate features (plan + status + period), synced by verified,
+// idempotent webhooks (docs/adr/003-stripe.md, architecture §7/§8/§15). Card data
+// never touches our DB (Stripe-hosted Checkout). No row for a user == implicitly FREE;
+// a row appears the first time the user reaches Stripe (Checkout creates the customer).
+// Plan tier LIMITS are NOT stored here — they live in the typed app config
+// PLAN_LIMITS (ADR-009), keyed by this `plan`.
+
+enum Plan {
+  FREE
+  PRO
+}
+
+// Mirror of Stripe's subscription.status values we care about (uppercased). Entitlement
+// = plan == PRO && status in (ACTIVE, TRIALING) — computed in the billing domain, not here.
+enum SubscriptionStatus {
+  ACTIVE
+  TRIALING
+  PAST_DUE
+  CANCELED
+  INCOMPLETE
+  INCOMPLETE_EXPIRED
+  UNPAID
+  PAUSED
+}
+
+model Subscription {
+  id                   String             @id @default(cuid())
+  userId               String             @unique
+  user                 User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  stripeCustomerId     String             @unique
+  stripeSubscriptionId String?            @unique
+  plan                 Plan               @default(FREE)
+  status               SubscriptionStatus @default(ACTIVE)
+  currentPeriodEnd     DateTime? // end of the paid period; drives "renews/ends on" copy
+  cancelAtPeriodEnd    Boolean            @default(false) // scheduled to not renew
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
+}

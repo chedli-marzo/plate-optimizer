@@ -16,6 +16,7 @@ model User {
   projects      Project[]
   nestingJobs   NestingJob[] // FT-060 · R1 — jobs this user triggered (createdBy, SetNull on delete)
   preferences   UserPreferences? // FT-090 — optional 1-1 preferences row (absent = app defaults)
+  subscription  Subscription? // FT-100 — optional 1-1 billing row (absent = implicitly FREE)
 }
 
 // FT-090 — per-user preferences (one row per user, ADR-012). Deliberately NO DB `@default`s:
