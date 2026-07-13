@@ -78,6 +78,11 @@ const serverSchema = z
     STRIPE_SECRET_KEY: z.string().min(1).default("sk_test_placeholder"),
     STRIPE_WEBHOOK_SECRET: z.string().min(1).default("whsec_placeholder"),
     STRIPE_PRICE_PRO: z.string().min(1).default("price_placeholder"),
+    // Public site origin (FT-110) — absolute base for canonical URLs, OpenGraph/Twitter image URLs, the
+    // sitemap, and JSON-LD `url`s on the static marketing pages. Safe localhost default (the STORAGE/Brevo
+    // convention — no NODE_ENV hard-fail); production sets the real origin. `getSiteUrl()`
+    // (src/app/(marketing)/_config/site.ts) prefers this, then falls back to the Vercel-injected origins.
+    SITE_URL: z.url().default("http://localhost:3000"),
   })
   .superRefine((val, ctx) => {
     const driver = val.STORAGE_DRIVER

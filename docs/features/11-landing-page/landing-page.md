@@ -34,14 +34,17 @@ The original product spec (headlines, section copy, FAQ, feature list) is preser
   shell, NOT auth-guarded). Route groups don't affect the URL, so `(marketing)/page.tsx` **is** `/`. The
   existing empty `src/app/page.tsx` is deleted and replaced by `(marketing)/page.tsx`. Marketing routes:
   `/` (landing), `/pricing`, `/faq`, `/blog`, `/sample-report`. `/login` + `/register` stay in `(auth)`.
-- **Module `src/modules/marketing/`** owns the presentational building blocks + typed content config:
-  `config/` (nav items, feature list, workflow steps, benefits, FAQ entries, blog post index, industry
-  list — all typed, i18n-keyed, no hardcoded user text), `components/` (section components: `Hero`,
-  `TrustedBy`, `Workflow`, `ProblemSolution`, `Features`, `Benefits`, `PricingSection`, `Faq`, `FinalCta`,
-  plus the synthesized-visual components + `MarketingHeader`/`MarketingFooter`), and small client leaves
-  (`MobileNav`, analytics `TrackedCta`). No DB, no services — marketing is pure presentation, so it needs
-  no repository/service layer (YAGNI). The pricing section is the ONLY consumer of external config
-  (billing `PLAN_LIMITS`/`PRO_PRICE`).
+- **App-layer colocation (not a module).** Marketing is pure presentation — no business logic, DB,
+  services, or repositories — and it must reference cross-module constants (`AUTH_ROUTES`, billing
+  `PLAN_LIMITS`/`PRO_PRICE`). `eslint-plugin-boundaries` (ADR-012) forbids one module importing another,
+  which is exactly why the FT-090 shell lives in the app layer (`_shell`), not a module. So marketing
+  follows that precedent: everything lives under `src/app/(marketing)/` — `_config/` (typed, i18n-keyed
+  content: nav items, feature list, workflow steps, benefits, industries, FAQ entries, blog post index —
+  keys not text) and `_components/` (section components `Hero`, `TrustedBy`, `Workflow`,
+  `ProblemSolution`, `Features`, `Benefits`, `PricingSection`, `Faq`, `FinalCta`; the synthesized-visual
+  components; `MarketingHeader`/`MarketingFooter`; client leaves `MobileNav` + analytics `TrackedCta`).
+  No `src/modules/marketing` is created (it would be an empty shell with no service/repo layer — YAGNI).
+  The pricing section is the ONLY consumer of external config (billing `PLAN_LIMITS`/`PRO_PRICE`).
 - **Header**: sticky, transparent over hero → solid on scroll (CSS-only via a sentinel + `sticky`; the
   scroll-color change uses a tiny client component OR pure CSS `backdrop-blur` always-on to avoid JS —
   chosen at build time, favor zero-JS). Mobile nav = client `<Sheet>`-style drawer (needs JS) OR a pure
