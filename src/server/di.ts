@@ -72,10 +72,6 @@ const authProfileGateway: AuthProfileGateway = {
 export const profileService: ProfileService = createProfileService({ auth: authProfileGateway })
 
 /**
- * Real {@link ProjectService}: the repository bound to the Prisma singleton, plus a live
- * clock. `now` is injected (not read inside the service) so unit tests stay deterministic.
- */
-/**
  * Real {@link BillingService} (FT-100 · ADR-003) — subscriptions + the Stripe seam. The `stripe` SDK is
  * isolated behind {@link createStripeGateway}: this is the only place the client is constructed (no
  * `apiVersion` — the SDK's bundled default) and the only place the secret key / webhook secret / Pro
@@ -100,6 +96,11 @@ export const usageLimitService: UsageLimitService = createUsageLimitService({
   plan: billingService,
 })
 
+/**
+ * Real {@link ProjectService}: the repository bound to the Prisma singleton, a live clock, and the
+ * FT-100 project-quota port (the billing `UsageLimitService`). `now` is injected (not read inside the
+ * service) so unit tests stay deterministic.
+ */
 export const projectService: ProjectService = createProjectService({
   repo: bindProjectRepository(prisma),
   now: () => new Date(),

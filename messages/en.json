@@ -610,5 +610,43 @@
     "collapseSidebar": "Collapse sidebar",
     "expandSidebar": "Expand sidebar",
     "search": "Search (coming soon)"
+  },
+  "billing": {
+    "title": "Plans & billing",
+    "description": "Manage your subscription and unlock Pro features.",
+    "currentPlan": "Current plan",
+    "current": "Current",
+    "perMonth": "/ month",
+    "free": {
+      "name": "Free",
+      "tagline": "For trying things out."
+    },
+    "pro": {
+      "name": "Pro",
+      "tagline": "For serious fabrication work."
+    },
+    "features": {
+      "freeProjects": "Up to 3 projects",
+      "freeRuns": "10 nesting runs / month",
+      "freeDxf": "DXF import",
+      "proProjects": "Unlimited projects",
+      "proRuns": "Unlimited nesting runs",
+      "proReports": "PDF cutting reports",
+      "proPriority": "Priority processing"
+    },
+    "upgrade": "Upgrade to Pro",
+    "manage": "Manage billing",
+    "renews": "Renews on {date}",
+    "cancels": "Cancels on {date}",
+    "checkout": {
+      "success": "You're on Pro now — thanks for subscribing!",
+      "canceled": "Checkout canceled — you can upgrade any time."
+    },
+    "upgradePromptTitle": "This is a Pro feature",
+    "errors": {
+      "invalidSignature": "Invalid webhook signature.",
+      "noCustomer": "No billing account yet — start a checkout first.",
+      "generic": "Something went wrong. Please try again."
+    }
   }
 }

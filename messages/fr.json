@@ -610,5 +610,43 @@
     "collapseSidebar": "Réduire la barre latérale",
     "expandSidebar": "Développer la barre latérale",
     "search": "Recherche (bientôt disponible)"
+  },
+  "billing": {
+    "title": "Offres et facturation",
+    "description": "Gérez votre abonnement et débloquez les fonctionnalités Pro.",
+    "currentPlan": "Offre actuelle",
+    "current": "Actuelle",
+    "perMonth": "/ mois",
+    "free": {
+      "name": "Gratuit",
+      "tagline": "Pour essayer."
+    },
+    "pro": {
+      "name": "Pro",
+      "tagline": "Pour un usage professionnel."
+    },
+    "features": {
+      "freeProjects": "Jusqu'à 3 projets",
+      "freeRuns": "10 imbrications / mois",
+      "freeDxf": "Import DXF",
+      "proProjects": "Projets illimités",
+      "proRuns": "Imbrications illimitées",
+      "proReports": "Rapports de découpe PDF",
+      "proPriority": "Traitement prioritaire"
+    },
+    "upgrade": "Passer à Pro",
+    "manage": "Gérer la facturation",
+    "renews": "Renouvellement le {date}",
+    "cancels": "Résiliation le {date}",
+    "checkout": {
+      "success": "Vous êtes désormais sur Pro — merci pour votre abonnement !",
+      "canceled": "Paiement annulé — vous pouvez passer à Pro à tout moment."
+    },
+    "upgradePromptTitle": "Fonctionnalité Pro",
+    "errors": {
+      "invalidSignature": "Signature de webhook invalide.",
+      "noCustomer": "Aucun compte de facturation — lancez d'abord un paiement.",
+      "generic": "Une erreur est survenue. Veuillez réessayer."
+    }
   }
 }
