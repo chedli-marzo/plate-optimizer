@@ -14,7 +14,13 @@ import { TrackedCta } from "./tracked-cta"
  * drift from what Stripe actually charges (decision 3: €24, not the spec's stale €29). Both CTAs route to
  * sign-up (you must have an account before upgrading). Server Component.
  */
-export async function PricingSection({ id }: { id?: string }) {
+export async function PricingSection({
+  id,
+  headingAs = "h2",
+}: {
+  id?: string
+  headingAs?: "h1" | "h2"
+}) {
   const t = await getTranslations("marketing.pricing")
   const format = await getFormatter()
 
@@ -44,7 +50,7 @@ export async function PricingSection({ id }: { id?: string }) {
   return (
     <Section id={id}>
       <div className="flex flex-col gap-12">
-        <SectionHeading title={t("title")} subtitle={t("subtitle")} />
+        <SectionHeading title={t("title")} subtitle={t("subtitle")} as={headingAs} />
         <div className="mx-auto grid w-full max-w-4xl gap-4 sm:grid-cols-2">
           <PlanCard
             name={t("free.name")}

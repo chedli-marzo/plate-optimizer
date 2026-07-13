@@ -38,7 +38,7 @@ export default async function BlogPage() {
       />
       <Section>
         <div className="flex flex-col gap-12">
-          <SectionHeading title={t("title")} subtitle={t("subtitle")} />
+          <SectionHeading title={t("title")} subtitle={t("subtitle")} as="h1" />
           <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {BLOG_POSTS.map((post) => (
               <li

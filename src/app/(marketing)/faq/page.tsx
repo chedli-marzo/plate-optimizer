@@ -40,7 +40,7 @@ export default async function FaqPage() {
           faqPageLd(items),
         ]}
       />
-      <FaqSection />
+      <FaqSection headingAs="h1" />
     </>
   )
 }

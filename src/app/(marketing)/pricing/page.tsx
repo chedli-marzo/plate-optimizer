@@ -30,7 +30,7 @@ export default async function PricingPage() {
           { name: t("title"), path: MARKETING_ROUTES.pricing },
         ])}
       />
-      <PricingSection />
+      <PricingSection headingAs="h1" />
       <FaqSection />
     </>
   )

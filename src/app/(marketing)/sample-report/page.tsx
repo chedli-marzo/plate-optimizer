@@ -43,7 +43,7 @@ export default async function SampleReportPage() {
       />
       <Section>
         <div className="flex flex-col items-center gap-10">
-          <SectionHeading title={t("title")} subtitle={t("subtitle")} />
+          <SectionHeading title={t("title")} subtitle={t("subtitle")} as="h1" />
           <ReportMockup />
           <p className="text-sm text-muted-foreground">{t("disclaimer")}</p>
           <div className="flex flex-col gap-3 sm:flex-row">

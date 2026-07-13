@@ -12,16 +12,20 @@ import { Section, SectionHeading } from "./section"
 export async function FaqSection({
   id,
   withHeading = true,
+  headingAs = "h2",
 }: {
   id?: string
   withHeading?: boolean
+  headingAs?: "h1" | "h2"
 }) {
   const t = await getTranslations("marketing.faq")
 
   return (
     <Section id={id}>
       <div className="mx-auto flex max-w-3xl flex-col gap-8">
-        {withHeading && <SectionHeading title={t("title")} subtitle={t("subtitle")} />}
+        {withHeading && (
+          <SectionHeading title={t("title")} subtitle={t("subtitle")} as={headingAs} />
+        )}
         <div className="flex flex-col gap-3">
           {FAQ_ITEMS.map((item) => (
             <details

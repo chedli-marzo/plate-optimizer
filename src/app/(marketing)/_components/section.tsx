@@ -33,11 +33,14 @@ export function SectionHeading({
   title,
   subtitle,
   align = "center",
+  as: Heading = "h2",
 }: {
   eyebrow?: string
   title: string
   subtitle?: string
   align?: "center" | "start"
+  /** Heading level — `h2` by default; pass `h1` when this is a dedicated page's primary heading. */
+  as?: "h1" | "h2"
 }) {
   return (
     <div
@@ -51,7 +54,9 @@ export function SectionHeading({
           {eyebrow}
         </span>
       )}
-      <h2 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{title}</h2>
+      <Heading className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
+        {title}
+      </Heading>
       {subtitle && <p className="text-lg text-muted-foreground text-pretty">{subtitle}</p>}
     </div>
   )
