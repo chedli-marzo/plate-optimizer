@@ -32,6 +32,7 @@ const aProject = (over: Partial<Project> = {}): Project => ({
 /** A mock repo whose every method resolves `ok`; override per test. */
 const makeRepo = (over: Partial<ProjectRepository> = {}): ProjectRepository => ({
   create: vi.fn().mockResolvedValue(ok(aProject())),
+  count: vi.fn().mockResolvedValue(ok(0)),
   findById: vi.fn().mockResolvedValue(ok(aProject())),
   findMany: vi.fn().mockResolvedValue(ok({ items: [], nextCursor: null })),
   rename: vi.fn().mockResolvedValue(ok(1)),

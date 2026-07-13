@@ -17,7 +17,7 @@ import { toReportModel, type ReportModel, type ReportSource } from "./report-mod
  * + unit-tested without `@/server/di` (fakes for the ports + a fake renderer).
  */
 
-export type ReportErrorCode = "NOT_FOUND" | "NOT_READY" | "INTERNAL"
+export type ReportErrorCode = "NOT_FOUND" | "NOT_READY" | "UPGRADE_REQUIRED" | "INTERNAL"
 export interface ReportError {
   readonly code: ReportErrorCode
   /** Server-side logging only — never sent to a client. */
@@ -40,6 +40,15 @@ export interface ProjectAccessPort {
     userId: string,
     id: string,
   ): Promise<Result<{ name: string; status: string }, { code: string }>>
+}
+
+/**
+ * The plan entitlement for PDF reports (FT-100 — reports are Pro-only). Injected at DI (billing
+ * `UsageLimitService` satisfies it); `modules/reports` never imports `modules/billing`. Optional so unit
+ * tests build the service without it (absence = reports allowed, the pre-FT-100 behavior).
+ */
+export interface ReportEntitlementPort {
+  canGenerateReports(userId: string): Promise<boolean>
 }
 
 export interface ReportService {
@@ -65,14 +74,22 @@ export function createReportService({
   jobs,
   projects,
   render,
+  entitlements,
 }: {
   jobs: NestingJobPort
   projects: ProjectAccessPort
   /** The R1 engine boundary (`renderReportPdf`) — injected so the service never imports the PDF engine. */
   render: (model: ReportModel, labels: ReportLabels) => Promise<Buffer>
+  /** FT-100 — the Pro-only entitlement for reports. Optional; absence = allowed (pre-FT-100 behavior). */
+  entitlements?: ReportEntitlementPort
 }): ReportService {
   return {
     async generate(userId, jobId, labels) {
+      // FT-100 — reports are a Pro feature. A Free user is refused before any job/project read.
+      if (entitlements && !(await entitlements.canGenerateReports(userId))) {
+        return err(reportError("UPGRADE_REQUIRED"))
+      }
+
       const jobRes = await jobs.getJob(userId, jobId)
       if (!jobRes.ok) return err(mapUpstream(jobRes.error.code))
       const source = jobRes.value

@@ -231,7 +231,8 @@
       "invalidTransition": "Ce changement de statut n'est pas autorisé.",
       "invalidLifecycle": "Cette action n'est pas disponible pour l'état de ce projet.",
       "conflict": "Ce projet a été modifié ailleurs. Veuillez réessayer.",
-      "generic": "Une erreur s'est produite. Veuillez réessayer."
+      "generic": "Une erreur s'est produite. Veuillez réessayer.",
+      "quotaExceeded": "Vous avez atteint la limite de projets de votre offre. Passez à Pro pour des projets illimités."
     },
     "status": {
       "draft": "Brouillon",
@@ -387,7 +388,8 @@
       "partTooLarge": "Une pièce est plus grande que la tôle utile. Augmentez la taille de la tôle ou réduisez la pièce.",
       "tooComplex": "Trop de pièces à imbriquer en une seule fois. Réduisez les quantités et réessayez.",
       "invalidFields": "Certaines valeurs sont invalides. Vérifiez le formulaire.",
-      "generic": "Une erreur s'est produite. Veuillez réessayer."
+      "generic": "Une erreur s'est produite. Veuillez réessayer.",
+      "quotaExceeded": "Vous avez atteint votre limite mensuelle d'imbrications. Passez à Pro pour des exécutions illimitées."
     },
     "run": {
       "title": "Imbrication",
@@ -562,7 +564,8 @@
     "errors": {
       "notFound": "Rapport introuvable.",
       "notReady": "Ce projet n'a aucune imbrication terminée à rapporter.",
-      "generic": "Une erreur est survenue lors de la génération du rapport."
+      "generic": "Une erreur est survenue lors de la génération du rapport.",
+      "upgradeRequired": "Les rapports PDF sont réservés à l'offre Pro. Passez à Pro pour les télécharger."
     },
     "pdf": {
       "title": "Rapport de découpe",

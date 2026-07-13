@@ -77,12 +77,18 @@ const build = (
     maxParts?: number
   } & Record<string, unknown> = {},
 ) => {
-  const txJobs = { findById: vi.fn(), listByProject: vi.fn(), create: vi.fn() }
+  const txJobs = {
+    findById: vi.fn(),
+    listByProject: vi.fn(),
+    create: vi.fn(),
+    countByUserSince: vi.fn().mockResolvedValue(ok(0)),
+  }
   const txSheets = { createMany: vi.fn(), listByJob: vi.fn() }
   const jobs = {
     findById: vi.fn(),
     listByProject: vi.fn(),
     create: vi.fn(), // base repo — the FAILED (PART_TOO_LARGE) path
+    countByUserSince: vi.fn().mockResolvedValue(ok(0)),
   }
   const sheets = { createMany: vi.fn(), listByJob: vi.fn() }
 

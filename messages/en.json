@@ -231,7 +231,8 @@
       "invalidTransition": "That status change isn't allowed.",
       "invalidLifecycle": "That action isn't available for this project's state.",
       "conflict": "This project was changed elsewhere. Please retry.",
-      "generic": "Something went wrong. Please try again."
+      "generic": "Something went wrong. Please try again.",
+      "quotaExceeded": "You've reached your plan's project limit. Upgrade to Pro for unlimited projects."
     },
     "status": {
       "draft": "Draft",
@@ -387,7 +388,8 @@
       "partTooLarge": "A part is larger than the usable sheet. Increase the sheet size or reduce the part.",
       "tooComplex": "Too many parts to nest in one run. Reduce the quantities and try again.",
       "invalidFields": "Some values are invalid. Please check the form.",
-      "generic": "Something went wrong. Please try again."
+      "generic": "Something went wrong. Please try again.",
+      "quotaExceeded": "You've reached your plan's monthly nesting limit. Upgrade to Pro for unlimited runs."
     },
     "run": {
       "title": "Nesting",
@@ -562,7 +564,8 @@
     "errors": {
       "notFound": "Report not found.",
       "notReady": "This project has no completed nesting to report.",
-      "generic": "Something went wrong generating the report."
+      "generic": "Something went wrong generating the report.",
+      "upgradeRequired": "PDF reports are a Pro feature. Upgrade to download reports."
     },
     "pdf": {
       "title": "Cutting report",

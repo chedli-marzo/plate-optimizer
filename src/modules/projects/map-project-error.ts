@@ -16,5 +16,6 @@ export const projectErrorPresentation = {
   INVALID_TRANSITION: { status: 409, key: "errors.invalidTransition" },
   INVALID_LIFECYCLE: { status: 409, key: "errors.invalidLifecycle" },
   CONFLICT: { status: 409, key: "errors.conflict" },
+  QUOTA_EXCEEDED: { status: 403, key: "errors.quotaExceeded" },
   INTERNAL: { status: 500, key: "errors.generic" },
 } satisfies Record<ProjectErrorCode, { status: number; key: string }>
