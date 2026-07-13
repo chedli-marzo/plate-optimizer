@@ -3,16 +3,21 @@ import { getTranslations } from "next-intl/server"
 
 import { PRO_PRICE } from "@/modules/billing/config/plans"
 
-import { Container } from "./_components/container"
+import { Benefits } from "./_components/benefits"
+import { Features } from "./_components/features"
+import { FinalCta } from "./_components/final-cta"
+import { Hero } from "./_components/hero"
 import { JsonLd } from "./_components/json-ld"
+import { ProblemSolution } from "./_components/problem-solution"
+import { TrustedBy } from "./_components/trusted-by"
+import { Workflow } from "./_components/workflow"
 import { SEO_KEYWORDS } from "./_config/site"
 import { organizationLd, softwareApplicationLd } from "./_config/structured-data"
 
 /**
- * Landing page (FT-110) — placeholder scaffold. Section composition (Hero, TrustedBy, Workflow,
- * ProblemSolution, Features, Benefits, Pricing, FAQ, FinalCta) lands in the next chunk; this already
- * carries the SEO payload (absolute-title metadata + SoftwareApplication/Organization JSON-LD) so the
- * page is fully indexable. Static (SSG): no auth, no DB.
+ * Landing page (FT-110). Composes the marketing sections in narrative order and carries the SEO payload
+ * (absolute-title metadata + SoftwareApplication/Organization JSON-LD). Pricing + FAQ are inserted in
+ * chunk 4. Static (SSG): no auth, no DB.
  */
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("marketing.meta.landing")
@@ -28,7 +33,6 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function LandingPage() {
-  const t = await getTranslations("marketing")
   const meta = await getTranslations("marketing.meta.landing")
 
   return (
@@ -44,10 +48,13 @@ export default async function LandingPage() {
           organizationLd(),
         ]}
       />
-      <Container className="py-24">
-        <h1 className="text-4xl font-semibold tracking-tight">{t("hero.headline")}</h1>
-        <p className="mt-4 max-w-2xl text-lg text-muted-foreground">{t("hero.subheadline")}</p>
-      </Container>
+      <Hero />
+      <TrustedBy />
+      <Workflow />
+      <ProblemSolution />
+      <Features />
+      <Benefits />
+      <FinalCta />
     </>
   )
 }
