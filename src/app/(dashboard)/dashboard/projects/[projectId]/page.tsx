@@ -1,4 +1,12 @@
-import { ArrowLeft, Boxes, FileDown, LayoutGrid, SlidersHorizontal, Upload } from "lucide-react"
+import {
+  ArrowLeft,
+  Boxes,
+  FileDown,
+  LayoutGrid,
+  Sparkles,
+  SlidersHorizontal,
+  Upload,
+} from "lucide-react"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { getFormatter, getTranslations } from "next-intl/server"
@@ -41,7 +49,9 @@ import { uploadErrorPresentation } from "@/modules/uploads/map-upload-error"
 import { toUploadedFileView } from "@/modules/uploads/uploaded-file-view"
 import { env } from "@/config/env"
 import { requireUser } from "@/server/auth/session"
+import { PLAN_LIMITS } from "@/modules/billing"
 import {
+  billingService,
   nestingParametersService,
   nestingService,
   preferencesService,
@@ -136,6 +146,7 @@ export default async function ProjectOverviewPage({
   // silently falls back to the app defaults (never blocks the page).
   const tNesting = await getTranslations("nesting")
   const tReports = await getTranslations("reports")
+  const tBilling = await getTranslations("billing")
   const prefsResult = await preferencesService.get(user.id)
   const paramsSeed = prefsResult.ok
     ? {
@@ -210,18 +221,30 @@ export default async function ProjectOverviewPage({
         ]
       : undefined
 
-  // The report link is the hero's primary action (a DONE job only); rendered exactly once on the page.
+  // The hero's primary action for a DONE job (rendered exactly once). FT-100: PDF reports are Pro-only,
+  // so a Free user sees an upgrade link to /dashboard/billing instead of a download that would 403.
+  const canReports = PLAN_LIMITS[await billingService.getPlan(user.id)].reports
   const reportLink =
     isDone && latestJob ? (
-      <a
-        href={`/api/reports/${latestJob.job.id}`}
-        target="_blank"
-        rel="noopener noreferrer"
-        className={buttonVariants({ variant: "default", size: "default" })}
-      >
-        <FileDown aria-hidden />
-        {tReports("download")}
-      </a>
+      canReports ? (
+        <a
+          href={`/api/reports/${latestJob.job.id}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={buttonVariants({ variant: "default", size: "default" })}
+        >
+          <FileDown aria-hidden />
+          {tReports("download")}
+        </a>
+      ) : (
+        <Link
+          href="/dashboard/billing"
+          className={buttonVariants({ variant: "outline", size: "default" })}
+        >
+          <Sparkles aria-hidden />
+          {tBilling("upgrade")}
+        </Link>
+      )
     ) : undefined
 
   return (

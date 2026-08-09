@@ -40,7 +40,7 @@ describe("ResendVerificationForm", () => {
     await waitFor(() => expect(screen.getByText("Check your email")).toBeTruthy())
     // Same callbackURL as RegisterForm's signUp.email — both entry points stay aligned.
     expect(sendVerificationEmail).toHaveBeenCalledWith(
-      expect.objectContaining({ callbackURL: "http://localhost:3000/login?verified=1" }),
+      expect.objectContaining({ callbackURL: "/login?verified=1" }),
     )
   })
 

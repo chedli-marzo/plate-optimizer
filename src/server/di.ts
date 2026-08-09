@@ -1,7 +1,16 @@
 import "server-only"
 
 import { createId } from "@paralleldrive/cuid2"
+import Stripe from "stripe"
 
+import {
+  createBillingService,
+  createUsageLimitService,
+  type BillingService,
+  type UsageLimitService,
+} from "@/modules/billing"
+import { bindSubscriptionRepository } from "@/modules/billing/repositories/subscription.repository"
+import { createStripeGateway } from "@/modules/billing/stripe-adapter"
 import {
   createNestingParametersService,
   createNestingService,
@@ -63,12 +72,39 @@ const authProfileGateway: AuthProfileGateway = {
 export const profileService: ProfileService = createProfileService({ auth: authProfileGateway })
 
 /**
- * Real {@link ProjectService}: the repository bound to the Prisma singleton, plus a live
- * clock. `now` is injected (not read inside the service) so unit tests stay deterministic.
+ * Real {@link BillingService} (FT-100 · ADR-003) — subscriptions + the Stripe seam. The `stripe` SDK is
+ * isolated behind {@link createStripeGateway}: this is the only place the client is constructed (no
+ * `apiVersion` — the SDK's bundled default) and the only place the secret key / webhook secret / Pro
+ * price id are read. The mirror repo is bound to the `prisma` singleton.
+ */
+export const billingService: BillingService = createBillingService({
+  repo: bindSubscriptionRepository(prisma),
+  stripe: createStripeGateway({
+    client: new Stripe(env.STRIPE_SECRET_KEY),
+    priceProId: env.STRIPE_PRICE_PRO,
+    webhookSecret: env.STRIPE_WEBHOOK_SECRET,
+  }),
+})
+
+/**
+ * Real {@link UsageLimitService} (FT-100) — the plan→limit decision point. Reads the effective plan from
+ * {@link billingService}; the per-feature counts are supplied by each consuming service. Injected into
+ * `ProjectService` / `NestingService` / `ReportService` below as their structural quota/entitlement
+ * ports, so no feature module imports `billing`.
+ */
+export const usageLimitService: UsageLimitService = createUsageLimitService({
+  plan: billingService,
+})
+
+/**
+ * Real {@link ProjectService}: the repository bound to the Prisma singleton, a live clock, and the
+ * FT-100 project-quota port (the billing `UsageLimitService`). `now` is injected (not read inside the
+ * service) so unit tests stay deterministic.
  */
 export const projectService: ProjectService = createProjectService({
   repo: bindProjectRepository(prisma),
   now: () => new Date(),
+  usageLimits: usageLimitService,
 })
 
 /**
@@ -150,6 +186,7 @@ export const nestingService: NestingService = createNestingService({
   now: () => new Date(),
   maxParts: env.MAX_NESTING_PARTS,
   withTransaction,
+  usageLimits: usageLimitService,
 })
 
 /**
@@ -163,6 +200,7 @@ export const reportService: ReportService = createReportService({
   jobs: nestingService,
   projects: projectService,
   render: renderReportPdf,
+  entitlements: usageLimitService,
 })
 
 /**

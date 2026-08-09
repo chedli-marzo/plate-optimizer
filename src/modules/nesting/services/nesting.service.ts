@@ -45,7 +45,7 @@ export type { SheetView } from "../repositories/sheet.repository"
  */
 
 export type NestingErrorCode =
-  "NOT_FOUND" | "NOT_READY" | "PART_TOO_LARGE" | "TOO_COMPLEX" | "INTERNAL"
+  "NOT_FOUND" | "NOT_READY" | "PART_TOO_LARGE" | "TOO_COMPLEX" | "QUOTA_EXCEEDED" | "INTERNAL"
 
 export interface NestingError {
   readonly code: NestingErrorCode
@@ -94,6 +94,19 @@ export interface ProjectAccessPort {
   ): Promise<Result<void, { code: string }>>
 }
 
+/**
+ * The plan-quota check for starting a nesting run (FT-100). Injected at DI (billing `UsageLimitService`
+ * satisfies it); `modules/nesting` never imports `modules/billing`. Optional so unit tests build the
+ * service without it (absence = no monthly cap).
+ */
+export interface RunQuotaPort {
+  checkRunQuota(userId: string, currentMonthCount: number): Promise<Result<void, "QUOTA_EXCEEDED">>
+}
+
+/** Start of the current calendar month in UTC — the window for the monthly run count. */
+const startOfMonthUtc = (d: Date): Date =>
+  new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1))
+
 export interface NestingService {
   run(userId: string, projectId: string): Promise<Result<NestingResult, NestingError>>
   getJob(userId: string, jobId: string): Promise<Result<NestingResult, NestingError>>
@@ -123,6 +136,7 @@ export function createNestingService({
   now,
   maxParts,
   withTransaction,
+  usageLimits,
 }: {
   jobs: NestingJobRepository
   bindJobs: (db: Db) => NestingJobRepository
@@ -137,6 +151,8 @@ export function createNestingService({
   /** The env part-count cap — expanded placements (`Σ quantity`) over this ⇒ `TOO_COMPLEX`. */
   maxParts: number
   withTransaction: <T>(fn: (tx: Db) => Promise<T>) => Promise<T>
+  /** FT-100 — the monthly-run plan quota (Free = 10). Optional; absence = no cap (unit tests). */
+  usageLimits?: RunQuotaPort
 }): NestingService {
   /** A foreign/missing project is `NOT_FOUND`; anything else from the project layer is infra. */
   const mapProjectError = (code: string): NestingError =>
@@ -175,6 +191,16 @@ export function createNestingService({
       // 1. Own the project (foreign/missing → NOT_FOUND); keep status for the advance decision.
       const owned = await projects.get(userId, projectId)
       if (!owned.ok) return err(mapProjectError(owned.error.code))
+
+      // 1b. FT-100 — monthly run quota (Free = 10 runs / calendar month). Counted before any work so an
+      //     over-quota run fails fast without touching parts/params. Skipped when no quota is wired.
+      if (usageLimits) {
+        const since = startOfMonthUtc(now())
+        const counted = await jobs.countByUserSince({ userId, since })
+        if (!counted.ok) return err(nestingError("INTERNAL", counted.error.cause))
+        const allowed = await usageLimits.checkRunQuota(userId, counted.value)
+        if (!allowed.ok) return err(nestingError("QUOTA_EXCEEDED"))
+      }
 
       // 2. Nesting-ready gate: ≥ 1 confirmed part (robust across PARTS_READY and a re-nest on NESTED).
       const partsRes = await parts.listByProject({ projectId })

@@ -36,8 +36,11 @@ export function RegisterForm() {
         name: values.name,
         email: values.email,
         password: values.password,
-        // Verification link lands on login with the transient "verified" banner.
-        callbackURL: `${window.location.origin}${AUTH_ROUTES.login}?${AUTH_QUERY.verified}=1`,
+        // Verification link lands on login with the transient "verified" banner. Relative on
+        // purpose: Better Auth treats a same-origin path as always-trusted, so the callback
+        // survives across previews/custom domains without every host being in `trustedOrigins`
+        // (an absolute origin threw INVALID_CALLBACK_URL on preview deploys).
+        callbackURL: `${AUTH_ROUTES.login}?${AUTH_QUERY.verified}=1`,
       })
       if (error) {
         setServerError(t(mapAuthError(error)))

@@ -1,5 +1,7 @@
+import Link from "next/link"
 import { getTranslations } from "next-intl/server"
 
+import { buttonVariants } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { LocaleSwitcher } from "@/components/locale-switcher"
 import { ThemeToggle } from "@/components/theme-toggle"
@@ -9,7 +11,7 @@ import { UpdateNameForm } from "@/modules/auth/components/update-name-form"
 import { DEFAULT_USER_PREFERENCES } from "@/modules/preferences"
 import { PreferencesForm } from "@/modules/preferences/components/preferences-form"
 import { requireUser } from "@/server/auth/session"
-import { preferencesService } from "@/server/di"
+import { billingService, preferencesService } from "@/server/di"
 
 import {
   changeEmailAction,
@@ -33,6 +35,10 @@ export default async function SettingsPage() {
 
   const prefsResult = await preferencesService.get(user.id)
   const preferences = prefsResult.ok ? prefsResult.value : DEFAULT_USER_PREFERENCES
+
+  const tBilling = await getTranslations("billing")
+  const plan = await billingService.getPlan(user.id)
+  const planName = plan === "PRO" ? tBilling("pro.name") : tBilling("free.name")
 
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 p-4 py-10">
@@ -68,6 +74,25 @@ export default async function SettingsPage() {
         </CardHeader>
         <CardContent>
           <ChangeEmailForm currentEmail={user.email} action={changeEmailAction} />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>{t("billing.title")}</CardTitle>
+          <CardDescription>{t("billing.description")}</CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-wrap items-center justify-between gap-4">
+          <p className="text-sm">
+            <span className="text-muted-foreground">{t("billing.currentPlan")}</span>{" "}
+            <span className="font-medium">{planName}</span>
+          </p>
+          <Link
+            href="/dashboard/billing"
+            className={buttonVariants({ variant: "outline", size: "sm" })}
+          >
+            {t("billing.manage")}
+          </Link>
         </CardContent>
       </Card>
 

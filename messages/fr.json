@@ -109,6 +109,12 @@
         "invalidFields": "Certains champs sont invalides.",
         "generic": "Une erreur est survenue. Veuillez réessayer."
       }
+    },
+    "billing": {
+      "title": "Offre et facturation",
+      "description": "Votre offre actuelle et votre abonnement.",
+      "currentPlan": "Offre actuelle :",
+      "manage": "Gérer l'offre"
     }
   },
   "email": {
@@ -231,7 +237,8 @@
       "invalidTransition": "Ce changement de statut n'est pas autorisé.",
       "invalidLifecycle": "Cette action n'est pas disponible pour l'état de ce projet.",
       "conflict": "Ce projet a été modifié ailleurs. Veuillez réessayer.",
-      "generic": "Une erreur s'est produite. Veuillez réessayer."
+      "generic": "Une erreur s'est produite. Veuillez réessayer.",
+      "quotaExceeded": "Vous avez atteint la limite de projets de votre offre. Passez à Pro pour des projets illimités."
     },
     "status": {
       "draft": "Brouillon",
@@ -387,7 +394,8 @@
       "partTooLarge": "Une pièce est plus grande que la tôle utile. Augmentez la taille de la tôle ou réduisez la pièce.",
       "tooComplex": "Trop de pièces à imbriquer en une seule fois. Réduisez les quantités et réessayez.",
       "invalidFields": "Certaines valeurs sont invalides. Vérifiez le formulaire.",
-      "generic": "Une erreur s'est produite. Veuillez réessayer."
+      "generic": "Une erreur s'est produite. Veuillez réessayer.",
+      "quotaExceeded": "Vous avez atteint votre limite mensuelle d'imbrications. Passez à Pro pour des exécutions illimitées."
     },
     "run": {
       "title": "Imbrication",
@@ -562,7 +570,8 @@
     "errors": {
       "notFound": "Rapport introuvable.",
       "notReady": "Ce projet n'a aucune imbrication terminée à rapporter.",
-      "generic": "Une erreur est survenue lors de la génération du rapport."
+      "generic": "Une erreur est survenue lors de la génération du rapport.",
+      "upgradeRequired": "Les rapports PDF sont réservés à l'offre Pro. Passez à Pro pour les télécharger."
     },
     "pdf": {
       "title": "Rapport de découpe",
@@ -598,6 +607,7 @@
     "dashboard": "Tableau de bord",
     "projects": "Projets",
     "reports": "Rapports",
+    "billing": "Facturation",
     "settings": "Paramètres",
     "project": "Projet",
     "soon": "Bientôt",
@@ -607,5 +617,346 @@
     "collapseSidebar": "Réduire la barre latérale",
     "expandSidebar": "Développer la barre latérale",
     "search": "Recherche (bientôt disponible)"
+  },
+  "billing": {
+    "title": "Offres et facturation",
+    "description": "Gérez votre abonnement et débloquez les fonctionnalités Pro.",
+    "currentPlan": "Offre actuelle",
+    "current": "Actuelle",
+    "perMonth": "/ mois",
+    "free": {
+      "name": "Gratuit",
+      "tagline": "Pour essayer."
+    },
+    "pro": {
+      "name": "Pro",
+      "tagline": "Pour un usage professionnel."
+    },
+    "features": {
+      "freeProjects": "Jusqu'à 3 projets",
+      "freeRuns": "10 imbrications / mois",
+      "freeDxf": "Import DXF",
+      "proProjects": "Projets illimités",
+      "proRuns": "Imbrications illimitées",
+      "proReports": "Rapports de découpe PDF",
+      "proPriority": "Traitement prioritaire"
+    },
+    "upgrade": "Passer à Pro",
+    "manage": "Gérer la facturation",
+    "renews": "Renouvellement le {date}",
+    "cancels": "Résiliation le {date}",
+    "checkout": {
+      "success": "Vous êtes désormais sur Pro — merci pour votre abonnement !",
+      "canceled": "Paiement annulé — vous pouvez passer à Pro à tout moment."
+    },
+    "upgradePromptTitle": "Fonctionnalité Pro",
+    "errors": {
+      "invalidSignature": "Signature de webhook invalide.",
+      "noCustomer": "Aucun compte de facturation — lancez d'abord un paiement.",
+      "generic": "Une erreur est survenue. Veuillez réessayer."
+    }
+  },
+  "marketing": {
+    "nav": {
+      "home": "Accueil Plate Optimizer",
+      "primary": "Navigation principale",
+      "mobileLabel": "Navigation mobile",
+      "open": "Ouvrir le menu",
+      "close": "Fermer le menu",
+      "features": "Fonctionnalités",
+      "pricing": "Tarifs",
+      "blog": "Blog",
+      "faq": "FAQ",
+      "login": "Se connecter",
+      "getStarted": "Commencer"
+    },
+    "hero": {
+      "badge": "DXF → Imbrication → Rapport",
+      "headline": "Chiffrez vos découpes laser en minutes, pas en heures.",
+      "subheadline": "Importez vos fichiers DXF, optimisez le placement sur tôle, calculez les coûts matière et générez des rapports PDF professionnels — directement dans votre navigateur.",
+      "ctaPrimary": "Commencer gratuitement",
+      "ctaSecondary": "Voir un rapport d'exemple",
+      "visual": {
+        "dxfLabel": "DXF brut",
+        "reportLabel": "Rapport d'imbrication",
+        "utilization": "Utilisation",
+        "waste": "Chute",
+        "weight": "Poids",
+        "materialCost": "Coût matière",
+        "sheets": "Tôles",
+        "project": "Lot de supports — acier 6 mm"
+      }
+    },
+    "trustedBy": {
+      "title": "Conçu pour la fabrication moderne",
+      "subtitle": "Idéal pour",
+      "industries": {
+        "laser": "Découpe laser",
+        "sheetMetal": "Tôlerie",
+        "cnc": "Défonçage CNC",
+        "waterjet": "Découpe jet d'eau",
+        "consultants": "Bureaux d'études",
+        "estimators": "Chiffreurs industriels"
+      }
+    },
+    "workflow": {
+      "title": "Du DXF au devis client",
+      "subtitle": "Quatre étapes, d'un plan à une tôle prête à découper.",
+      "stepLabel": "Étape {step}",
+      "steps": {
+        "upload": {
+          "title": "Importer le DXF",
+          "desc": "Importez un ou plusieurs fichiers DXF. Les originaux ne sont jamais modifiés."
+        },
+        "review": {
+          "title": "Vérifier les pièces",
+          "desc": "Les pièces sont détectées et validées automatiquement."
+        },
+        "optimize": {
+          "title": "Optimiser le placement",
+          "desc": "Générez des placements optimisés en quelques secondes."
+        },
+        "download": {
+          "title": "Télécharger le rapport",
+          "desc": "Exportez un rapport PDF professionnel pour votre devis."
+        }
+      }
+    },
+    "problemSolution": {
+      "title": "Arrêtez de chiffrer à l'œil",
+      "problemTitle": "L'ancienne méthode",
+      "solutionTitle": "Avec Plate Optimizer",
+      "problems": {
+        "manualNesting": "Imbrication manuelle",
+        "guessingUsage": "Estimation approximative de la matière",
+        "inaccurateQuotes": "Devis imprécis",
+        "materialWaste": "Gaspillage de matière évitable",
+        "slowReports": "Des heures à préparer les rapports"
+      },
+      "solutions": {
+        "autoNesting": "Imbrication automatique",
+        "deterministicGeometry": "Géométrie déterministe",
+        "accurateUtilization": "Utilisation précise",
+        "costCalcs": "Calculs de coûts intégrés",
+        "professionalReports": "Rapports professionnels en un clic"
+      }
+    },
+    "features": {
+      "title": "Tout pour chiffrer en toute confiance",
+      "subtitle": "Pensé pour le chiffrage en fabrication — pas un logiciel de CAO.",
+      "dxfParsing": {
+        "title": "Analyse DXF",
+        "desc": "Importez des fichiers DXF sans modifier les originaux."
+      },
+      "partDetection": {
+        "title": "Détection automatique des pièces",
+        "desc": "Extraction automatique des polygones et cercles de vos plans."
+      },
+      "precisionNesting": {
+        "title": "Imbrication de précision",
+        "desc": "Configurez saignée, marge, rotation, format de tôle et espacement."
+      },
+      "costCalculation": {
+        "title": "Calcul des coûts",
+        "desc": "Calculez coût matière, poids, chute et utilisation."
+      },
+      "interactiveViewer": {
+        "title": "Visionneuse interactive",
+        "desc": "Déplacez, zoomez et inspectez les placements sur plusieurs tôles."
+      },
+      "professionalReports": {
+        "title": "Rapports professionnels",
+        "desc": "Générez des PDF avec synthèses matière, placements et statistiques."
+      },
+      "browserBased": {
+        "title": "Dans le navigateur",
+        "desc": "Aucune installation. Tout fonctionne dans votre navigateur."
+      },
+      "deterministicGeometry": {
+        "title": "Géométrie déterministe",
+        "desc": "Ce que vous voyez à l'écran correspond toujours au PDF."
+      }
+    },
+    "benefits": {
+      "title": "Des résultats, pas seulement des fonctionnalités",
+      "subtitle": "Ce que Plate Optimizer change pour votre atelier.",
+      "saveHours": {
+        "title": "Gagnez des heures par devis",
+        "desc": "Transformez une matinée d'imbrication manuelle en quelques minutes."
+      },
+      "reduceWaste": {
+        "title": "Réduisez les chutes",
+        "desc": "Des placements plus serrés, moins de tôles, moins de coûts."
+      },
+      "winBids": {
+        "title": "Remportez plus d'appels d'offres",
+        "desc": "Chiffrez plus vite et plus précisément que vos concurrents."
+      },
+      "clientReports": {
+        "title": "Impressionnez vos clients",
+        "desc": "Remettez des rapports PDF clairs et professionnels."
+      },
+      "accurateCosting": {
+        "title": "Chiffrage précis",
+        "desc": "Basez chaque devis sur l'utilisation et le poids réels."
+      },
+      "browserWorkflow": {
+        "title": "Travaillez partout",
+        "desc": "Un flux de travail dans le navigateur, sans rien installer."
+      }
+    },
+    "pricing": {
+      "title": "Une tarification simple et transparente",
+      "subtitle": "Commencez gratuitement. Passez au niveau supérieur pour des runs illimités et les rapports PDF.",
+      "perMonth": "/ mois",
+      "mostPopular": "Le plus populaire",
+      "freePrice": "Gratuit",
+      "current": "Formule actuelle",
+      "free": {
+        "name": "Gratuit",
+        "tagline": "Pour essayer et les petits travaux.",
+        "cta": "Créer un compte gratuit",
+        "projects": "{count} projets",
+        "runs": "{count} imbrications / mois",
+        "viewer": "Visionneuse interactive",
+        "dxf": "Import DXF",
+        "reports": "Rapports de base"
+      },
+      "pro": {
+        "name": "Pro",
+        "tagline": "Pour les ateliers qui chiffrent chaque jour.",
+        "cta": "Passer à Pro",
+        "projects": "Projets illimités",
+        "nesting": "Imbrications illimitées",
+        "reports": "Rapports PDF",
+        "cost": "Calcul des coûts",
+        "weight": "Calcul du poids",
+        "priority": "Traitement prioritaire",
+        "ai": "Optimisation IA à venir"
+      },
+      "note": "Prix en EUR. Annulable à tout moment depuis votre portail de facturation."
+    },
+    "faq": {
+      "title": "Questions fréquentes",
+      "subtitle": "Tout ce que vous voudriez encore savoir.",
+      "items": {
+        "security": {
+          "q": "Mes fichiers DXF sont-ils sécurisés ?",
+          "a": "Oui. Les fichiers sont stockés de manière privée, l'accès est authentifié et il n'existe aucune URL publique."
+        },
+        "install": {
+          "q": "Dois-je installer un logiciel ?",
+          "a": "Non. Plate Optimizer fonctionne entièrement dans votre navigateur."
+        },
+        "gcode": {
+          "q": "Génère-t-il du G-code ?",
+          "a": "Non. Il génère des placements et des rapports de fabrication, pas de G-code machine."
+        },
+        "multiFile": {
+          "q": "Puis-je importer plusieurs fichiers DXF ?",
+          "a": "Oui. Importez autant de fichiers DXF que votre projet le nécessite."
+        },
+        "dxfVersions": {
+          "q": "Quelles versions de DXF sont prises en charge ?",
+          "a": "Les fichiers DXF ASCII courants exportés par les principaux logiciels de CAO sont pris en charge ; les contours fermés sont détectés automatiquement."
+        },
+        "shareReports": {
+          "q": "Puis-je partager les rapports ?",
+          "a": "Oui. Téléchargez le rapport PDF et partagez-le avec qui vous voulez."
+        }
+      }
+    },
+    "finalCta": {
+      "title": "Prêt à chiffrer plus vite ?",
+      "subtitle": "Arrêtez de chiffrer à l'œil. Générez des placements précis et des rapports professionnels en quelques minutes.",
+      "ctaPrimary": "Commencer gratuitement",
+      "ctaSecondary": "Voir un rapport d'exemple"
+    },
+    "footer": {
+      "tagline": "Imbrication DXF automatisée et estimation matière pour les ateliers de fabrication modernes.",
+      "product": "Produit",
+      "resources": "Ressources",
+      "legal": "Légal",
+      "sampleReport": "Rapport d'exemple",
+      "privacy": "Confidentialité",
+      "terms": "Conditions",
+      "contact": "Contact",
+      "soon": "Bientôt",
+      "copyright": "© {year} {name}. Tous droits réservés.",
+      "builtWith": "Conçu pour les ingénieurs de fabrication."
+    },
+    "sampleReport": {
+      "title": "Rapport d'imbrication d'exemple",
+      "subtitle": "Voici le type de rapport PDF professionnel que Plate Optimizer génère à partir de vos fichiers DXF.",
+      "ctaPrimary": "Créer le vôtre",
+      "ctaSecondary": "Retour à l'accueil",
+      "disclaimer": "Exemple illustratif avec des données fictives.",
+      "summary": "Résumé du projet",
+      "metricsTitle": "Indicateurs clés",
+      "project": "Lot de supports — acier 6 mm",
+      "sheetsLabel": "Tôles nécessaires",
+      "layoutTitle": "Placement sur tôle"
+    },
+    "blog": {
+      "title": "Blog",
+      "subtitle": "Des guides sur l'imbrication, l'utilisation matière et le chiffrage — bientôt disponibles.",
+      "comingSoon": "Bientôt",
+      "posts": {
+        "materialUtilization": {
+          "title": "Comment calculer l'utilisation matière",
+          "excerpt": "Un guide pratique pour mesurer la part réellement utilisée de chaque tôle."
+        },
+        "reduceWaste": {
+          "title": "Comment réduire les chutes",
+          "excerpt": "Des habitudes d'imbrication simples qui réduisent le coût matière."
+        },
+        "quoteGuide": {
+          "title": "Le guide du devis de découpe laser",
+          "excerpt": "Tout ce qui entre dans un devis de découpe laser précis."
+        },
+        "understandingKerf": {
+          "title": "Comprendre la saignée",
+          "excerpt": "Ce qu'est la saignée et pourquoi elle compte pour une imbrication précise."
+        },
+        "nestingExplained": {
+          "title": "L'imbrication DXF expliquée",
+          "excerpt": "Comment l'imbrication automatique transforme les plans en placements."
+        },
+        "bestSoftware": {
+          "title": "Choisir un logiciel d'imbrication DXF",
+          "excerpt": "Ce qu'il faut regarder pour choisir un outil d'imbrication."
+        },
+        "costEstimation": {
+          "title": "Estimation des coûts de fabrication",
+          "excerpt": "Transformer matière, poids et temps en un prix fiable."
+        },
+        "optimizeLayouts": {
+          "title": "Comment optimiser les placements",
+          "excerpt": "Des techniques pour placer plus de pièces sur chaque tôle."
+        }
+      }
+    },
+    "meta": {
+      "landing": {
+        "title": "Logiciel d'imbrication DXF pour la découpe laser et le chiffrage tôlerie",
+        "description": "Optimisez vos placements DXF, calculez l'utilisation matière, estimez les coûts et générez des rapports PDF professionnels pour vos devis."
+      },
+      "pricing": {
+        "title": "Tarifs",
+        "description": "Une tarification simple et transparente pour l'imbrication DXF. Gratuit pour commencer ; Pro pour des runs illimités et les rapports PDF."
+      },
+      "faq": {
+        "title": "FAQ",
+        "description": "Réponses aux questions courantes sur l'imbrication DXF, la sécurité des fichiers, les formats pris en charge et les rapports."
+      },
+      "blog": {
+        "title": "Blog",
+        "description": "Guides sur l'imbrication, l'utilisation matière, la saignée et l'estimation des coûts."
+      },
+      "sampleReport": {
+        "title": "Rapport d'exemple",
+        "description": "Découvrez un exemple du rapport PDF professionnel généré par Plate Optimizer à partir de fichiers DXF."
+      }
+    }
   }
 }

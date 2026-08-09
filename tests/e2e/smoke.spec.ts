@@ -10,7 +10,9 @@ import { expect, test } from "@playwright/test"
  */
 test("home route boots", async ({ page }) => {
   await page.goto("/")
-  await expect(page).toHaveTitle(/Plate Optimizer/i)
+  // FT-110: "/" is now the marketing landing page, whose <title> is the SEO headline
+  // (absolute, no brand suffix). See tests/e2e/marketing.spec.ts for fuller coverage.
+  await expect(page).toHaveTitle(/DXF Nesting Software/i)
 })
 
 test("providers wired: html has default locale and dark-first theme", async ({ page }) => {

@@ -1,4 +1,11 @@
-import { FileText, FolderKanban, LayoutDashboard, Settings, type LucideIcon } from "lucide-react"
+import {
+  CreditCard,
+  FileText,
+  FolderKanban,
+  LayoutDashboard,
+  Settings,
+  type LucideIcon,
+} from "lucide-react"
 
 import { AUTH_ROUTES } from "@/modules/auth/constants/auth-routes"
 import { PROJECT_ROUTES } from "@/modules/projects/constants/project-routes"
@@ -23,6 +30,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { href: AUTH_ROUTES.dashboard, labelKey: "dashboard", icon: LayoutDashboard, exact: true },
   { href: PROJECT_ROUTES.list, labelKey: "projects", icon: FolderKanban },
   { href: "#", labelKey: "reports", icon: FileText, disabled: true },
+  { href: "/dashboard/billing", labelKey: "billing", icon: CreditCard },
   { href: AUTH_ROUTES.settings, labelKey: "settings", icon: Settings },
 ]
 

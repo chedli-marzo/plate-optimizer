@@ -17,5 +17,6 @@ export const nestingErrorPresentation = {
   NOT_READY: { status: 409, key: "errors.notReady" },
   PART_TOO_LARGE: { status: 422, key: "errors.partTooLarge" },
   TOO_COMPLEX: { status: 413, key: "errors.tooComplex" },
+  QUOTA_EXCEEDED: { status: 403, key: "errors.quotaExceeded" },
   INTERNAL: { status: 500, key: "errors.generic" },
 } satisfies Record<NestingErrorCode, { status: number; key: string }>

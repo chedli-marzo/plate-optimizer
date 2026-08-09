@@ -123,16 +123,36 @@ export const create =
     }
   }
 
+/**
+ * Count a user's runs since `since` — the per-user monthly nesting-run quota (FT-100). Uses the
+ * `(createdByUserId, createdAt)` index (R… FT-100). Counts every run attempt (DONE and FAILED alike),
+ * since a FAILED run still consumed the work.
+ */
+export const countByUserSince =
+  (db: Db) =>
+  async (input: { userId: string; since: Date }): Promise<Result<number, DbError>> => {
+    try {
+      const total = await db.nestingJob.count({
+        where: { createdByUserId: input.userId, createdAt: { gte: input.since } },
+      })
+      return ok(total)
+    } catch (error) {
+      return err(fromPrismaError(error))
+    }
+  }
+
 // ─── Port ────────────────────────────────────────────────────────────────────
 
 export interface NestingJobRepository {
   findById(input: { id: string }): Promise<Result<NestingJobView | null, DbError>>
   listByProject(input: { projectId: string }): Promise<Result<NestingJobView[], DbError>>
   create(input: NestingJobCreate): Promise<Result<NestingJobView, DbError>>
+  countByUserSince(input: { userId: string; since: Date }): Promise<Result<number, DbError>>
 }
 
 export const bindNestingJobRepository = (db: Db): NestingJobRepository => ({
   findById: findById(db),
   listByProject: listByProject(db),
   create: create(db),
+  countByUserSince: countByUserSince(db),
 })

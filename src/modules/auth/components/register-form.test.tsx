@@ -77,7 +77,7 @@ describe("RegisterForm", () => {
         name: "Ada Lovelace",
         email: "ada@example.com",
         password: "correct horse battery",
-        callbackURL: "http://localhost:3000/login?verified=1",
+        callbackURL: "/login?verified=1",
       }),
     )
   })

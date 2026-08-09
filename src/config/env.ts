@@ -68,6 +68,21 @@ const serverSchema = z
     // with TOO_COMPLEX before packing. Injected into `NestingService` at the DI call site; never read
     // inside the module.
     MAX_NESTING_PARTS: z.coerce.number().int().positive().default(5_000),
+    // Stripe billing (FT-100 · ADR-003). Secret, server-side only. Stripe-hosted Checkout means NO
+    // publishable key is needed on the client (we redirect to a server-created Checkout URL). Placeholder
+    // defaults let dev/test/CI + a local production build boot with no real keys (the `STORAGE_*` /
+    // Brevo convention: safe defaults, never a NODE_ENV-gated hard-fail that would break CI). A real
+    // deployment MUST set these to real values (documented in `.env.example`); with placeholders the
+    // billing endpoints simply reject every request (signature verify + API auth fail) rather than
+    // charging anyone. `STRIPE_PRICE_PRO` is the Stripe Price id for the Pro subscription.
+    STRIPE_SECRET_KEY: z.string().min(1).default("sk_test_placeholder"),
+    STRIPE_WEBHOOK_SECRET: z.string().min(1).default("whsec_placeholder"),
+    STRIPE_PRICE_PRO: z.string().min(1).default("price_placeholder"),
+    // Public site origin (FT-110) — absolute base for canonical URLs, OpenGraph/Twitter image URLs, the
+    // sitemap, and JSON-LD `url`s on the static marketing pages. Safe localhost default (the STORAGE/Brevo
+    // convention — no NODE_ENV hard-fail); production sets the real origin. `getSiteUrl()`
+    // (src/app/(marketing)/_config/site.ts) prefers this, then falls back to the Vercel-injected origins.
+    SITE_URL: z.url().default("http://localhost:3000"),
   })
   .superRefine((val, ctx) => {
     const driver = val.STORAGE_DRIVER
