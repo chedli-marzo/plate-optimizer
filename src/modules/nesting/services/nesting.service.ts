@@ -20,12 +20,19 @@ import type {
 } from "../domain/nesting-plan"
 import type { RunSnapshot, SnapshotPart } from "../domain/run-snapshot"
 import { computeMetrics } from "../metrics/compute-metrics"
-import type { NestingJobRepository, NestingJobView } from "../repositories/nesting-job.repository"
+import type {
+  CompletedNestingSummary,
+  NestingJobRepository,
+  NestingJobView,
+} from "../repositories/nesting-job.repository"
 import type { SheetRepository, SheetView } from "../repositories/sheet.repository"
 
 // Re-export the repository read-models through the service — the sanctioned import for the transport
 // layer (ADR-012: routes/actions depend on the service, never a repository directly).
-export type { NestingJobView } from "../repositories/nesting-job.repository"
+export type {
+  CompletedNestingSummary,
+  NestingJobView,
+} from "../repositories/nesting-job.repository"
 export type { SheetView } from "../repositories/sheet.repository"
 
 /**
@@ -120,6 +127,12 @@ export interface NestingService {
     userId: string,
     projectId: string,
   ): Promise<Result<NestingResult | null, NestingError>>
+  /**
+   * Every completed nesting the user can report on — the latest DONE job per owned project, newest first.
+   * Feeds the Reports index. Ownership is enforced in the query (`project.userId`); an empty list is a
+   * valid result (the user has nested nothing yet), never an error.
+   */
+  listCompletedForUser(userId: string): Promise<Result<CompletedNestingSummary[], NestingError>>
 }
 
 const EPS = 1e-6
@@ -261,7 +274,7 @@ export function createNestingService({
           wastePercent: null,
           sheetsRequired: null,
           estimatedWeight: null,
-          estimatedCost: null,
+          stockWeight: null,
           error: "PART_TOO_LARGE",
         })
         if (!failed.ok) return err(nestingError("INTERNAL", failed.error.cause))
@@ -298,7 +311,7 @@ export function createNestingService({
             wastePercent: metrics.wastePercent,
             sheetsRequired: metrics.sheetsRequired,
             estimatedWeight: metrics.estimatedWeight,
-            estimatedCost: metrics.estimatedCost,
+            stockWeight: metrics.stockWeight,
             error: null,
           })
           if (!created.ok) throw created.error
@@ -361,6 +374,13 @@ export function createNestingService({
       const latest = rows.value[0]
       if (!latest) return ok(null) // never nested — the page renders the empty state
       return loadResult(latest)
+    },
+
+    async listCompletedForUser(userId) {
+      // Ownership is in the query (`project.userId`), so no per-project owner check here.
+      const rows = await jobs.listLatestDoneByUser({ userId })
+      if (!rows.ok) return err(nestingError("INTERNAL", rows.error.cause))
+      return ok(rows.value)
     },
   }
 }

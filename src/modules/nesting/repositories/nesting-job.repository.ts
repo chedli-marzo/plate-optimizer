@@ -11,7 +11,9 @@ import {
   type Result,
 } from "@/server/db"
 
+import { DEFAULT_NESTING_PARAMETERS } from "../constants/default-nesting-parameters"
 import type { RunSnapshot } from "../domain/run-snapshot"
+import { calculateCost } from "../metrics/calculate-cost"
 
 /**
  * Nesting-job data access (FT-060 · R3) — the immutable result row (ADR-012). Same discipline as the
@@ -35,8 +37,8 @@ export interface NestingJobView {
   readonly utilization: number | null // DONE ⇒ populated · FAILED ⇒ null (the service upholds the invariant)
   readonly wastePercent: number | null
   readonly sheetsRequired: number | null
-  readonly estimatedWeight: number | null
-  readonly estimatedCost: number | null // null iff pricePerSheet unset, even on DONE
+  readonly estimatedWeight: number | null // parts weight (display)
+  readonly stockWeight: number | null // consumed-sheets weight (PER_KG cost basis)
   readonly error: string | null // user-safe NestingError code token (FAILED only)
   readonly createdAt: Date
 }
@@ -52,10 +54,26 @@ const toView = (row: NestingJob): NestingJobView => ({
   wastePercent: row.wastePercent,
   sheetsRequired: row.sheetsRequired,
   estimatedWeight: row.estimatedWeight,
-  estimatedCost: row.estimatedCost,
+  stockWeight: row.stockWeight,
   error: row.error,
   createdAt: row.createdAt,
 })
+
+/**
+ * One completed-nesting row for the Reports index — the latest DONE job per project the user owns, with
+ * the project name joined in. Lean projection (no snapshot/geometry): just what a report list row shows
+ * plus the `jobId` used to build the `/api/reports/[jobId]` link.
+ */
+export interface CompletedNestingSummary {
+  readonly jobId: string
+  readonly projectId: string
+  readonly projectName: string
+  readonly createdAt: Date
+  readonly sheetsRequired: number | null
+  readonly utilization: number | null
+  readonly estimatedWeight: number | null
+  readonly estimatedCost: number | null
+}
 
 export interface NestingJobCreate {
   readonly projectId: string
@@ -67,7 +85,7 @@ export interface NestingJobCreate {
   readonly wastePercent: number | null
   readonly sheetsRequired: number | null
   readonly estimatedWeight: number | null
-  readonly estimatedCost: number | null
+  readonly stockWeight: number | null
   readonly error: string | null
 }
 
@@ -113,7 +131,7 @@ export const create =
           wastePercent: input.wastePercent,
           sheetsRequired: input.sheetsRequired,
           estimatedWeight: input.estimatedWeight,
-          estimatedCost: input.estimatedCost,
+          stockWeight: input.stockWeight,
           error: input.error,
         },
       })
@@ -141,11 +159,76 @@ export const countByUserSince =
     }
   }
 
+/**
+ * The Reports index feed: the latest DONE job for each of the user's (non-deleted) projects, newest
+ * first. Ownership is enforced in the query itself (`project.userId`), so no per-row owner check is
+ * needed. `distinct: ["projectId"]` with a `projectId`-then-`createdAt DESC` order keeps exactly the most
+ * recent completed job per project; the result is then re-sorted by `createdAt` for display. `NestingJob`
+ * has no `userId` of its own (only the nullable audit `createdByUserId`), so scoping goes through the
+ * project relation.
+ *
+ * Cost is **derived** here from the immutable physical result (sheets/weight) + the project's CURRENT
+ * pricing (joined via `project.nestingParameters`), so an edited price is reflected without re-nesting.
+ * A project with no saved parameters row prices as the app default (PER_SHEET, no rate → "not computed").
+ */
+export const listLatestDoneByUser =
+  (db: Db) =>
+  async (input: { userId: string }): Promise<Result<CompletedNestingSummary[], DbError>> => {
+    try {
+      const rows = await db.nestingJob.findMany({
+        where: { status: "DONE", project: { userId: input.userId, deletedAt: null } },
+        orderBy: [{ projectId: "asc" }, { createdAt: "desc" }],
+        distinct: ["projectId"],
+        select: {
+          id: true,
+          projectId: true,
+          createdAt: true,
+          sheetsRequired: true,
+          utilization: true,
+          estimatedWeight: true,
+          stockWeight: true,
+          project: {
+            select: {
+              name: true,
+              nestingParameters: {
+                select: { pricingMode: true, pricePerSheet: true, pricePerKg: true },
+              },
+            },
+          },
+        },
+      })
+      const summaries = rows
+        .map((row) => {
+          const pricing = row.project.nestingParameters ?? DEFAULT_NESTING_PARAMETERS
+          return {
+            jobId: row.id,
+            projectId: row.projectId,
+            projectName: row.project.name,
+            createdAt: row.createdAt,
+            sheetsRequired: row.sheetsRequired,
+            utilization: row.utilization,
+            estimatedWeight: row.estimatedWeight,
+            estimatedCost: calculateCost(pricing, {
+              sheetsRequired: row.sheetsRequired ?? 0,
+              stockWeight: row.stockWeight ?? 0,
+            }),
+          }
+        })
+        .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+      return ok(summaries)
+    } catch (error) {
+      return err(fromPrismaError(error))
+    }
+  }
+
 // ─── Port ────────────────────────────────────────────────────────────────────
 
 export interface NestingJobRepository {
   findById(input: { id: string }): Promise<Result<NestingJobView | null, DbError>>
   listByProject(input: { projectId: string }): Promise<Result<NestingJobView[], DbError>>
+  listLatestDoneByUser(input: {
+    userId: string
+  }): Promise<Result<CompletedNestingSummary[], DbError>>
   create(input: NestingJobCreate): Promise<Result<NestingJobView, DbError>>
   countByUserSince(input: { userId: string; since: Date }): Promise<Result<number, DbError>>
 }
@@ -153,6 +236,7 @@ export interface NestingJobRepository {
 export const bindNestingJobRepository = (db: Db): NestingJobRepository => ({
   findById: findById(db),
   listByProject: listByProject(db),
+  listLatestDoneByUser: listLatestDoneByUser(db),
   create: create(db),
   countByUserSince: countByUserSince(db),
 })

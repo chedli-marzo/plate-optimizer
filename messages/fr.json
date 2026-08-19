@@ -606,7 +606,28 @@
       "sheetUtilization": "Utilisation",
       "pricePerKg": "Prix au kg"
     },
-    "download": "Télécharger le rapport"
+    "download": "Télécharger le rapport",
+    "index": {
+      "title": "Rapports",
+      "description": "Téléchargez un rapport de découpe PDF pour chaque projet imbriqué.",
+      "empty": {
+        "title": "Aucun rapport",
+        "description": "Dès que vous imbriquez un projet, son rapport de découpe apparaîtra ici.",
+        "cta": "Voir les projets"
+      },
+      "upgradeNote": "Les rapports PDF sont une fonctionnalité Pro. Passez à Pro pour les télécharger.",
+      "upgradeCta": "Passer à Pro",
+      "costNotComputed": "Non calculé",
+      "table": {
+        "project": "Projet",
+        "date": "Imbriqué",
+        "sheets": "Tôles",
+        "utilization": "Utilisation",
+        "cost": "Coût",
+        "action": "Rapport",
+        "open": "Ouvrir"
+      }
+    }
   },
   "nav": {
     "appName": "Plate Optimizer",

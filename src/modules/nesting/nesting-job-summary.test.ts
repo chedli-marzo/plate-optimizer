@@ -16,7 +16,6 @@ describe("toJobSummary", () => {
     wastePercent: 75,
     sheetsRequired: 2,
     estimatedWeight: 1.5,
-    estimatedCost: null,
     error: null,
     createdAt: new Date("2026-07-11T00:00:00.000Z"),
   } as unknown as NestingJobView
@@ -30,7 +29,6 @@ describe("toJobSummary", () => {
       wastePercent: 75,
       sheetsRequired: 2,
       estimatedWeight: 1.5,
-      estimatedCost: null,
       error: null,
       createdAt: job.createdAt,
     })

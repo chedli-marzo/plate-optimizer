@@ -57,7 +57,7 @@ export function ReportDocument({ model, labels }: { model: ReportModel; labels: 
   const rate$ = rate === null ? labels.notComputed : num(rate)
   const rateLabel = perKg ? labels.pricePerKg : labels.pricePerSheet
   const baseLabel = perKg ? labels.weight : labels.sheetsRequired
-  const base$ = perKg ? `${cost.estimatedWeight.toFixed(2)} kg` : String(cost.sheetsRequired)
+  const base$ = perKg ? `${cost.stockWeight.toFixed(2)} kg` : String(cost.sheetsRequired)
 
   return (
     <Document title={`${labels.title} — ${summary.projectName}`}>

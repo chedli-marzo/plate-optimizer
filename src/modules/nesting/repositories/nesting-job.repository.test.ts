@@ -51,7 +51,7 @@ const fakeRow: NestingJob = {
   wastePercent: 75,
   sheetsRequired: 1,
   estimatedWeight: 0.2355,
-  estimatedCost: null,
+  stockWeight: 0.942,
   error: null,
   createdAt: new Date("2026-07-11T00:00:00.000Z"),
 }
@@ -66,7 +66,7 @@ const createInput: NestingJobCreate = {
   wastePercent: 75,
   sheetsRequired: 1,
   estimatedWeight: 0.2355,
-  estimatedCost: null,
+  stockWeight: 0.942,
   error: null,
 }
 
@@ -132,6 +132,98 @@ describe("listByProject", () => {
   })
 })
 
+describe("listLatestDoneByUser", () => {
+  it("queries the latest DONE job per project (distinct) scoped to the user, derives cost from current pricing, newest-first", async () => {
+    const older = {
+      id: "jobOld",
+      projectId: "projA",
+      createdAt: new Date("2026-07-01T00:00:00.000Z"),
+      sheetsRequired: 2,
+      utilization: 0.5,
+      estimatedWeight: 1.1,
+      stockWeight: 8,
+      // per-sheet pricing → cost = 2 sheets × 10 = 20
+      project: {
+        name: "Alpha",
+        nestingParameters: { pricingMode: "PER_SHEET", pricePerSheet: 10, pricePerKg: null },
+      },
+    }
+    const newer = {
+      id: "jobNew",
+      projectId: "projB",
+      createdAt: new Date("2026-07-15T00:00:00.000Z"),
+      sheetsRequired: 1,
+      utilization: 0.4,
+      estimatedWeight: 2,
+      stockWeight: 2,
+      // per-kg pricing → cost = 2 kg stock × 5 = 10
+      project: {
+        name: "Bravo",
+        nestingParameters: { pricingMode: "PER_KG", pricePerSheet: null, pricePerKg: 5 },
+      },
+    }
+    // Return in a non-display order to prove the repo re-sorts by createdAt desc.
+    delegate.findMany.mockResolvedValue([older, newer])
+
+    const res = await repo.listLatestDoneByUser({ userId: USER_ID })
+
+    expect(delegate.findMany).toHaveBeenCalledWith({
+      where: { status: "DONE", project: { userId: USER_ID, deletedAt: null } },
+      orderBy: [{ projectId: "asc" }, { createdAt: "desc" }],
+      distinct: ["projectId"],
+      select: {
+        id: true,
+        projectId: true,
+        createdAt: true,
+        sheetsRequired: true,
+        utilization: true,
+        estimatedWeight: true,
+        stockWeight: true,
+        project: {
+          select: {
+            name: true,
+            nestingParameters: {
+              select: { pricingMode: true, pricePerSheet: true, pricePerKg: true },
+            },
+          },
+        },
+      },
+    })
+    expect(res.ok).toBe(true)
+    if (res.ok) {
+      expect(res.value.map((r) => r.jobId)).toEqual(["jobNew", "jobOld"]) // newest-first
+      expect(res.value[0]).toMatchObject({ projectName: "Bravo", estimatedCost: 10 })
+      expect(res.value[1]).toMatchObject({ projectName: "Alpha", estimatedCost: 20 })
+    }
+  })
+
+  it("prices as the app default (not computed) when a project has no saved parameters", async () => {
+    delegate.findMany.mockResolvedValue([
+      {
+        id: "jobX",
+        projectId: "projX",
+        createdAt: new Date("2026-07-10T00:00:00.000Z"),
+        sheetsRequired: 3,
+        utilization: 0.6,
+        estimatedWeight: 1,
+        stockWeight: 12,
+        project: { name: "Xavier", nestingParameters: null },
+      },
+    ])
+
+    const res = await repo.listLatestDoneByUser({ userId: USER_ID })
+
+    expect(res.ok).toBe(true)
+    if (res.ok) expect(res.value[0]?.estimatedCost).toBeNull() // default PER_SHEET, no rate
+  })
+
+  it("maps a thrown error to DbError (never throws)", async () => {
+    delegate.findMany.mockRejectedValue(new Error("boom"))
+    const res = await repo.listLatestDoneByUser({ userId: USER_ID })
+    expect(res.ok).toBe(false)
+  })
+})
+
 describe("create", () => {
   it("inserts the job row (snapshot value→Json) and returns the view", async () => {
     delegate.create.mockResolvedValue(fakeRow)
@@ -149,7 +241,7 @@ describe("create", () => {
         wastePercent: 75,
         sheetsRequired: 1,
         estimatedWeight: 0.2355,
-        estimatedCost: null,
+        stockWeight: 0.942,
         error: null,
       },
     })

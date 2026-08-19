@@ -71,57 +71,16 @@ describe("computeMetrics", () => {
     expect(m.perSheetUtilization).toEqual([expect.closeTo(0.25, 10), expect.closeTo(0.25, 10)])
   })
 
-  it("computes weight as area × thickness × density ÷ 1e9 (mm³ → m³)", () => {
-    // 10000 mm² × 3 mm × 7850 kg/m³ ÷ 1e9 = 0.2355 kg
+  it("computes parts weight + consumed-stock weight (area × thickness × density ÷ 1e9)", () => {
+    // parts: 10000 mm² × 3 × 7850 ÷ 1e9 = 0.2355 kg
+    // stock: 1 sheet × (200×200) mm² × 3 × 7850 ÷ 1e9 = 0.942 kg
     const m = computeMetrics({
       plan: planOf([["a"]]),
       parts: [part("a", 100)],
       parameters: params(),
     })
     expect(m.estimatedWeight).toBeCloseTo(0.2355, 10)
-  })
-
-  it("computes cost as sheetsRequired × pricePerSheet in PER_SHEET mode", () => {
-    const m = computeMetrics({
-      plan: planOf([["a"], ["a"]]),
-      parts: [part("a", 100, 2)],
-      parameters: params({ pricingMode: "PER_SHEET", pricePerSheet: 50 }),
-    })
-    expect(m.estimatedCost).toBe(100)
-  })
-
-  it("computes cost as estimatedWeight × pricePerKg in PER_KG mode", () => {
-    // one 100×100 square → weight 0.2355 kg (see weight test); × 10 €/kg = 2.355
-    const m = computeMetrics({
-      plan: planOf([["a"]]),
-      parts: [part("a", 100)],
-      parameters: params({ pricingMode: "PER_KG", pricePerKg: 10 }),
-    })
-    expect(m.estimatedCost).toBeCloseTo(2.355, 10)
-  })
-
-  it("ignores pricePerSheet in PER_KG mode (uses weight rate only)", () => {
-    const m = computeMetrics({
-      plan: planOf([["a"], ["a"]]),
-      parts: [part("a", 100, 2)],
-      parameters: params({ pricingMode: "PER_KG", pricePerKg: 10, pricePerSheet: 999 }),
-    })
-    // 2 sheets × 0.2355 kg = 0.471 kg × 10 = 4.71 — NOT 2×999
-    expect(m.estimatedCost).toBeCloseTo(4.71, 10)
-  })
-
-  it("returns null cost (not 0) when the active mode's rate is unset", () => {
-    expect(
-      computeMetrics({ plan: planOf([["a"]]), parts: [part("a", 100)], parameters: params() })
-        .estimatedCost,
-    ).toBeNull()
-    // PER_KG selected but no pricePerKg → null even if pricePerSheet happens to be set
-    const m = computeMetrics({
-      plan: planOf([["a"]]),
-      parts: [part("a", 100)],
-      parameters: params({ pricingMode: "PER_KG", pricePerSheet: 50 }),
-    })
-    expect(m.estimatedCost).toBeNull()
+    expect(m.stockWeight).toBeCloseTo(0.942, 10)
   })
 
   it("counts a degenerate zero-area part as contributing nothing", () => {
@@ -142,18 +101,9 @@ describe("computeMetrics", () => {
       wastePercent: 100,
       sheetsRequired: 0,
       estimatedWeight: 0,
-      estimatedCost: null,
+      stockWeight: 0,
       perSheetUtilization: [],
     })
-  })
-
-  it("yields cost 0 for an empty plan when priced (0 sheets × price)", () => {
-    const m = computeMetrics({
-      plan: { sheets: [] },
-      parts: [],
-      parameters: params({ pricePerSheet: 50 }),
-    })
-    expect(m.estimatedCost).toBe(0)
   })
 })
 

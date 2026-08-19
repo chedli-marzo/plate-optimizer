@@ -606,7 +606,28 @@
       "sheetUtilization": "Utilization",
       "pricePerKg": "Price per kg"
     },
-    "download": "Download report"
+    "download": "Download report",
+    "index": {
+      "title": "Reports",
+      "description": "Download a PDF cutting report for every project you have nested.",
+      "empty": {
+        "title": "No reports yet",
+        "description": "Once you nest a project, its cutting report will appear here.",
+        "cta": "Go to projects"
+      },
+      "upgradeNote": "PDF reports are a Pro feature. Upgrade to download them.",
+      "upgradeCta": "Upgrade to Pro",
+      "costNotComputed": "Not computed",
+      "table": {
+        "project": "Project",
+        "date": "Nested",
+        "sheets": "Sheets",
+        "utilization": "Utilization",
+        "cost": "Cost",
+        "action": "Report",
+        "open": "Open"
+      }
+    }
   },
   "nav": {
     "appName": "Plate Optimizer",

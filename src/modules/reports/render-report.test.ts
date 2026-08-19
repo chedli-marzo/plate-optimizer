@@ -53,7 +53,7 @@ const model = (over: Partial<ReportModel["cost"]> = {}): ReportModel => ({
     pricePerSheet: 60,
     pricePerKg: null,
     sheetsRequired: 1,
-    estimatedWeight: 3.5,
+    stockWeight: 42.4,
     estimatedCost: 120,
     ...over,
   },

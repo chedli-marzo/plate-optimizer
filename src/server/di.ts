@@ -199,6 +199,7 @@ export const nestingService: NestingService = createNestingService({
 export const reportService: ReportService = createReportService({
   jobs: nestingService,
   projects: projectService,
+  parameters: nestingParametersService,
   render: renderReportPdf,
   entitlements: usageLimitService,
 })

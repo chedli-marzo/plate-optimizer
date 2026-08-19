@@ -16,11 +16,12 @@ export interface NestingJobSummaryView {
   readonly wastePercent: number | null
   readonly sheetsRequired: number | null
   readonly estimatedWeight: number | null // kg
-  readonly estimatedCost: number | null // null → "not computed"
   readonly error: string | null // a NestingError code token (FAILED only)
   readonly createdAt: Date
 }
 
+// Cost is intentionally absent — it is derived from these physical numbers + the project's current
+// pricing at render time (the page computes it and passes it to the summary component separately).
 export const toJobSummary = (job: NestingJobView): NestingJobSummaryView => ({
   id: job.id,
   status: job.status,
@@ -28,7 +29,6 @@ export const toJobSummary = (job: NestingJobView): NestingJobSummaryView => ({
   wastePercent: job.wastePercent,
   sheetsRequired: job.sheetsRequired,
   estimatedWeight: job.estimatedWeight,
-  estimatedCost: job.estimatedCost,
   error: job.error,
   createdAt: job.createdAt,
 })

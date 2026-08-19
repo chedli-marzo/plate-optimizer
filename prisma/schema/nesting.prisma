@@ -75,8 +75,10 @@ model NestingJob {
   utilization     Float? // DONE: populated · FAILED: null (invariant in the service)
   wastePercent    Float?
   sheetsRequired  Int?
-  estimatedWeight Float?
-  estimatedCost   Float? // null when pricePerSheet unset, even on DONE
+  estimatedWeight Float? // kg — weight of the nested PARTS (display metric)
+  stockWeight     Float? // kg — weight of the CONSUMED SHEETS (raw stock); the PER_KG cost basis
+  // Cost is a DERIVED value (Phase 2), never stored — it is computed at read time from the physical
+  // result above + the project's CURRENT pricing, so a price edit updates cost without re-nesting.
   error           String? // user-safe NestingError code token (FAILED only)
   createdAt       DateTime         @default(now())
 
