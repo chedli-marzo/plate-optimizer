@@ -81,20 +81,45 @@ describe("computeMetrics", () => {
     expect(m.estimatedWeight).toBeCloseTo(0.2355, 10)
   })
 
-  it("computes cost as sheetsRequired × pricePerSheet when priced", () => {
+  it("computes cost as sheetsRequired × pricePerSheet in PER_SHEET mode", () => {
     const m = computeMetrics({
       plan: planOf([["a"], ["a"]]),
       parts: [part("a", 100, 2)],
-      parameters: params({ pricePerSheet: 50 }),
+      parameters: params({ pricingMode: "PER_SHEET", pricePerSheet: 50 }),
     })
     expect(m.estimatedCost).toBe(100)
   })
 
-  it("returns null cost (not 0) when pricePerSheet is unset", () => {
+  it("computes cost as estimatedWeight × pricePerKg in PER_KG mode", () => {
+    // one 100×100 square → weight 0.2355 kg (see weight test); × 10 €/kg = 2.355
     const m = computeMetrics({
       plan: planOf([["a"]]),
       parts: [part("a", 100)],
-      parameters: params(),
+      parameters: params({ pricingMode: "PER_KG", pricePerKg: 10 }),
+    })
+    expect(m.estimatedCost).toBeCloseTo(2.355, 10)
+  })
+
+  it("ignores pricePerSheet in PER_KG mode (uses weight rate only)", () => {
+    const m = computeMetrics({
+      plan: planOf([["a"], ["a"]]),
+      parts: [part("a", 100, 2)],
+      parameters: params({ pricingMode: "PER_KG", pricePerKg: 10, pricePerSheet: 999 }),
+    })
+    // 2 sheets × 0.2355 kg = 0.471 kg × 10 = 4.71 — NOT 2×999
+    expect(m.estimatedCost).toBeCloseTo(4.71, 10)
+  })
+
+  it("returns null cost (not 0) when the active mode's rate is unset", () => {
+    expect(
+      computeMetrics({ plan: planOf([["a"]]), parts: [part("a", 100)], parameters: params() })
+        .estimatedCost,
+    ).toBeNull()
+    // PER_KG selected but no pricePerKg → null even if pricePerSheet happens to be set
+    const m = computeMetrics({
+      plan: planOf([["a"]]),
+      parts: [part("a", 100)],
+      parameters: params({ pricingMode: "PER_KG", pricePerSheet: 50 }),
     })
     expect(m.estimatedCost).toBeNull()
   })

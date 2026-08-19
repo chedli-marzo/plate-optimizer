@@ -33,7 +33,9 @@ export interface ReportSource {
         readonly sheetHeight: number
         readonly sheetThickness: number
         readonly material: string | null
+        readonly pricingMode: "PER_SHEET" | "PER_KG"
         readonly pricePerSheet: number | null
+        readonly pricePerKg: number | null
         readonly materialDensity: number
         readonly edgeMargin: number
       }
@@ -73,8 +75,11 @@ export interface ReportMaterial {
   readonly estimatedWeight: number // kg
 }
 export interface ReportCost {
-  readonly pricePerSheet: number | null // null → "not computed"
-  readonly sheetsRequired: number
+  readonly pricingMode: "PER_SHEET" | "PER_KG" // which rate/base the document shows
+  readonly pricePerSheet: number | null // null → "not computed" (PER_SHEET basis)
+  readonly pricePerKg: number | null // null → "not computed" (PER_KG basis)
+  readonly sheetsRequired: number // PER_SHEET base quantity
+  readonly estimatedWeight: number // kg — PER_KG base quantity
   readonly estimatedCost: number | null // null → "not computed"
 }
 export interface ReportModel {
@@ -113,8 +118,11 @@ export function toReportModel(
       estimatedWeight: job.estimatedWeight ?? 0,
     },
     cost: {
+      pricingMode: p.pricingMode,
       pricePerSheet: p.pricePerSheet,
+      pricePerKg: p.pricePerKg,
       sheetsRequired: job.sheetsRequired ?? 0,
+      estimatedWeight: job.estimatedWeight ?? 0,
       estimatedCost: job.estimatedCost,
     },
     layout: toSheetLayout(source),

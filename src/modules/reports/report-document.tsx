@@ -51,7 +51,13 @@ function Line({ label, value }: { label: string; value: string }) {
 export function ReportDocument({ model, labels }: { model: ReportModel; labels: ReportLabels }) {
   const { summary, metrics, material, cost, layout } = model
   const cost$ = cost.estimatedCost === null ? labels.notComputed : num(cost.estimatedCost)
-  const price$ = cost.pricePerSheet === null ? labels.notComputed : num(cost.pricePerSheet)
+  const perKg = cost.pricingMode === "PER_KG"
+  // The cost basis chosen for the run decides which rate + base-quantity rows appear.
+  const rate = perKg ? cost.pricePerKg : cost.pricePerSheet
+  const rate$ = rate === null ? labels.notComputed : num(rate)
+  const rateLabel = perKg ? labels.pricePerKg : labels.pricePerSheet
+  const baseLabel = perKg ? labels.weight : labels.sheetsRequired
+  const base$ = perKg ? `${cost.estimatedWeight.toFixed(2)} kg` : String(cost.sheetsRequired)
 
   return (
     <Document title={`${labels.title} — ${summary.projectName}`}>
@@ -87,8 +93,8 @@ export function ReportDocument({ model, labels }: { model: ReportModel; labels: 
 
         <View style={styles.section}>
           <Text style={styles.heading}>{labels.costHeading}</Text>
-          <Line label={labels.pricePerSheet} value={price$} />
-          <Line label={labels.sheetsRequired} value={String(cost.sheetsRequired)} />
+          <Line label={rateLabel} value={rate$} />
+          <Line label={baseLabel} value={base$} />
           <Line label={labels.totalCost} value={cost$} />
         </View>
       </Page>

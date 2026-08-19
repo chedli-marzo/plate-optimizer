@@ -38,7 +38,9 @@ const source = (
         sheetHeight: 600,
         sheetThickness: 3,
         material: "Steel S235",
+        pricingMode: "PER_SHEET",
         pricePerSheet: 60,
+        pricePerKg: null,
         materialDensity: 7850,
         edgeMargin: 10,
         ...over.parameters,
@@ -77,7 +79,14 @@ describe("toReportModel", () => {
       materialDensity: 7850,
       estimatedWeight: 3.5,
     })
-    expect(m.cost).toEqual({ pricePerSheet: 60, sheetsRequired: 2, estimatedCost: 120 })
+    expect(m.cost).toEqual({
+      pricingMode: "PER_SHEET",
+      pricePerSheet: 60,
+      pricePerKg: null,
+      sheetsRequired: 2,
+      estimatedWeight: 3.5,
+      estimatedCost: 120,
+    })
   })
 
   it("preserves nulls for an unpriced run + a null material (→ 'not computed'/'—' in the doc)", () => {

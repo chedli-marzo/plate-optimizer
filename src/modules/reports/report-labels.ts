@@ -22,6 +22,7 @@ export interface ReportLabels {
   readonly weight: string
   readonly costHeading: string
   readonly pricePerSheet: string
+  readonly pricePerKg: string
   readonly totalCost: string
   readonly notComputed: string
   readonly notSpecified: string

@@ -14,7 +14,7 @@ export interface NestingMetrics {
   readonly wastePercent: number // (1 − utilization) × 100
   readonly sheetsRequired: number
   readonly estimatedWeight: number // kg
-  readonly estimatedCost: number | null // null when pricePerSheet is unset
+  readonly estimatedCost: number | null // null when the active pricing mode's rate is unset
   readonly perSheetUtilization: readonly number[] // one ratio per sheet → Sheet.utilization (R3)
 }
 
@@ -28,8 +28,9 @@ export interface ComputeMetricsInput {
  * Utilization/weight measure TRUE polygon area (not the packed bbox); the denominator is the FULL
  * purchased sheet (`sheetWidth × sheetHeight`), not the margin-inset usable rect — utilization is the
  * fraction of bought material used. Weight converts mm³ → m³ (÷ 1e9) since density is kg/m³ (FT-050).
- * Cost is `sheetsRequired × pricePerSheet`, or `null` when no price is set. An empty plan yields all-zero
- * metrics (no divide-by-zero).
+ * Cost depends on the project's `pricingMode`: `PER_SHEET` → `sheetsRequired × pricePerSheet`,
+ * `PER_KG` → `estimatedWeight × pricePerKg`; `null` when the active mode's rate is unset. An empty plan
+ * yields all-zero metrics (no divide-by-zero).
  */
 export const computeMetrics = ({
   plan,
@@ -59,8 +60,16 @@ export const computeMetrics = ({
   const estimatedWeight =
     (totalUsedArea * parameters.sheetThickness * parameters.materialDensity) / 1e9
 
+  // Cost basis is chosen per project. Each mode multiplies its own rate by its own base quantity;
+  // an unset rate for the active mode leaves cost `null` ("not computed").
   const estimatedCost =
-    parameters.pricePerSheet !== null ? sheetsRequired * parameters.pricePerSheet : null
+    parameters.pricingMode === "PER_KG"
+      ? parameters.pricePerKg !== null
+        ? estimatedWeight * parameters.pricePerKg
+        : null
+      : parameters.pricePerSheet !== null
+        ? sheetsRequired * parameters.pricePerSheet
+        : null
 
   return {
     utilization,

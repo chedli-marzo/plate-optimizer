@@ -386,7 +386,8 @@
       "pricePositive": "Price per sheet can't be negative.",
       "materialRequired": "Enter a material or leave it blank.",
       "materialMax": "Material name is too long.",
-      "rotationModeInvalid": "Choose a rotation policy."
+      "rotationModeInvalid": "Choose a rotation policy.",
+      "pricingModeInvalid": "Choose a valid pricing mode."
     },
     "errors": {
       "notFound": "Project not found.",
@@ -443,7 +444,9 @@
         "kerf": "Kerf",
         "minSpacing": "Minimum spacing",
         "edgeMargin": "Edge margin",
-        "rotationMode": "Rotation policy"
+        "rotationMode": "Rotation policy",
+        "pricingMode": "Pricing mode",
+        "pricePerKg": "Price per kg"
       },
       "units": {
         "mm": "mm",
@@ -456,7 +459,11 @@
         "free": "Free"
       },
       "save": "Save parameters",
-      "success": "Parameters saved."
+      "success": "Parameters saved.",
+      "pricing": {
+        "perSheet": "Per sheet",
+        "perKg": "Per kg"
+      }
     },
     "viewer": {
       "title": "Cutting layout",
@@ -596,7 +603,8 @@
       "notSpecified": "—",
       "sheetsHeading": "Sheets",
       "sheet": "Sheet {n}",
-      "sheetUtilization": "Utilization"
+      "sheetUtilization": "Utilization",
+      "pricePerKg": "Price per kg"
     },
     "download": "Download report"
   },
