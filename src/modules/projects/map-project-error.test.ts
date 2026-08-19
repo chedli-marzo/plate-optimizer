@@ -14,6 +14,7 @@ const CODE_PRESENCE: Record<ProjectErrorCode, true> = {
   INVALID_TRANSITION: true,
   INVALID_LIFECYCLE: true,
   CONFLICT: true,
+  QUOTA_EXCEEDED: true,
   INTERNAL: true,
 }
 const ALL_CODES = Object.keys(CODE_PRESENCE) as ProjectErrorCode[]

@@ -24,14 +24,18 @@ describe("toUploadedFileView", () => {
       name: "bracket.dxf",
       sizeBytes: 2048,
       status: "UPLOADED",
+      parseError: null,
       createdAt: "2026-07-04T12:30:00.000Z",
     })
   })
 
-  it("omits storageKey and parseError (internal fields)", () => {
-    const view = toUploadedFileView(row)
-    expect(view).not.toHaveProperty("storageKey")
-    expect(view).not.toHaveProperty("parseError")
+  it("omits storageKey (internal, private-bucket path)", () => {
+    expect(toUploadedFileView(row)).not.toHaveProperty("storageKey")
+  })
+
+  it("exposes the user-safe parseError token for a FAILED file (FT-040 · R6)", () => {
+    const failed: UploadedFile = { ...row, status: "FAILED", parseError: "UNREADABLE" }
+    expect(toUploadedFileView(failed).parseError).toBe("UNREADABLE")
   })
 
   it("serializes createdAt as an ISO string", () => {

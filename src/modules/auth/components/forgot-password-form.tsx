@@ -31,7 +31,9 @@ export function ForgotPasswordForm() {
       // Only a thrown error (network) keeps the user on the form to retry.
       await authClient.requestPasswordReset({
         email: values.email,
-        redirectTo: `${window.location.origin}${AUTH_ROUTES.resetPassword}`,
+        // Relative redirectTo — same-origin path stays trusted across previews/custom domains;
+        // an absolute origin would be rejected as an untrusted origin off the canonical host.
+        redirectTo: AUTH_ROUTES.resetPassword,
       })
       setSent(true)
     } catch {

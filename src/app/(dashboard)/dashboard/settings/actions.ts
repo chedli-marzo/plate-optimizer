@@ -7,8 +7,13 @@ import { env } from "@/config/env"
 import { AUTH_ROUTES } from "@/modules/auth/constants/auth-routes"
 import { mapAuthError } from "@/modules/auth/map-auth-error"
 import { authValidators } from "@/modules/auth/validators"
+import {
+  preferencesErrorPresentation,
+  type UserPreferencesFields,
+  type UserPreferencesValues,
+} from "@/modules/preferences"
 import { requireUser } from "@/server/auth/session"
-import { profileService } from "@/server/di"
+import { preferencesService, profileService } from "@/server/di"
 import { emailService } from "@/server/email"
 import { logger } from "@/server/observability/logger"
 
@@ -25,6 +30,49 @@ export type ActionResult = { readonly ok: true } | { readonly ok: false; readonl
 
 export type UpdateNameResult =
   { readonly ok: true; readonly name: string } | { readonly ok: false; readonly error: string }
+
+export type UpdatePreferencesResult =
+  | { readonly ok: true; readonly preferences: UserPreferencesValues }
+  | { readonly ok: false; readonly error: string }
+
+/**
+ * Preferences Server Action (FT-090). The target is always the **session** user — no id is accepted
+ * from the client. The service validates the fields (client validates first via the shared schema; a
+ * failure here is a tampered request) and upserts the single `UserPreferences` row. `error` is an i18n
+ * key relative to the `settings` namespace, resolved by the form. Revalidates the settings route so a
+ * re-render reflects the saved values; project pages pick up the new default seed on next navigation.
+ */
+export async function updatePreferencesAction(
+  input: UserPreferencesFields,
+): Promise<UpdatePreferencesResult> {
+  const session = await requireUser()
+
+  try {
+    const result = await preferencesService.update(session.user.id, input)
+
+    if (!result.ok) {
+      logger.warn("preferences update rejected", {
+        event: "preferences_update_rejected",
+        userId: session.user.id,
+      })
+      return { ok: false, error: preferencesErrorPresentation[result.error.code].key }
+    }
+
+    revalidatePath(AUTH_ROUTES.settings)
+    logger.info("preferences updated", {
+      event: "preferences_updated",
+      userId: session.user.id,
+    })
+    return { ok: true, preferences: result.value }
+  } catch (error) {
+    logger.error(
+      "preferences update failed",
+      { event: "preferences_update_failed", userId: session.user.id },
+      error instanceof Error ? error : new Error("unknown preferences update error"),
+    )
+    return { ok: false, error: "preferences.errors.generic" }
+  }
+}
 
 export async function updateNameAction(input: { name: string }): Promise<UpdateNameResult> {
   // May redirect to /login when unauthenticated — intentionally outside the try/catch below.

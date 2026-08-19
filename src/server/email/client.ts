@@ -1,13 +1,18 @@
 import "server-only"
 
-import { Resend } from "resend"
-
 import { env } from "@/config/env"
+import type { EmailProvider } from "./types"
 
-/**
- * Resend SDK singleton (FT-010 · R4) — `server-only`, holds the API key.
- *
- * Nothing outside `src/server/email` may import this: all sending goes through
- * `EmailService` so the provider stays swappable (ADR-010).
- */
-export const resend = new Resend(env.RESEND_API_KEY)
+let activeProvider: EmailProvider | null = null
+
+export async function getEmailClient(): Promise<EmailProvider> {
+  if (activeProvider) return activeProvider
+
+  const from = env.EMAIL_FROM
+  const fromName = env.EMAIL_FROM_NAME
+
+  const { createBrevoProvider } = await import("./providers/brevo")
+  activeProvider = createBrevoProvider(env.BREVO_API_KEY, from, fromName)
+
+  return activeProvider
+}

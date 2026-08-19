@@ -32,11 +32,22 @@
     "title": "Welcome, {name}",
     "description": "Your dashboard is coming soon.",
     "signedInAs": "Signed in as {email}",
-    "settingsLink": "Account settings"
+    "settingsLink": "Account settings",
+    "projectsLink": "Projects",
+    "cards": {
+      "projects": {
+        "title": "Projects",
+        "description": "Create and manage your sheet-nesting projects."
+      },
+      "settings": {
+        "title": "Settings",
+        "description": "Update your account details and default preferences."
+      }
+    }
   },
   "settings": {
-    "title": "Account settings",
-    "description": "Manage your account details.",
+    "title": "Settings",
+    "description": "Manage your account and preferences.",
     "name": {
       "title": "Display name",
       "description": "The name shown across the app.",
@@ -60,6 +71,50 @@
       "label": "New email",
       "submit": "Change email",
       "pending": "Check your new inbox to confirm the change. Your current email stays active until then."
+    },
+    "appearance": {
+      "title": "Appearance",
+      "description": "Customize the theme and language.",
+      "theme": "Theme",
+      "language": "Language"
+    },
+    "preferences": {
+      "title": "Preferences",
+      "description": "Defaults applied when a new project has no saved parameters yet.",
+      "groups": {
+        "defaults": "Default cutting constraints",
+        "display": "Display"
+      },
+      "fields": {
+        "defaultKerf": "Default kerf",
+        "defaultMinSpacing": "Default spacing",
+        "defaultEdgeMargin": "Default edge margin",
+        "units": "Preferred units"
+      },
+      "units": {
+        "mm": "mm",
+        "mmOption": "Millimeters (mm)",
+        "inOption": "Inches (in)"
+      },
+      "unitsHint": "Values are always stored in millimeters; this is a display preference for now.",
+      "save": "Save preferences",
+      "success": "Preferences saved.",
+      "validation": {
+        "kerfNonNegative": "Kerf must be zero or greater.",
+        "minSpacingNonNegative": "Spacing must be zero or greater.",
+        "edgeMarginNonNegative": "Edge margin must be zero or greater.",
+        "unitsInvalid": "Invalid unit."
+      },
+      "errors": {
+        "invalidFields": "Some fields are invalid.",
+        "generic": "Something went wrong. Please try again."
+      }
+    },
+    "billing": {
+      "title": "Plan & billing",
+      "description": "Your current plan and subscription.",
+      "currentPlan": "Current plan:",
+      "manage": "Manage plan"
     }
   },
   "email": {
@@ -182,7 +237,8 @@
       "invalidTransition": "That status change isn't allowed.",
       "invalidLifecycle": "That action isn't available for this project's state.",
       "conflict": "This project was changed elsewhere. Please retry.",
-      "generic": "Something went wrong. Please try again."
+      "generic": "Something went wrong. Please try again.",
+      "quotaExceeded": "You've reached your plan's project limit. Upgrade to Pro for unlimited projects."
     },
     "status": {
       "draft": "Draft",
@@ -314,6 +370,592 @@
         "description": "This permanently removes {name} and its stored data. This can't be undone.",
         "confirm": "Delete",
         "cancel": "Cancel"
+      }
+    }
+  },
+  "nesting": {
+    "validation": {
+      "idInvalid": "Invalid project identifier.",
+      "sheetWidthPositive": "Sheet width must be greater than 0.",
+      "sheetHeightPositive": "Sheet height must be greater than 0.",
+      "sheetThicknessPositive": "Sheet thickness must be greater than 0.",
+      "densityPositive": "Material density must be greater than 0.",
+      "kerfNonNegative": "Kerf can't be negative.",
+      "minSpacingNonNegative": "Minimum spacing can't be negative.",
+      "edgeMarginNonNegative": "Edge margin can't be negative.",
+      "pricePositive": "Price per sheet can't be negative.",
+      "materialRequired": "Enter a material or leave it blank.",
+      "materialMax": "Material name is too long.",
+      "rotationModeInvalid": "Choose a rotation policy."
+    },
+    "errors": {
+      "notFound": "Project not found.",
+      "notReady": "Confirm at least one part before nesting.",
+      "partTooLarge": "A part is larger than the usable sheet. Increase the sheet size or reduce the part.",
+      "tooComplex": "Too many parts to nest in one run. Reduce the quantities and try again.",
+      "invalidFields": "Some values are invalid. Please check the form.",
+      "generic": "Something went wrong. Please try again.",
+      "quotaExceeded": "You've reached your plan's monthly nesting limit. Upgrade to Pro for unlimited runs."
+    },
+    "run": {
+      "title": "Nesting",
+      "description": "Pack this project's confirmed parts onto sheets and compute utilization, waste, weight, and cost.",
+      "button": "Nest parts",
+      "running": "Nesting…",
+      "disabledHint": "Confirm at least one part before you can nest.",
+      "empty": "This project hasn't been nested yet.",
+      "summary": {
+        "title": "Latest nesting result",
+        "sheets": "Sheets",
+        "utilization": "Utilization",
+        "waste": "Waste",
+        "weight": "Weight",
+        "cost": "Cost",
+        "created": "Run at",
+        "costNotComputed": "Not computed"
+      },
+      "status": {
+        "done": "Completed",
+        "failed": "Failed"
+      },
+      "failed": {
+        "reasonLabel": "Reason"
+      },
+      "units": {
+        "kg": "kg"
+      }
+    },
+    "form": {
+      "title": "Sheet & cutting constraints",
+      "description": "Define the stock sheet and cutting rules used when nesting this project's parts.",
+      "groups": {
+        "sheet": "Sheet",
+        "material": "Material",
+        "constraints": "Cutting constraints"
+      },
+      "fields": {
+        "sheetWidth": "Width",
+        "sheetHeight": "Height",
+        "sheetThickness": "Thickness",
+        "material": "Material",
+        "pricePerSheet": "Price per sheet",
+        "materialDensity": "Density",
+        "kerf": "Kerf",
+        "minSpacing": "Minimum spacing",
+        "edgeMargin": "Edge margin",
+        "rotationMode": "Rotation policy"
+      },
+      "units": {
+        "mm": "mm",
+        "kgm3": "kg/m³"
+      },
+      "optional": "Optional",
+      "rotation": {
+        "none": "No rotation",
+        "step90": "90° steps",
+        "free": "Free"
+      },
+      "save": "Save parameters",
+      "success": "Parameters saved."
+    },
+    "viewer": {
+      "title": "Cutting layout",
+      "sheetLabel": "Sheet {n}",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "reset": "Reset view",
+      "sheetTablist": "Sheet selection",
+      "invalidData": "Invalid cutting data."
+    }
+  },
+  "parts": {
+    "errors": {
+      "notFound": "We couldn't find that. It may have been removed.",
+      "alreadyParsing": "This file is already being parsed. Please wait for it to finish.",
+      "parseFailed": "We couldn't parse this file. Check that it's a valid DXF and try again.",
+      "tooComplex": "This drawing is too complex to parse. Simplify it and try again.",
+      "invalidFields": "Some fields are invalid. Please review them and try again.",
+      "generic": "Something went wrong. Please try again."
+    },
+    "validation": {
+      "idInvalid": "Invalid identifier.",
+      "listScope": "Provide exactly one of file or project.",
+      "quantityInvalid": "Quantity must be a whole number.",
+      "quantityMin": "Quantity must be at least 1.",
+      "thicknessPositive": "Thickness must be greater than 0.",
+      "materialRequired": "Material is required.",
+      "materialMax": "Material must be 64 characters or fewer.",
+      "rotationRange": "Rotation must be between 0 and 360 degrees."
+    },
+    "parseError": {
+      "unreadable": "This file couldn't be read as a DXF.",
+      "tooComplex": "This drawing is too complex to parse.",
+      "parserError": "We couldn't parse this file."
+    },
+    "warning": {
+      "title": "Some entities were skipped",
+      "unsupportedEntity": "Unsupported entity — not detected as a part.",
+      "openLoop": "Open loop — the outline doesn't close.",
+      "degenerate": "Degenerate shape — can't form a valid part.",
+      "detail": "{entityType} · handle {handle}",
+      "dismiss": "Dismiss"
+    },
+    "entity": {
+      "lwpolyline": "LWPolyline",
+      "polyline": "Polyline",
+      "circle": "Circle"
+    },
+    "review": {
+      "title": "Parts",
+      "description": "Parse each file, review its detected parts, and confirm them for nesting.",
+      "emptyTitle": "No files to review yet",
+      "emptyDescription": "Upload a DXF file above to detect and confirm its parts."
+    },
+    "parse": {
+      "parse": "Parse",
+      "reparse": "Re-parse",
+      "parsing": "Parsing…",
+      "summary": "{parts, plural, one {# part} other {# parts}} detected · {warnings, plural, one {# warning} other {# warnings}}"
+    },
+    "detected": {
+      "title": "Detected parts",
+      "empty": "No parts detected in this file.",
+      "confirm": "Confirm",
+      "dimensions": "{w} × {h} mm"
+    },
+    "confirm": {
+      "title": "Confirm part",
+      "description": "Set the manufacturing fields for this part.",
+      "submit": "Confirm",
+      "cancel": "Cancel",
+      "success": "Part confirmed.",
+      "fields": {
+        "quantity": "Quantity",
+        "thickness": "Thickness (mm)",
+        "material": "Material",
+        "rotation": "Rotation (°)"
+      }
+    },
+    "edit": {
+      "title": "Edit part",
+      "description": "Update the manufacturing fields for this part.",
+      "submit": "Save",
+      "success": "Part updated."
+    },
+    "confirmed": {
+      "title": "Confirmed parts",
+      "empty": "Confirm detected parts to prepare for nesting.",
+      "columns": {
+        "preview": "Preview",
+        "quantity": "Quantity",
+        "thickness": "Thickness (mm)",
+        "material": "Material",
+        "rotation": "Rotation (°)",
+        "actions": "Actions"
+      },
+      "edit": "Edit",
+      "delete": "Delete",
+      "deleteConfirm": {
+        "title": "Delete this part?",
+        "description": "This permanently removes the confirmed part. This can't be undone.",
+        "confirm": "Delete",
+        "cancel": "Cancel"
+      }
+    }
+  },
+  "reports": {
+    "validation": {
+      "idInvalid": "Invalid identifier."
+    },
+    "errors": {
+      "notFound": "Report not found.",
+      "notReady": "This project has no completed nesting to report.",
+      "generic": "Something went wrong generating the report.",
+      "upgradeRequired": "PDF reports are a Pro feature. Upgrade to download reports."
+    },
+    "pdf": {
+      "title": "Cutting report",
+      "projectHeading": "Project",
+      "status": "Status",
+      "runAt": "Run date",
+      "mode": "Mode",
+      "metricsHeading": "Utilization",
+      "utilization": "Utilization",
+      "waste": "Waste",
+      "sheetsRequired": "Sheets required",
+      "materialHeading": "Material",
+      "materialName": "Material",
+      "sheetSize": "Sheet size",
+      "thickness": "Thickness",
+      "density": "Density",
+      "weight": "Weight",
+      "costHeading": "Cost",
+      "pricePerSheet": "Price per sheet",
+      "totalCost": "Total cost",
+      "notComputed": "Not computed",
+      "notSpecified": "—",
+      "sheetsHeading": "Sheets",
+      "sheet": "Sheet {n}",
+      "sheetUtilization": "Utilization"
+    },
+    "download": "Download report"
+  },
+  "nav": {
+    "appName": "Plate Optimizer",
+    "primary": "Primary navigation",
+    "breadcrumb": "Breadcrumb",
+    "dashboard": "Dashboard",
+    "projects": "Projects",
+    "reports": "Reports",
+    "billing": "Billing",
+    "settings": "Settings",
+    "project": "Project",
+    "soon": "Soon",
+    "account": "Account menu",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "collapseSidebar": "Collapse sidebar",
+    "expandSidebar": "Expand sidebar",
+    "search": "Search (coming soon)"
+  },
+  "billing": {
+    "title": "Plans & billing",
+    "description": "Manage your subscription and unlock Pro features.",
+    "currentPlan": "Current plan",
+    "current": "Current",
+    "perMonth": "/ month",
+    "free": {
+      "name": "Free",
+      "tagline": "For trying things out."
+    },
+    "pro": {
+      "name": "Pro",
+      "tagline": "For serious fabrication work."
+    },
+    "features": {
+      "freeProjects": "Up to 3 projects",
+      "freeRuns": "10 nesting runs / month",
+      "freeDxf": "DXF import",
+      "proProjects": "Unlimited projects",
+      "proRuns": "Unlimited nesting runs",
+      "proReports": "PDF cutting reports",
+      "proPriority": "Priority processing"
+    },
+    "upgrade": "Upgrade to Pro",
+    "manage": "Manage billing",
+    "renews": "Renews on {date}",
+    "cancels": "Cancels on {date}",
+    "checkout": {
+      "success": "You're on Pro now — thanks for subscribing!",
+      "canceled": "Checkout canceled — you can upgrade any time."
+    },
+    "upgradePromptTitle": "This is a Pro feature",
+    "errors": {
+      "invalidSignature": "Invalid webhook signature.",
+      "noCustomer": "No billing account yet — start a checkout first.",
+      "generic": "Something went wrong. Please try again."
+    }
+  },
+  "marketing": {
+    "nav": {
+      "home": "Plate Optimizer home",
+      "primary": "Main navigation",
+      "mobileLabel": "Mobile navigation",
+      "open": "Open menu",
+      "close": "Close menu",
+      "features": "Features",
+      "pricing": "Pricing",
+      "blog": "Blog",
+      "faq": "FAQ",
+      "login": "Log in",
+      "getStarted": "Get started"
+    },
+    "hero": {
+      "badge": "DXF → Nesting → Report",
+      "headline": "Quote laser cutting jobs in minutes, not hours.",
+      "subheadline": "Upload DXF files, optimize sheet layouts, calculate material costs, and generate professional PDF reports — all from your browser.",
+      "ctaPrimary": "Start nesting for free",
+      "ctaSecondary": "View sample report",
+      "visual": {
+        "dxfLabel": "Raw DXF",
+        "reportLabel": "Nesting report",
+        "utilization": "Utilization",
+        "waste": "Waste",
+        "weight": "Weight",
+        "materialCost": "Material cost",
+        "sheets": "Sheets",
+        "project": "Bracket batch — 6 mm steel"
+      }
+    },
+    "trustedBy": {
+      "title": "Built for modern manufacturing",
+      "subtitle": "Perfect for",
+      "industries": {
+        "laser": "Laser cutting",
+        "sheetMetal": "Sheet metal fabrication",
+        "cnc": "CNC routing",
+        "waterjet": "Waterjet cutting",
+        "consultants": "Engineering consultants",
+        "estimators": "Manufacturing estimators"
+      }
+    },
+    "workflow": {
+      "title": "From DXF to customer quote",
+      "subtitle": "Four steps from a drawing to a priced, ready-to-cut layout.",
+      "stepLabel": "Step {step}",
+      "steps": {
+        "upload": {
+          "title": "Upload DXF",
+          "desc": "Upload one or more DXF files. Originals are never modified."
+        },
+        "review": {
+          "title": "Review parts",
+          "desc": "Parts are detected and validated automatically."
+        },
+        "optimize": {
+          "title": "Optimize layout",
+          "desc": "Generate optimized sheet layouts in seconds."
+        },
+        "download": {
+          "title": "Download report",
+          "desc": "Export a professional PDF report for your quote."
+        }
+      }
+    },
+    "problemSolution": {
+      "title": "Stop estimating by eye",
+      "problemTitle": "The old way",
+      "solutionTitle": "With Plate Optimizer",
+      "problems": {
+        "manualNesting": "Manual nesting by hand",
+        "guessingUsage": "Guessing material usage",
+        "inaccurateQuotes": "Inaccurate quotations",
+        "materialWaste": "Avoidable material waste",
+        "slowReports": "Hours spent preparing reports"
+      },
+      "solutions": {
+        "autoNesting": "Automatic nesting",
+        "deterministicGeometry": "Deterministic geometry",
+        "accurateUtilization": "Accurate utilization",
+        "costCalcs": "Built-in cost calculations",
+        "professionalReports": "Professional reports in one click"
+      }
+    },
+    "features": {
+      "title": "Everything you need to quote with confidence",
+      "subtitle": "Purpose-built for fabrication estimating — not a CAD suite.",
+      "dxfParsing": {
+        "title": "DXF parsing",
+        "desc": "Upload DXF files without modifying the originals."
+      },
+      "partDetection": {
+        "title": "Automatic part detection",
+        "desc": "Extract polygons and circles from your drawings automatically."
+      },
+      "precisionNesting": {
+        "title": "Precision nesting",
+        "desc": "Configure kerf, margin, rotation, sheet size, and part spacing."
+      },
+      "costCalculation": {
+        "title": "Cost calculation",
+        "desc": "Calculate material cost, weight, waste, and utilization."
+      },
+      "interactiveViewer": {
+        "title": "Interactive viewer",
+        "desc": "Pan, zoom, and inspect layouts across multiple sheets."
+      },
+      "professionalReports": {
+        "title": "Professional reports",
+        "desc": "Generate PDFs with material summaries, layouts, and statistics."
+      },
+      "browserBased": {
+        "title": "Browser based",
+        "desc": "No installation. Runs entirely in your browser."
+      },
+      "deterministicGeometry": {
+        "title": "Deterministic geometry",
+        "desc": "What you see on screen always matches the PDF."
+      }
+    },
+    "benefits": {
+      "title": "Outcomes, not just features",
+      "subtitle": "What Plate Optimizer changes for your shop.",
+      "saveHours": {
+        "title": "Save hours per quote",
+        "desc": "Turn a morning of manual nesting into a few minutes."
+      },
+      "reduceWaste": {
+        "title": "Reduce material waste",
+        "desc": "Tighter layouts mean fewer sheets and lower cost."
+      },
+      "winBids": {
+        "title": "Win more bids",
+        "desc": "Quote faster and more accurately than the competition."
+      },
+      "clientReports": {
+        "title": "Impress clients",
+        "desc": "Hand over clean, professional PDF reports."
+      },
+      "accurateCosting": {
+        "title": "Accurate costing",
+        "desc": "Base every quote on real utilization and weight."
+      },
+      "browserWorkflow": {
+        "title": "Work anywhere",
+        "desc": "A browser-based workflow with nothing to install."
+      }
+    },
+    "pricing": {
+      "title": "Simple, transparent pricing",
+      "subtitle": "Start free. Upgrade when you need unlimited runs and PDF reports.",
+      "perMonth": "/ month",
+      "mostPopular": "Most popular",
+      "freePrice": "Free",
+      "current": "Current plan",
+      "free": {
+        "name": "Free",
+        "tagline": "For trying it out and small jobs.",
+        "cta": "Create free account",
+        "projects": "{count} projects",
+        "runs": "{count} nesting runs / month",
+        "viewer": "Interactive viewer",
+        "dxf": "DXF upload",
+        "reports": "Basic reports"
+      },
+      "pro": {
+        "name": "Pro",
+        "tagline": "For shops quoting every day.",
+        "cta": "Upgrade to Pro",
+        "projects": "Unlimited projects",
+        "nesting": "Unlimited nesting runs",
+        "reports": "PDF reports",
+        "cost": "Cost calculation",
+        "weight": "Weight calculation",
+        "priority": "Priority processing",
+        "ai": "Future AI optimization"
+      },
+      "note": "Prices in EUR. Cancel anytime from your billing portal."
+    },
+    "faq": {
+      "title": "Frequently asked questions",
+      "subtitle": "Everything else you might want to know.",
+      "items": {
+        "security": {
+          "q": "Are my DXF files secure?",
+          "a": "Yes. Files are stored privately, access is authenticated, and there are no public URLs."
+        },
+        "install": {
+          "q": "Do I need to install software?",
+          "a": "No. Plate Optimizer runs entirely in your browser."
+        },
+        "gcode": {
+          "q": "Does this generate G-code?",
+          "a": "No. It generates manufacturing layouts and reports, not machine G-code."
+        },
+        "multiFile": {
+          "q": "Can I upload multiple DXF files?",
+          "a": "Yes. Upload as many DXF files as your project needs."
+        },
+        "dxfVersions": {
+          "q": "Which DXF versions are supported?",
+          "a": "Common ASCII DXF files exported by mainstream CAD tools are supported; closed part outlines are detected automatically."
+        },
+        "shareReports": {
+          "q": "Can I share reports?",
+          "a": "Yes. Download the PDF report and share it with anyone."
+        }
+      }
+    },
+    "finalCta": {
+      "title": "Ready to quote faster?",
+      "subtitle": "Stop estimating by eye. Generate accurate layouts and professional reports in minutes.",
+      "ctaPrimary": "Start free",
+      "ctaSecondary": "View sample report"
+    },
+    "footer": {
+      "tagline": "Automated DXF nesting and material estimation for modern fabrication shops.",
+      "product": "Product",
+      "resources": "Resources",
+      "legal": "Legal",
+      "sampleReport": "Sample report",
+      "privacy": "Privacy",
+      "terms": "Terms",
+      "contact": "Contact",
+      "soon": "Soon",
+      "copyright": "© {year} {name}. All rights reserved.",
+      "builtWith": "Built for fabrication engineers."
+    },
+    "sampleReport": {
+      "title": "Sample nesting report",
+      "subtitle": "This is the kind of professional PDF report Plate Optimizer generates from your DXF files.",
+      "ctaPrimary": "Create your own",
+      "ctaSecondary": "Back to home",
+      "disclaimer": "Illustrative example with sample data.",
+      "summary": "Project summary",
+      "metricsTitle": "Key metrics",
+      "project": "Bracket batch — 6 mm steel",
+      "sheetsLabel": "Sheets required",
+      "layoutTitle": "Sheet layout"
+    },
+    "blog": {
+      "title": "Blog",
+      "subtitle": "Guides on nesting, material utilization, and quoting — coming soon.",
+      "comingSoon": "Coming soon",
+      "posts": {
+        "materialUtilization": {
+          "title": "How to calculate material utilization",
+          "excerpt": "A practical guide to measuring how much of each sheet you actually use."
+        },
+        "reduceWaste": {
+          "title": "How to reduce sheet waste",
+          "excerpt": "Simple nesting habits that cut material cost on every job."
+        },
+        "quoteGuide": {
+          "title": "The laser cutting quote guide",
+          "excerpt": "Everything that goes into an accurate laser cutting quotation."
+        },
+        "understandingKerf": {
+          "title": "Understanding kerf",
+          "excerpt": "What kerf is and why it matters for accurate nesting."
+        },
+        "nestingExplained": {
+          "title": "DXF nesting explained",
+          "excerpt": "How automated nesting turns drawings into cutting layouts."
+        },
+        "bestSoftware": {
+          "title": "Choosing DXF nesting software",
+          "excerpt": "What to look for when picking a nesting tool for your shop."
+        },
+        "costEstimation": {
+          "title": "Manufacturing cost estimation",
+          "excerpt": "Turning material, weight, and time into a reliable price."
+        },
+        "optimizeLayouts": {
+          "title": "How to optimize sheet layouts",
+          "excerpt": "Techniques to pack more parts onto every sheet."
+        }
+      }
+    },
+    "meta": {
+      "landing": {
+        "title": "DXF Nesting Software for Laser Cutting & Sheet Metal Estimation",
+        "description": "Optimize DXF sheet layouts, calculate material utilization, estimate project costs, and generate professional PDF reports for manufacturing quotations."
+      },
+      "pricing": {
+        "title": "Pricing",
+        "description": "Simple, transparent pricing for DXF nesting and material estimation. Start free; upgrade to Pro for unlimited runs and PDF reports."
+      },
+      "faq": {
+        "title": "FAQ",
+        "description": "Answers to common questions about DXF nesting, file security, supported formats, and reports."
+      },
+      "blog": {
+        "title": "Blog",
+        "description": "Guides on sheet nesting, material utilization, kerf, and manufacturing cost estimation."
+      },
+      "sampleReport": {
+        "title": "Sample Report",
+        "description": "See an example of the professional PDF nesting report Plate Optimizer generates from DXF files."
       }
     }
   }

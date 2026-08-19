@@ -14,6 +14,31 @@ model User {
   sessions      Session[]
   accounts      Account[]
   projects      Project[]
+  nestingJobs   NestingJob[] // FT-060 · R1 — jobs this user triggered (createdBy, SetNull on delete)
+  preferences   UserPreferences? // FT-090 — optional 1-1 preferences row (absent = app defaults)
+  subscription  Subscription? // FT-100 — optional 1-1 billing row (absent = implicitly FREE)
+}
+
+// FT-090 — per-user preferences (one row per user, ADR-012). Deliberately NO DB `@default`s:
+// app-layer `DEFAULT_USER_PREFERENCES` is the single source of defaults (mirrors NestingParameters,
+// FT-050). Stores ONLY the fields with no home elsewhere — the default cutting constraints that
+// prefill a new project's parameters, and the preferred display unit. Theme + language keep their
+// existing client (`next-themes` localStorage) / cookie (`LOCALE`) mechanisms and are NOT stored here.
+model UserPreferences {
+  id                String         @id @default(cuid())
+  userId            String         @unique
+  user              User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  defaultKerf       Float // mm, >= 0
+  defaultMinSpacing Float // mm, >= 0
+  defaultEdgeMargin Float // mm, >= 0
+  units             PreferredUnits // canonical internal unit is always mm; this is a display preference
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+}
+
+enum PreferredUnits {
+  MM
+  IN
 }
 
 model Session {

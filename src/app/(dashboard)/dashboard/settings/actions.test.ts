@@ -2,11 +2,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import type { ServerSession } from "@/server/auth/session"
 import { requireUser } from "@/server/auth/session"
-import { profileService } from "@/server/di"
+import { preferencesService, profileService } from "@/server/di"
 import { emailService } from "@/server/email"
 import { revalidatePath } from "next/cache"
 
-import { changeEmailAction, changePasswordAction, updateNameAction } from "./actions"
+import {
+  changeEmailAction,
+  changePasswordAction,
+  updateNameAction,
+  updatePreferencesAction,
+} from "./actions"
 
 /**
  * Action-layer integration tests for the profile Server Actions (FT-010 · R11 · C1).
@@ -22,6 +27,7 @@ import { changeEmailAction, changePasswordAction, updateNameAction } from "./act
 vi.mock("@/server/auth/session", () => ({ requireUser: vi.fn() }))
 vi.mock("@/server/di", () => ({
   profileService: { updateName: vi.fn(), changePassword: vi.fn(), changeEmail: vi.fn() },
+  preferencesService: { update: vi.fn() },
 }))
 vi.mock("@/server/email", () => ({
   emailService: { sendEmailChangeNotification: vi.fn() },
@@ -39,6 +45,7 @@ const requireUserMock = vi.mocked(requireUser)
 const updateName = vi.mocked(profileService.updateName)
 const changePassword = vi.mocked(profileService.changePassword)
 const changeEmail = vi.mocked(profileService.changeEmail)
+const updatePreferences = vi.mocked(preferencesService.update)
 const sendEmailChangeNotification = vi.mocked(emailService.sendEmailChangeNotification)
 const revalidate = vi.mocked(revalidatePath)
 
@@ -166,11 +173,54 @@ describe("changeEmailAction", () => {
     // The notification is best-effort — a failed heads-up must not fail the email change.
     sendEmailChangeNotification.mockResolvedValue({
       ok: false,
-      error: { code: "SEND_FAILED", message: "The email could not be sent." },
+      error: { type: "SEND_FAILED", message: "The email could not be sent." },
     })
 
     const result = await changeEmailAction({ newEmail: "ada.new@example.com" })
 
     expect(result).toEqual({ ok: true })
+  })
+})
+
+describe("updatePreferencesAction", () => {
+  const valid = {
+    defaultKerf: 0.2,
+    defaultMinSpacing: 5,
+    defaultEdgeMargin: 10,
+    units: "MM",
+  } as const
+
+  it("propagates the requireUser redirect when unauthenticated (not swallowed)", async () => {
+    requireUserMock.mockRejectedValueOnce(new Error("NEXT_REDIRECT"))
+
+    await expect(updatePreferencesAction(valid)).rejects.toThrow("NEXT_REDIRECT")
+    expect(updatePreferences).not.toHaveBeenCalled()
+  })
+
+  it("delegates to the service on the session user and revalidates settings on success", async () => {
+    updatePreferences.mockResolvedValue({ ok: true, value: valid })
+
+    const result = await updatePreferencesAction(valid)
+
+    expect(result).toEqual({ ok: true, preferences: valid })
+    expect(updatePreferences).toHaveBeenCalledWith("user_1", valid)
+    expect(revalidate).toHaveBeenCalledWith("/dashboard/settings")
+  })
+
+  it("maps INVALID_FIELDS to its i18n key and does not revalidate", async () => {
+    updatePreferences.mockResolvedValue({ ok: false, error: { code: "INVALID_FIELDS" } })
+
+    const result = await updatePreferencesAction(valid)
+
+    expect(result).toEqual({ ok: false, error: "preferences.errors.invalidFields" })
+    expect(revalidate).not.toHaveBeenCalled()
+  })
+
+  it("maps INTERNAL to its i18n key", async () => {
+    updatePreferences.mockResolvedValue({ ok: false, error: { code: "INTERNAL" } })
+
+    const result = await updatePreferencesAction(valid)
+
+    expect(result).toEqual({ ok: false, error: "preferences.errors.generic" })
   })
 })

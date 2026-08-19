@@ -35,7 +35,17 @@ export type ProjectErrorCode =
   | "INVALID_LIFECYCLE"
   | "INVALID_CURSOR"
   | "CONFLICT"
+  | "QUOTA_EXCEEDED"
   | "INTERNAL"
+
+/**
+ * The plan-quota check for creating a project (FT-100). Injected at DI (the billing `UsageLimitService`
+ * satisfies it structurally); `modules/projects` never imports `modules/billing`. Optional on the
+ * factory so unit tests + any non-quota caller build the service without it (absence = no cap).
+ */
+export interface ProjectQuotaPort {
+  checkProjectQuota(userId: string, currentCount: number): Promise<Result<void, "QUOTA_EXCEEDED">>
+}
 
 export interface ProjectError {
   readonly code: ProjectErrorCode
@@ -77,9 +87,11 @@ export interface ProjectService {
 export function createProjectService({
   repo,
   now,
+  usageLimits,
 }: {
   repo: ProjectRepository
   now: () => Date
+  usageLimits?: ProjectQuotaPort
 }): ProjectService {
   /**
    * Owner-scoped fetch shared by `get` and every guarded mutation. Maps a `null` (missing
@@ -102,6 +114,15 @@ export function createProjectService({
 
   return {
     async create(userId, { name }) {
+      // FT-100 — enforce the plan's project cap before writing (Free = 3). The count + check run only
+      // when a quota port is wired (DI); a foreign/unmetered build skips straight to the create.
+      if (usageLimits) {
+        const counted = await repo.count({ userId })
+        if (!counted.ok) return err(mapDbError(counted.error))
+        const allowed = await usageLimits.checkProjectQuota(userId, counted.value)
+        if (!allowed.ok) return err(projectError("QUOTA_EXCEEDED"))
+      }
+
       const res = await repo.create({ userId, name })
       if (!res.ok) return err(mapDbError(res.error))
       return ok(res.value)

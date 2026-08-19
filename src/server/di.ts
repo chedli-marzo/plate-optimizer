@@ -1,7 +1,29 @@
 import "server-only"
 
 import { createId } from "@paralleldrive/cuid2"
+import Stripe from "stripe"
 
+import {
+  createBillingService,
+  createUsageLimitService,
+  type BillingService,
+  type UsageLimitService,
+} from "@/modules/billing"
+import { bindSubscriptionRepository } from "@/modules/billing/repositories/subscription.repository"
+import { createStripeGateway } from "@/modules/billing/stripe-adapter"
+import {
+  createNestingParametersService,
+  createNestingService,
+  type NestingParametersService,
+  type NestingService,
+  rectanglePackingStrategy,
+} from "@/modules/nesting"
+import { createPreferencesService, type PreferencesService } from "@/modules/preferences"
+import { bindUserPreferencesRepository } from "@/modules/preferences/repositories/user-preferences.repository"
+import { createReportService, renderReportPdf, type ReportService } from "@/modules/reports"
+import { bindNestingJobRepository } from "@/modules/nesting/repositories/nesting-job.repository"
+import { bindNestingParametersRepository } from "@/modules/nesting/repositories/nesting-parameters.repository"
+import { bindSheetRepository } from "@/modules/nesting/repositories/sheet.repository"
 import { detectParts } from "@/modules/parts/detection/detect-parts"
 import { bindConfirmedPartRepository } from "@/modules/parts/repositories/confirmed-part.repository"
 import { bindDetectedPartRepository } from "@/modules/parts/repositories/detected-part.repository"
@@ -50,12 +72,39 @@ const authProfileGateway: AuthProfileGateway = {
 export const profileService: ProfileService = createProfileService({ auth: authProfileGateway })
 
 /**
- * Real {@link ProjectService}: the repository bound to the Prisma singleton, plus a live
- * clock. `now` is injected (not read inside the service) so unit tests stay deterministic.
+ * Real {@link BillingService} (FT-100 · ADR-003) — subscriptions + the Stripe seam. The `stripe` SDK is
+ * isolated behind {@link createStripeGateway}: this is the only place the client is constructed (no
+ * `apiVersion` — the SDK's bundled default) and the only place the secret key / webhook secret / Pro
+ * price id are read. The mirror repo is bound to the `prisma` singleton.
+ */
+export const billingService: BillingService = createBillingService({
+  repo: bindSubscriptionRepository(prisma),
+  stripe: createStripeGateway({
+    client: new Stripe(env.STRIPE_SECRET_KEY),
+    priceProId: env.STRIPE_PRICE_PRO,
+    webhookSecret: env.STRIPE_WEBHOOK_SECRET,
+  }),
+})
+
+/**
+ * Real {@link UsageLimitService} (FT-100) — the plan→limit decision point. Reads the effective plan from
+ * {@link billingService}; the per-feature counts are supplied by each consuming service. Injected into
+ * `ProjectService` / `NestingService` / `ReportService` below as their structural quota/entitlement
+ * ports, so no feature module imports `billing`.
+ */
+export const usageLimitService: UsageLimitService = createUsageLimitService({
+  plan: billingService,
+})
+
+/**
+ * Real {@link ProjectService}: the repository bound to the Prisma singleton, a live clock, and the
+ * FT-100 project-quota port (the billing `UsageLimitService`). `now` is injected (not read inside the
+ * service) so unit tests stay deterministic.
  */
 export const projectService: ProjectService = createProjectService({
   repo: bindProjectRepository(prisma),
   now: () => new Date(),
+  usageLimits: usageLimitService,
 })
 
 /**
@@ -102,4 +151,64 @@ export const parseService: ParseService = createParseService({
   bindDetected: bindDetectedPartRepository,
   bindFileStatus,
   withTransaction,
+})
+
+/**
+ * Real {@link NestingParametersService} (FT-050 · R2) — the per-project sheet/constraints config
+ * service. Reuses the `projectService` singleton as the ownership port (it structurally satisfies the
+ * service's `ProjectAccessPort`). No transaction/status writer to inject — saving parameters is a
+ * single-row upsert that never advances `Project.status`.
+ */
+export const nestingParametersService: NestingParametersService = createNestingParametersService({
+  repo: bindNestingParametersRepository(prisma),
+  projects: projectService,
+})
+
+/**
+ * Real {@link NestingService} (FT-060 · R3) — the nesting **workflow owner** and only writer of
+ * `NestingJob`/`Sheet`. The job/sheet repos are bound to the `prisma` singleton for reads and passed as
+ * binders (`bindJobs`/`bindSheets`) so the service can re-bind them to its own `withTransaction` for the
+ * atomic persist (the `ParseService` pattern). `parts` is the confirmed-part repo satisfying the local
+ * `ConfirmedPartsPort` (a `ConfirmedPartView` is structurally a `ConfirmedPartRow`); `parameters` reuses
+ * the sibling `nestingParametersService` (always resolves — defaults when unsaved); `projects` is the
+ * ownership + status-advance port. `strategy` is the pure FAST packer (swap in ACCURATE here later);
+ * `now` is the injected clock (`RunSnapshot.generatedAt`), and `maxParts` is the env work cap.
+ */
+export const nestingService: NestingService = createNestingService({
+  jobs: bindNestingJobRepository(prisma),
+  bindJobs: bindNestingJobRepository,
+  sheets: bindSheetRepository(prisma),
+  bindSheets: bindSheetRepository,
+  parts: bindConfirmedPartRepository(prisma),
+  parameters: nestingParametersService,
+  projects: projectService,
+  strategy: rectanglePackingStrategy,
+  now: () => new Date(),
+  maxParts: env.MAX_NESTING_PARTS,
+  withTransaction,
+  usageLimits: usageLimitService,
+})
+
+/**
+ * Real {@link ReportService} (FT-080 · R2) — on-demand PDF generation. `jobs` reuses `nestingService`
+ * (its `getJob` structurally satisfies the `NestingJobPort` — a `NestingResult` is a `ReportSource`);
+ * `projects` reuses `projectService` for the report header + filename. `render` is the R1 engine
+ * boundary (`renderReportPdf`), the only injection that knows about `@react-pdf/renderer`. Stateless —
+ * no writer/transaction to inject.
+ */
+export const reportService: ReportService = createReportService({
+  jobs: nestingService,
+  projects: projectService,
+  render: renderReportPdf,
+  entitlements: usageLimitService,
+})
+
+/**
+ * Real {@link PreferencesService} (FT-090) — per-user preferences over the single `UserPreferences`
+ * row. Only the repository (bound to the `prisma` singleton) is injected: there is no ownership port
+ * (the session user is always the owner), no transaction, and no status writer — saving preferences is
+ * a single-row upsert.
+ */
+export const preferencesService: PreferencesService = createPreferencesService({
+  repo: bindUserPreferencesRepository(prisma),
 })

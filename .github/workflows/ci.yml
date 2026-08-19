@@ -41,8 +41,8 @@ jobs:
           # Better Auth (FT-010) — required by env validation; dummy fallbacks for CI.
           BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET || 'ci-dummy-secret-not-real' }}
           BETTER_AUTH_URL: ${{ vars.BETTER_AUTH_URL || 'http://localhost:3000' }}
-          # Resend (FT-010 · R4) — required by env validation; dummy fallbacks for CI.
-          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY || 'ci-dummy-resend-key' }}
+          # Brevo email — required by env validation; dummy fallbacks for CI.
+          BREVO_API_KEY: ${{ secrets.BREVO_API_KEY || 'ci-dummy-brevo-key' }}
           EMAIL_FROM: ${{ vars.EMAIL_FROM || 'no-reply@example.com' }}
 
   e2e:
@@ -69,7 +69,7 @@ jobs:
           NEXT_PUBLIC_APP_URL: ${{ vars.NEXT_PUBLIC_APP_URL || 'http://localhost:3000' }}
           BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET || 'ci-dummy-secret-not-real' }}
           BETTER_AUTH_URL: ${{ vars.BETTER_AUTH_URL || 'http://localhost:3000' }}
-          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY || 'ci-dummy-resend-key' }}
+          BREVO_API_KEY: ${{ secrets.BREVO_API_KEY || 'ci-dummy-brevo-key' }}
           EMAIL_FROM: ${{ vars.EMAIL_FROM || 'no-reply@example.com' }}
 
       - run: pnpm e2e
@@ -78,7 +78,7 @@ jobs:
           NEXT_PUBLIC_APP_URL: ${{ vars.NEXT_PUBLIC_APP_URL || 'http://localhost:3000' }}
           BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET || 'ci-dummy-secret-not-real' }}
           BETTER_AUTH_URL: ${{ vars.BETTER_AUTH_URL || 'http://localhost:3000' }}
-          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY || 'ci-dummy-resend-key' }}
+          BREVO_API_KEY: ${{ secrets.BREVO_API_KEY || 'ci-dummy-brevo-key' }}
           EMAIL_FROM: ${{ vars.EMAIL_FROM || 'no-reply@example.com' }}
 
   # Auto-apply pending Prisma migrations (FT-040 · R1 · C4). Runs ONLY on a push to

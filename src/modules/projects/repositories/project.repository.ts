@@ -234,6 +234,17 @@ export const updateStatus =
       }),
     )
 
+/** Count a user's live (non-deleted) projects — backs the Free-tier project quota (FT-100). */
+export const count =
+  (db: Db) =>
+  async (input: { userId: string }): Promise<Result<number, DbError>> => {
+    try {
+      return ok(await db.project.count({ where: { userId: input.userId, deletedAt: null } }))
+    } catch (error) {
+      return err(fromPrismaError(error))
+    }
+  }
+
 // ─── Port ────────────────────────────────────────────────────────────────────
 
 /**
@@ -243,6 +254,7 @@ export const updateStatus =
  */
 export interface ProjectRepository {
   create(input: { userId: string; name: string }): Promise<Result<Project, DbError>>
+  count(input: { userId: string }): Promise<Result<number, DbError>>
   findById(input: { id: string; userId: string }): Promise<Result<Project | null, DbError>>
   findMany(input: FindManyInput): Promise<Result<FindManyResult, DbError | CursorError>>
   rename(input: { id: string; userId: string; name: string }): Promise<Result<number, DbError>>
@@ -259,6 +271,7 @@ export interface ProjectRepository {
 /** Bind the curried functions to a concrete `Db`, producing the service's port. */
 export const bindProjectRepository = (db: Db): ProjectRepository => ({
   create: create(db),
+  count: count(db),
   findById: findById(db),
   findMany: findMany(db),
   rename: rename(db),

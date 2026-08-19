@@ -241,11 +241,12 @@ describe("GET /api/uploads", () => {
         name: "part.dxf",
         sizeBytes: 10,
         status: "UPLOADED",
+        parseError: null,
         createdAt: "2026-07-04T00:00:00.000Z",
       },
     ])
+    // storageKey stays internal; parseError (a user-safe token, FT-040 · R6) may cross.
     expect(JSON.stringify(body)).not.toContain("storageKey")
-    expect(JSON.stringify(body)).not.toContain("parseError")
     expect(list).toHaveBeenCalledWith("user_1", A_CUID)
   })
 

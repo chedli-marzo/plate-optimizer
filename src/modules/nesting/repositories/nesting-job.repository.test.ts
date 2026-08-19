@@ -1,0 +1,165 @@
+import { beforeEach, describe, expect, it, vi } from "vitest"
+
+import type { Db, NestingJob } from "@/server/db"
+
+import { DEFAULT_NESTING_PARAMETERS } from "../constants/default-nesting-parameters"
+import type { RunSnapshot } from "../domain/run-snapshot"
+import { bindNestingJobRepository, type NestingJobCreate } from "./nesting-job.repository"
+
+/**
+ * Unit tests for the nesting-job repository (FT-060 · R3 · C1) against a **mock `Db`** — assert the
+ * project-scoped query shapes (unscoped `findUnique`, `(projectId, createdAt DESC)` list), the
+ * `snapshot` Json↔RunSnapshot round-trip, and `DbError` mapping (never throws). Real-Postgres
+ * integration (cascade, the index) is deferred (no harness — the FT-040/050 precedent).
+ */
+
+const PROJECT_ID = "proj1234567890abcdefghijkl"
+const USER_ID = "user1234567890abcdefghijkl"
+const JOB_ID = "job12345678901234567890abcd"
+
+const snapshot: RunSnapshot = {
+  version: 1,
+  algorithmVersion: "fast-v1",
+  strategy: "FAST",
+  generatedAt: "2026-07-11T00:00:00.000Z",
+  parameters: DEFAULT_NESTING_PARAMETERS,
+  ordering: "bboxAreaDesc",
+  parts: [
+    {
+      partId: "part1234567890abcdefghijkl",
+      polygon: [
+        { x: 0, y: 0 },
+        { x: 10, y: 0 },
+        { x: 10, y: 10 },
+        { x: 0, y: 10 },
+      ],
+      boundingBox: { minX: 0, minY: 0, maxX: 10, maxY: 10 },
+      quantity: 2,
+      rotation: 0,
+    },
+  ],
+}
+
+const fakeRow: NestingJob = {
+  id: JOB_ID,
+  projectId: PROJECT_ID,
+  createdByUserId: USER_ID,
+  mode: "FAST",
+  status: "DONE",
+  snapshot: snapshot as unknown as NestingJob["snapshot"],
+  utilization: 0.25,
+  wastePercent: 75,
+  sheetsRequired: 1,
+  estimatedWeight: 0.2355,
+  estimatedCost: null,
+  error: null,
+  createdAt: new Date("2026-07-11T00:00:00.000Z"),
+}
+
+const createInput: NestingJobCreate = {
+  projectId: PROJECT_ID,
+  createdByUserId: USER_ID,
+  mode: "FAST",
+  status: "DONE",
+  snapshot,
+  utilization: 0.25,
+  wastePercent: 75,
+  sheetsRequired: 1,
+  estimatedWeight: 0.2355,
+  estimatedCost: null,
+  error: null,
+}
+
+const delegate = {
+  findUnique: vi.fn(),
+  findMany: vi.fn(),
+  create: vi.fn(),
+}
+const db = { nestingJob: delegate } as unknown as Db
+const repo = bindNestingJobRepository(db)
+
+beforeEach(() => {
+  vi.clearAllMocks()
+})
+
+describe("findById", () => {
+  it("reads by id (unscoped) and round-trips the snapshot Json→RunSnapshot", async () => {
+    delegate.findUnique.mockResolvedValue(fakeRow)
+
+    const res = await repo.findById({ id: JOB_ID })
+
+    expect(delegate.findUnique).toHaveBeenCalledWith({ where: { id: JOB_ID } })
+    expect(res.ok).toBe(true)
+    if (res.ok) {
+      expect(res.value?.id).toBe(JOB_ID)
+      expect(res.value?.snapshot).toEqual(snapshot)
+      expect(res.value?.status).toBe("DONE")
+    }
+  })
+
+  it("returns null when no job exists (service maps to NOT_FOUND)", async () => {
+    delegate.findUnique.mockResolvedValue(null)
+    const res = await repo.findById({ id: JOB_ID })
+    expect(res.ok).toBe(true)
+    if (res.ok) expect(res.value).toBeNull()
+  })
+
+  it("maps a thrown error to DbError (never throws)", async () => {
+    delegate.findUnique.mockRejectedValue(new Error("boom"))
+    const res = await repo.findById({ id: JOB_ID })
+    expect(res.ok).toBe(false)
+  })
+})
+
+describe("listByProject", () => {
+  it("lists newest-first by (projectId, createdAt desc)", async () => {
+    delegate.findMany.mockResolvedValue([fakeRow])
+
+    const res = await repo.listByProject({ projectId: PROJECT_ID })
+
+    expect(delegate.findMany).toHaveBeenCalledWith({
+      where: { projectId: PROJECT_ID },
+      orderBy: { createdAt: "desc" },
+    })
+    expect(res.ok).toBe(true)
+    if (res.ok) expect(res.value).toHaveLength(1)
+  })
+
+  it("maps a thrown error to DbError (never throws)", async () => {
+    delegate.findMany.mockRejectedValue(new Error("boom"))
+    const res = await repo.listByProject({ projectId: PROJECT_ID })
+    expect(res.ok).toBe(false)
+  })
+})
+
+describe("create", () => {
+  it("inserts the job row (snapshot value→Json) and returns the view", async () => {
+    delegate.create.mockResolvedValue(fakeRow)
+
+    const res = await repo.create(createInput)
+
+    expect(delegate.create).toHaveBeenCalledWith({
+      data: {
+        projectId: PROJECT_ID,
+        createdByUserId: USER_ID,
+        mode: "FAST",
+        status: "DONE",
+        snapshot,
+        utilization: 0.25,
+        wastePercent: 75,
+        sheetsRequired: 1,
+        estimatedWeight: 0.2355,
+        estimatedCost: null,
+        error: null,
+      },
+    })
+    expect(res.ok).toBe(true)
+    if (res.ok) expect(res.value.id).toBe(JOB_ID)
+  })
+
+  it("maps a thrown error to DbError (never throws)", async () => {
+    delegate.create.mockRejectedValue(new Error("boom"))
+    const res = await repo.create(createInput)
+    expect(res.ok).toBe(false)
+  })
+})

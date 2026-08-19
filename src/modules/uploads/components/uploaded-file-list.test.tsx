@@ -30,6 +30,7 @@ const files: UploadedFileView[] = [
     name: "bracket.dxf",
     sizeBytes: 2048,
     status: "UPLOADED",
+    parseError: null,
     createdAt: "2026-07-04T00:00:00.000Z",
   },
   {
@@ -37,6 +38,7 @@ const files: UploadedFileView[] = [
     name: "plate.dxf",
     sizeBytes: 1024 * 1024,
     status: "FAILED",
+    parseError: "UNREADABLE",
     createdAt: "2026-07-04T00:00:00.000Z",
   },
 ]
