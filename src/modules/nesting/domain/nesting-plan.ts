@@ -5,6 +5,7 @@
  * See docs/features/06-nesting-engine/06-nesting-engine.md § Packing Strategy.
  */
 import type { NestingParametersValues } from "@/modules/nesting/constants/default-nesting-parameters"
+import type { OrderingName } from "@/modules/nesting/constants/nesting-algorithm"
 import type { BoundingBox, Polygon } from "@/shared/utils/geometry"
 
 /** One confirmed part to nest — its bbox (what FAST packs), polygon (metrics + snapshot), and quantity. */
@@ -48,10 +49,13 @@ export interface PlannedSheet {
 
 /**
  * A strategy's output — **placement only**. Metrics are a separate pure step ({@link computeMetrics}), so
- * the strategy stays geometry-focused; the service composes the persisted job from both.
+ * the strategy stays geometry-focused; the service composes the persisted job from both. `ordering` is the
+ * part-ordering the plan was produced under — with multi-start (FT-150) the packer picks the winner, so the
+ * service records *this* (not a constant) in `RunSnapshot.ordering`.
  */
 export interface NestingPlan {
   readonly sheets: readonly PlannedSheet[]
+  readonly ordering: OrderingName
 }
 
 /**

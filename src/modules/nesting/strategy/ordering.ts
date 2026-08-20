@@ -4,8 +4,11 @@
  * ordering is recorded in `RunSnapshot.ordering`. Pure, no RNG. See the parent § Determinism and the
  * FT-150 story.
  */
+import type { OrderingName } from "@/modules/nesting/constants/nesting-algorithm"
 import type { NestingInputPart } from "@/modules/nesting/domain/nesting-plan"
 import type { BoundingBox } from "@/shared/utils/geometry"
+
+export type { OrderingName }
 
 /** One placement slot after quantity expansion — a single copy of a part, awaiting a position. */
 export interface OrderedItem {
@@ -13,13 +16,6 @@ export interface OrderedItem {
   readonly boundingBox: BoundingBox
   readonly expansionIndex: number // 0..quantity-1 — keeps a part's own copies in a fixed order
 }
-
-/**
- * The fixed set of ordering rules multi-start packs under (FT-150). The array order **is** the priority:
- * when two orderings yield the same sheet count, the lowest index wins (the packer's deterministic
- * tie-break). Keep them fixed — add more only when the benchmark justifies it.
- */
-export type OrderingName = "bboxAreaDesc" | "heightDesc" | "widthDesc" | "perimeterDesc"
 
 const width = (b: BoundingBox): number => b.maxX - b.minX
 const height = (b: BoundingBox): number => b.maxY - b.minY
