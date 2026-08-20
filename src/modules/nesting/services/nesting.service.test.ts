@@ -28,12 +28,20 @@ const squarePoly = (w: number, h: number) => [
   { x: 0, y: h },
 ]
 
-const partRow = (id: string, w: number, h: number, quantity = 1): ConfirmedPartRow => ({
+const partRow = (
+  id: string,
+  w: number,
+  h: number,
+  quantity = 1,
+  stock: { material?: string; thickness?: number } = {},
+): ConfirmedPartRow => ({
   id,
   polygon: squarePoly(w, h),
   boundingBox: box(w, h),
   quantity,
   rotation: 0,
+  material: stock.material ?? "Steel",
+  thickness: stock.thickness ?? 5,
 })
 
 const jobView = (over: Partial<NestingJobView> = {}): NestingJobView => ({

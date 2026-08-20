@@ -15,6 +15,7 @@ import type { NestingErrorCode } from "./services/nesting.service"
 export const nestingErrorPresentation = {
   NOT_FOUND: { status: 404, key: "errors.notFound" },
   NOT_READY: { status: 409, key: "errors.notReady" },
+  MIXED_MATERIAL_THICKNESS: { status: 422, key: "errors.mixedMaterialThickness" },
   PART_TOO_LARGE: { status: 422, key: "errors.partTooLarge" },
   TOO_COMPLEX: { status: 413, key: "errors.tooComplex" },
   QUOTA_EXCEEDED: { status: 403, key: "errors.quotaExceeded" },
