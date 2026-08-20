@@ -23,6 +23,9 @@ shipped engine) and [06-nesting-engine.md](06-nesting-engine.md) (FT-060 spec).
 
 # FT-130 — Per-Part Material & Thickness Correctness
 
+**Status:** ✅ Done (2026-08-20) — backend guard + part-thickness weight + enumerated UI error. No
+schema/migration (`ConfirmedPart` already carries `material`/`thickness`); `SNAPSHOT_VERSION` 1→2 so the
+part-driven weight is reproducible; `ALGORITHM_VERSION` unchanged (packer output identical).
 **Priority:** P0 (correctness) · **Depends on:** FT-060 (engine), FT-040 (`ConfirmedPart.material`,
 `.thickness`) · **Blocks:** FT-160.
 
@@ -53,6 +56,21 @@ A guarantee that every nesting result is material- and thickness-consistent.
   exists; until then, existing FT-060 tests stay green).
 - Weight for a uniform-thickness project is computed from the part thickness and matches the prior
   value when part thickness == parameter thickness.
+
+## As built
+
+- **Guard:** `nestingService.run` computes the distinct `(material, thickness)` groups (sorted material
+  ASC → thickness ASC) right after the empty-parts check; > 1 group ⇒ `MIXED_MATERIAL_THICKNESS`, **no
+  job persisted**. The sorted groups ride on the error (`stockGroups`) and surface as an enumerated ICU
+  message: _"Mixed material/thickness: Steel 6 mm, Aluminium 3 mm — all parts must share one…"_.
+- **Weight:** `computeMetrics` takes an explicit `thickness` (the group's uniform part thickness), used
+  for both part and stock weight — the `parameters.sheetThickness` fallback is gone. **Density stays
+  project-level** (`parameters.materialDensity`); per-material density is deferred (see the analysis
+  note below).
+- **Audit:** `SnapshotPart` now carries `material` + `thickness`; `SNAPSHOT_VERSION` 1→2.
+  `ALGORITHM_VERSION` untouched — the packer output is byte-identical.
+- **Out of scope, unchanged:** mixed groups still reject rather than producing several result sets (that
+  is FT-160).
 
 ---
 
