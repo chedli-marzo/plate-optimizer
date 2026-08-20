@@ -106,4 +106,17 @@ export const BENCHMARK_CORPUS: readonly BenchmarkSet[] = [
     parts: [circlePart("disc", 80, 30)],
     parameters: params(),
   },
+  {
+    name: "mixed-heterogeneous",
+    description:
+      "Four dissimilar part types (a tall strip among plates) — the ordering-sensitive case where " +
+      "first-fit-decreasing is beaten by a height-first ordering (the multi-start target, FT-150).",
+    parts: [
+      rectPart("a", 300, 200, 4),
+      rectPart("b", 250, 120, 6),
+      rectPart("c", 180, 180, 5),
+      rectPart("d", 90, 400, 3),
+    ],
+    parameters: params(),
+  },
 ]
