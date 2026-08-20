@@ -15,6 +15,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
+    "bench:nesting": "vitest run src/modules/nesting/benchmark --disable-console-intercept",
     "test:cov": "vitest run --coverage",
     "e2e": "playwright test",
     "format": "prettier --write .",

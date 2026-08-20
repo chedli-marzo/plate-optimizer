@@ -76,6 +76,9 @@ A guarantee that every nesting result is material- and thickness-consistent.
 
 # FT-140 — Nesting Benchmark Harness
 
+**Status:** ✅ Done (2026-08-20) — deterministic `runBenchmark` over a synthesized corpus, committed
+baseline snapshot, `pnpm bench:nesting` scoreboard. Internal tooling only (no schema/UI). Baseline
+(`fast-v1`): **5 sets · 15 sheets · 64.1 % mean util**.
 **Priority:** P1 (foundation — do first) · **Depends on:** FT-060 · **Blocks:** FT-150, FT-170, FT-190.
 
 ## User Story
@@ -104,6 +107,38 @@ An objective, versioned scoreboard for nesting quality — the gate for FT-150/1
   numbers).
 - The current engine's baseline is captured and committed.
 - A one-line summary (aggregate utilization + total sheets) is easy to diff between two runs.
+
+## As built
+
+Lives in `src/modules/nesting/benchmark/` (in-module, so importing the strategy/metrics respects the
+ESLint boundaries):
+
+- **`corpus.ts`** — 5 named, **synthesized** part-sets (`small-plates`, `mixed-rectangles`,
+  `large-plates`, `tall-strips`, `circles`). An integrity test guards non-empty, unique names, valid
+  parts, and that each part fits the usable sheet (never `PART_TOO_LARGE`).
+- **`run-benchmark.ts`** — pure `runBenchmark(corpus)` drives the **same** pipeline as the service
+  (inset by `edgeMargin` → `rectanglePackingStrategy.pack` → `computeMetrics` → `calculateCost`) with no
+  I/O, plus `formatReport` for the scoreboard. Tagged by `ALGORITHM_VERSION`.
+- **`benchmark.test.ts`** — determinism + a committed **baseline snapshot** (the regression gate).
+- **`pnpm bench:nesting`** — prints the scoreboard (needs `--disable-console-intercept`, wired into the
+  script) and gates the snapshot.
+
+**Decisions**
+
+- **Synthesized, not DXF-derived** (deviates from the scope's wording, agreed with the user): the corpus
+  is self-contained and byte-reproducible, with no coupling to the parser or object storage. DXF-derived
+  sets are an easy additive follow-up behind the same `BenchmarkSet` shape.
+- **Run time is excluded from the deterministic report/baseline** — timing is machine-dependent and would
+  break "same input + version ⇒ identical numbers." (The CLI can print wall-clock separately.)
+- **Small 800 × 600 benchmark sheet (not the 3000 × 1500 default).** The first baseline exposed that on a
+  large sheet every set fit on **one** sheet, making utilization = area ÷ sheet-area — packing-independent,
+  so the gate was blind to the very improvements it exists to measure. The small sheet forces each set to
+  spill across **~3 sheets**, so sheet count and utilization respond to packing quality.
+
+**Baseline (`fast-v1`):** `circles` sits at 41.8 % utilization (bbox packing wastes the corners) — the
+clearest true-shape (FT-170) target; the 3-sheet sets give FT-150 (multi-start) room to cut sheet count.
+Update the snapshot **deliberately**, with an `ALGORITHM_VERSION` bump, when an optimization is meant to
+move these numbers.
 
 ---
 
