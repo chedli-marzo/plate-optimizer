@@ -51,7 +51,7 @@ const jobView = (over: Partial<NestingJobView> = {}): NestingJobView => ({
   mode: "FAST",
   status: "DONE",
   snapshot: {
-    version: 1,
+    version: 2,
     algorithmVersion: "fast-v1",
     strategy: "FAST",
     generatedAt: NOW.toISOString(),

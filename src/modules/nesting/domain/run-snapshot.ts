@@ -15,10 +15,12 @@ export interface SnapshotPart {
   readonly boundingBox: BoundingBox // mm
   readonly quantity: number // how many placements this part expands to
   readonly rotation: number // the part's own confirmed rotation (FT-040), degrees
+  readonly material: string // the part's stock material (FT-130) — explains the run's stock consistency
+  readonly thickness: number // mm — the part's stock thickness (FT-130); the weight metric's input
 }
 
 export interface RunSnapshot {
-  readonly version: 1 // the Json contract version (governs snapshot + placement shapes)
+  readonly version: 2 // the Json contract version (governs snapshot + placement shapes)
   readonly algorithmVersion: string // e.g. "fast-v1" — pins the exact packer
   readonly strategy: "FAST" // which NestingStrategy ran (ACCURATE / AI later)
   readonly generatedAt: string // ISO — stamped by the SERVICE (clock lives in R3, never the pure layer)
