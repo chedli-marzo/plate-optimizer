@@ -57,6 +57,28 @@ describe("runNestingAction", () => {
     expect(revalidate).not.toHaveBeenCalled()
   })
 
+  it("MIXED_MATERIAL_THICKNESS → key + the enumerated stock groups as an ICU param", async () => {
+    run.mockResolvedValue(
+      err({
+        code: "MIXED_MATERIAL_THICKNESS",
+        stockGroups: [
+          { material: "Aluminium", thickness: 3 },
+          { material: "Steel", thickness: 6 },
+        ],
+      }),
+    )
+
+    const res = await runNestingAction({ projectId: PROJECT_ID })
+
+    expect(res).toEqual({
+      ok: false,
+      error: {
+        key: "errors.mixedMaterialThickness",
+        params: { groups: "Aluminium 3 mm, Steel 6 mm" },
+      },
+    })
+  })
+
   it("success → { ok, job, sheets }, revalidates the project detail, passes the session user", async () => {
     run.mockResolvedValue(ok(result))
 

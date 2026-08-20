@@ -8,8 +8,10 @@ describe("nestingErrorPresentation", () => {
   const codes: NestingErrorCode[] = [
     "NOT_FOUND",
     "NOT_READY",
+    "MIXED_MATERIAL_THICKNESS",
     "PART_TOO_LARGE",
     "TOO_COMPLEX",
+    "QUOTA_EXCEEDED",
     "INTERNAL",
   ]
 
@@ -23,6 +25,7 @@ describe("nestingErrorPresentation", () => {
   it("uses the documented status codes", () => {
     expect(nestingErrorPresentation.NOT_FOUND.status).toBe(404)
     expect(nestingErrorPresentation.NOT_READY.status).toBe(409)
+    expect(nestingErrorPresentation.MIXED_MATERIAL_THICKNESS.status).toBe(422)
     expect(nestingErrorPresentation.PART_TOO_LARGE.status).toBe(422)
     expect(nestingErrorPresentation.TOO_COMPLEX.status).toBe(413)
     expect(nestingErrorPresentation.INTERNAL.status).toBe(500)

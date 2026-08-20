@@ -60,4 +60,25 @@ describe("NestControl", () => {
     )
     expect(refresh).toHaveBeenCalled()
   })
+
+  it("interpolates the enumerated stock groups into the mixed-material error (FT-130)", async () => {
+    const action = vi.fn(
+      async () =>
+        ({
+          ok: false,
+          error: {
+            key: "errors.mixedMaterialThickness",
+            params: { groups: "Aluminium 3 mm, Steel 6 mm" },
+          },
+        }) as NestRunResult,
+    )
+    const user = userEvent.setup()
+    renderControl(action)
+
+    await user.click(screen.getByRole("button", { name: "Nest parts" }))
+
+    await waitFor(() =>
+      expect(screen.getByRole("alert").textContent).toContain("Aluminium 3 mm, Steel 6 mm"),
+    )
+  })
 })

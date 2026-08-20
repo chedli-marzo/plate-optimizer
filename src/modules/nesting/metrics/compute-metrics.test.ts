@@ -86,6 +86,19 @@ describe("computeMetrics", () => {
     expect(m.stockWeight).toBeCloseTo(0.942, 10)
   })
 
+  it("weighs by the passed thickness, ignoring parameters.sheetThickness (FT-130)", () => {
+    // params.sheetThickness is 3, but the part's own thickness is 6 → weight must use 6.
+    const m = computeMetrics({
+      plan: planOf([["a"]]),
+      parts: [part("a", 100)],
+      parameters: params({ sheetThickness: 3 }),
+      thickness: 6,
+    })
+    // 10000 mm² × 6 × 7850 ÷ 1e9 = 0.471 kg (NOT the 0.2355 that sheetThickness=3 would give)
+    expect(m.estimatedWeight).toBeCloseTo(0.471, 10)
+    expect(m.stockWeight).toBeCloseTo(1.884, 10)
+  })
+
   it("counts a degenerate zero-area part as contributing nothing", () => {
     const m = computeMetrics({
       plan: planOf([["a", "dot"]]),
