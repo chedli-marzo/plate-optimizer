@@ -70,6 +70,11 @@ the snapshot).
 
 ### 1.4 Cheap improvements (no schema change)
 
+> **Evidence gate now exists (FT-140, 2026-08-20):** `pnpm bench:nesting` runs a deterministic corpus
+> through the pure engine and pins a committed baseline (`fast-v1`: 5 sets · 15 sheets · 64.1 % mean util).
+> Every improvement below must show a measurable gain on that corpus before it ships. See
+> `src/modules/nesting/benchmark/` and the FT-140 story in the roadmap.
+
 Ordered by value / effort:
 
 1. **Multi-start ordering.** Pack 3–4 times with different orderings (bbox area desc, height desc, width
