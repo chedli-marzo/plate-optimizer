@@ -44,7 +44,7 @@ beforeEach(() => {
 describe("runNestingAction", () => {
   it("validation failure → a validation.* key, service not called", async () => {
     const res = await runNestingAction({ projectId: "nope" })
-    expect(res).toEqual({ ok: false, error: "validation.idInvalid" })
+    expect(res).toEqual({ ok: false, error: { key: "validation.idInvalid" } })
     expect(run).not.toHaveBeenCalled()
   })
 
@@ -53,7 +53,7 @@ describe("runNestingAction", () => {
 
     const res = await runNestingAction({ projectId: PROJECT_ID })
 
-    expect(res).toEqual({ ok: false, error: "errors.notReady" })
+    expect(res).toEqual({ ok: false, error: { key: "errors.notReady" } })
     expect(revalidate).not.toHaveBeenCalled()
   })
 
@@ -72,6 +72,6 @@ describe("runNestingAction", () => {
 
     const res = await runNestingAction({ projectId: PROJECT_ID })
 
-    expect(res).toEqual({ ok: false, error: "errors.generic" })
+    expect(res).toEqual({ ok: false, error: { key: "errors.generic" } })
   })
 })

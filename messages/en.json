@@ -392,7 +392,7 @@
     "errors": {
       "notFound": "Project not found.",
       "notReady": "Confirm at least one part before nesting.",
-      "mixedMaterialThickness": "All parts must share one material and thickness to nest.",
+      "mixedMaterialThickness": "Mixed material/thickness: {groups} — all parts must share one material and thickness to nest.",
       "partTooLarge": "A part is larger than the usable sheet. Increase the sheet size or reduce the part.",
       "tooComplex": "Too many parts to nest in one run. Reduce the quantities and try again.",
       "invalidFields": "Some values are invalid. Please check the form.",

@@ -45,7 +45,9 @@ describe("NestControl", () => {
   })
 
   it("renders the localized error on a !ok result (and still refreshes)", async () => {
-    const action = vi.fn(async () => ({ ok: false, error: "errors.notReady" }) as NestRunResult)
+    const action = vi.fn(
+      async () => ({ ok: false, error: { key: "errors.notReady" } }) as NestRunResult,
+    )
     const user = userEvent.setup()
     renderControl(action)
 
