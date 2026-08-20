@@ -1,12 +1,16 @@
 import "server-only"
 
 import DxfParserLib, {
+  type IArcEntity,
   type ICircleEntity,
   type IDxf,
+  type IEllipseEntity,
   type IEntity,
+  type ILineEntity,
   type ILwpolylineEntity,
   type IPoint,
   type IPolylineEntity,
+  type ISplineEntity,
 } from "dxf-parser"
 
 import { err, ok } from "@/server/result"
@@ -16,17 +20,23 @@ import {
   type DxfParser,
   type DxfParserConfig,
   parseError,
+  type RawArc,
+  type RawEllipse,
   type RawEntity,
   type RawGeometry,
+  type RawLine,
   type RawPoint,
+  type RawSpline,
   type RawUnsupportedEntity,
 } from "./types"
 
 /**
- * The `DxfParser` adapter over `dxf-parser@1.1.2` (FT-040 · R2) — the ONLY file that imports the
- * library. Bytes → normalized {@link RawGeometry}: decode, cap-check, extract the closed-capable
- * kinds (LWPOLYLINE / POLYLINE / CIRCLE), collect every other kind as `unsupported`, coerce handles
- * to strings, and scale all coordinates/radii to mm via `$INSUNITS`. No detection here (R3).
+ * The `DxfParser` adapter over `dxf-parser@1.1.2` (FT-040 · R2, extended FT-120 · R1) — the ONLY file
+ * that imports the library. Bytes → normalized {@link RawGeometry}: decode, cap-check, extract the
+ * geometry kinds (LWPOLYLINE / POLYLINE / CIRCLE / ARC / ELLIPSE / SPLINE / LINE), collect every other
+ * kind as `unsupported`, coerce handles to strings, and scale all coordinates/radii to mm via `$INSUNITS`.
+ * Faithful extraction only — NO geometry math (tessellation, closure, stitching are R3). Angles are
+ * passed through as the library reports them (radians for ARC/ELLIPSE — see the type docs).
  */
 
 /**
@@ -76,7 +86,13 @@ export const createDxfParser = ({ maxEntities, maxVertices }: DxfParserConfig): 
             kind: e.type,
             handle,
             closed: Boolean(poly.shape), // DXF group-70 bit 1, same field on both kinds (R1 · C2)
-            vertices: poly.vertices.map((v) => toMm(v, scale)),
+            vertices: poly.vertices.map((v) => {
+              const point = toMm(v, scale)
+              // `bulge` (group 42) is dimensionless (an angle tangent) — carried through unscaled;
+              // absent/0 means a straight segment. R3 tessellates non-zero bulges into arcs.
+              const bulge = (v as { bulge?: number }).bulge
+              return bulge ? { ...point, bulge } : point
+            }),
           })
         } else if (e.type === "CIRCLE") {
           const circle = e as ICircleEntity
@@ -86,6 +102,63 @@ export const createDxfParser = ({ maxEntities, maxVertices }: DxfParserConfig): 
             center: toMm(circle.center, scale),
             radius: circle.radius * scale,
           })
+        } else if (e.type === "ARC") {
+          const arc = e as IArcEntity
+          // Angles are radians (library pre-converts group 50/51); passed through untouched.
+          entities.push({
+            kind: "ARC",
+            handle,
+            center: toMm(arc.center, scale),
+            radius: arc.radius * scale,
+            startAngle: arc.startAngle,
+            endAngle: arc.endAngle,
+          } satisfies RawArc)
+        } else if (e.type === "ELLIPSE") {
+          const ellipse = e as IEllipseEntity
+          // `majorAxisEndPoint` is a displacement from center → scale as a vector. Angles are the
+          // parametric radians of group 41/42 (native radians, NOT converted); passed through.
+          entities.push({
+            kind: "ELLIPSE",
+            handle,
+            center: toMm(ellipse.center, scale),
+            majorAxis: toMm(ellipse.majorAxisEndPoint, scale),
+            axisRatio: ellipse.axisRatio,
+            startAngle: ellipse.startAngle,
+            endAngle: ellipse.endAngle,
+          } satisfies RawEllipse)
+        } else if (e.type === "LINE") {
+          const seg = e as ILineEntity
+          const [start, end] = seg.vertices
+          // A well-formed LINE has exactly two vertices; a malformed one becomes `unsupported`.
+          if (start === undefined || end === undefined) {
+            unsupported.push({ type: e.type, handle })
+          } else {
+            entities.push({
+              kind: "LINE",
+              handle,
+              start: toMm(start, scale),
+              end: toMm(end, scale),
+            } satisfies RawLine)
+          }
+        } else if (e.type === "SPLINE") {
+          const spline = e as ISplineEntity
+          const controlPoints = spline.controlPoints ?? []
+          const fitPoints = spline.fitPoints ?? []
+          // Cap the definition size (control + fit points) the same way polylines cap vertices — a
+          // spline with a huge control set is the same DoS shape as a huge polyline.
+          if (controlPoints.length + fitPoints.length > maxVertices)
+            return err(parseError("TOO_COMPLEX"))
+          entities.push({
+            kind: "SPLINE",
+            handle,
+            controlPoints: controlPoints.map((p) => toMm(p, scale)),
+            fitPoints: fitPoints.map((p) => toMm(p, scale)),
+            knots: spline.knotValues ?? [],
+            degree: spline.degreeOfSplineCurve,
+            closed: Boolean(spline.closed),
+            periodic: Boolean(spline.periodic),
+            rational: Boolean(spline.rational),
+          } satisfies RawSpline)
         } else {
           unsupported.push({ type: e.type, handle })
         }

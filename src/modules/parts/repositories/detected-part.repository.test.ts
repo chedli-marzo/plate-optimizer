@@ -29,6 +29,7 @@ const fakeRow: DetectedPart = {
   boundingBox,
   sourceEntityType: "LWPOLYLINE",
   sourceEntityHandle: "2A",
+  sourceEntityHandles: ["2A"],
   createdAt: new Date("2026-07-05T00:00:00.000Z"),
 }
 
@@ -116,6 +117,7 @@ describe("createMany", () => {
       boundingBox,
       sourceEntityType: "CIRCLE",
       sourceEntityHandle: "2B",
+      sourceEntityHandles: ["2B"],
     }
 
     const res = await repo.createMany({ uploadedFileId: FILE_ID, parts: [candidate] })
@@ -128,6 +130,7 @@ describe("createMany", () => {
           boundingBox,
           sourceEntityType: "CIRCLE",
           sourceEntityHandle: "2B",
+          sourceEntityHandles: ["2B"],
         },
       ],
     })
