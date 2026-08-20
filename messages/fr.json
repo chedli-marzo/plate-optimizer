@@ -507,6 +507,7 @@
       "splineUnsupported": "Spline non prise en charge — les splines rationnelles, périodiques ou par points de passage ne sont pas encore détectées.",
       "ambiguousJunction": "Jonction ambiguë — plus de deux segments se rejoignent en un point, le contour ne peut pas être tracé automatiquement.",
       "innerLoopUnsupported": "Boucle intérieure ignorée — les trous dans une pièce ne sont pas encore pris en charge.",
+      "tooComplex": "Trop complexe — cette pièce comporte trop de points à traiter ; simplifiez la courbe ou réduisez son niveau de détail.",
       "detail": "{entityType} · référence {handle}",
       "dismiss": "Ignorer"
     },

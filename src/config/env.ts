@@ -67,6 +67,12 @@ const serverSchema = z
     // segments are joined into one ring. 0.01 mm sits above float/rounding noise yet below any real
     // manufacturing gap; raise it for exports with sloppier endpoint coincidence. Injected at DI.
     LOOP_TOLERANCE: z.coerce.number().positive().default(0.01),
+    // Tessellation output ceilings (FT-120 · R4) — bound the polygon vertices detection RETURNS, so a
+    // pathological curve/bulge/stitched loop cannot balloon persistence + the SVG/PDF downstream. A
+    // part over the per-entity cap, or a drawing over the per-drawing total, is reported as a
+    // TOO_COMPLEX warning (never a giant polygon). Injected into `detectParts`; never read in-module.
+    MAX_TESSELLATED_VERTICES_PER_ENTITY: z.coerce.number().int().positive().default(10_000),
+    MAX_TESSELLATED_VERTICES_PER_DRAWING: z.coerce.number().int().positive().default(200_000),
     // Nesting work cap (FT-060 · R3) — bounds the expanded placement count (Σ part quantities) so a
     // synchronous FAST run stays inside the serverless timeout (risk R2). A run over the cap fails fast
     // with TOO_COMPLEX before packing. Injected into `NestingService` at the DI call site; never read

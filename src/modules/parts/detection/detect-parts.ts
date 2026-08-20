@@ -181,11 +181,17 @@ const byWarningHandle = (a: ParseWarning, b: ParseWarning): number => {
   return bySourceEntityHandle({ sourceEntityHandle: a.handle }, { sourceEntityHandle: b.handle })
 }
 
-export function detectParts(
-  geometry: RawGeometry,
-  options: { readonly circleSegments: number; readonly loopTolerance: number },
-): ParsedDrawing {
-  const parts: DetectedPartCandidate[] = []
+export interface DetectPartsOptions {
+  readonly circleSegments: number
+  readonly loopTolerance: number
+  /** Max tessellated vertices for a single part; over → `TOO_COMPLEX` (FT-120 · R4). */
+  readonly maxVerticesPerEntity: number
+  /** Max total tessellated vertices returned for the whole drawing; over → `TOO_COMPLEX`. */
+  readonly maxVerticesPerDrawing: number
+}
+
+export function detectParts(geometry: RawGeometry, options: DetectPartsOptions): ParsedDrawing {
+  const rawParts: DetectedPartCandidate[] = []
   const warnings: ParseWarning[] = geometry.unsupported.map((u) =>
     warning("UNSUPPORTED_ENTITY", u.handle, u.type),
   )
@@ -193,17 +199,35 @@ export function detectParts(
 
   for (const entity of geometry.entities) {
     const routed = routeEntity(entity, options.circleSegments)
-    if ("part" in routed) parts.push(routed.part)
+    if ("part" in routed) rawParts.push(routed.part)
     else if ("warn" in routed) warnings.push(routed.warn)
     else openSegments.push(routed.segment)
   }
 
   // Stitch every open segment into whatever closed rings it can form (FT-120 · R2).
   const assembled = assembleLoops(openSegments, { loopTolerance: options.loopTolerance })
-  parts.push(...assembled.parts)
+  rawParts.push(...assembled.parts)
   warnings.push(...assembled.warnings)
 
-  parts.sort(bySourceEntityHandle)
+  // Bound the polygon vertices we return (FT-120 · R4): drop a part over the per-entity ceiling or
+  // once the drawing total is spent, reporting it as TOO_COMPLEX rather than shipping a huge polygon
+  // to persistence/rendering. Applied after sorting so the accept/drop decision is deterministic.
+  rawParts.sort(bySourceEntityHandle)
+  const parts: DetectedPartCandidate[] = []
+  let drawingVertices = 0
+  for (const part of rawParts) {
+    const count = part.polygon.length
+    if (
+      count > options.maxVerticesPerEntity ||
+      drawingVertices + count > options.maxVerticesPerDrawing
+    ) {
+      warnings.push(warning("TOO_COMPLEX", part.sourceEntityHandle))
+      continue
+    }
+    parts.push(part)
+    drawingVertices += count
+  }
+
   warnings.sort(byWarningHandle)
   return { parts, warnings, normalizedUnit: geometry.normalizedUnit }
 }

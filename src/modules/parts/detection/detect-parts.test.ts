@@ -14,7 +14,12 @@ import type {
 import { signedArea } from "./geometry-ops"
 import { detectParts } from "./detect-parts"
 
-const OPTS = { circleSegments: 8, loopTolerance: 0.01 }
+const OPTS = {
+  circleSegments: 8,
+  loopTolerance: 0.01,
+  maxVerticesPerEntity: 10_000,
+  maxVerticesPerDrawing: 200_000,
+}
 
 const geometry = (
   entities: RawEntity[],
@@ -342,5 +347,33 @@ describe("detectParts — bulge arcs (FT-120 · R3)", () => {
     expect(bb.minY).toBeCloseTo(-5)
     expect(bb.maxY).toBeCloseTo(5)
     expect(signedArea(parts[0]!.polygon)).toBeGreaterThan(0) // CCW, non-zero area
+  })
+})
+
+describe("detectParts — tessellation caps (FT-120 · R4)", () => {
+  it("reports a part over the per-entity vertex ceiling as TOO_COMPLEX (no oversized polygon)", () => {
+    // circleSegments 8 → an 8-vertex polygon; cap at 5 → over the per-entity ceiling.
+    const opts = { ...OPTS, maxVerticesPerEntity: 5 }
+    const { parts, warnings } = detectParts(geometry([circle({ handle: "C1" })]), opts)
+    expect(parts).toEqual([])
+    expect(warnings).toEqual([{ code: "TOO_COMPLEX", handle: "C1" }])
+  })
+
+  it("stops accepting parts once the per-drawing total is spent", () => {
+    // Two 8-vertex circles; per-drawing cap 10 → first (8) fits, second (16) exceeds.
+    const opts = { ...OPTS, maxVerticesPerDrawing: 10 }
+    const { parts, warnings } = detectParts(
+      geometry([circle({ handle: "C1" }), circle({ handle: "C2" })]),
+      opts,
+    )
+    expect(parts).toHaveLength(1)
+    expect(parts[0]!.sourceEntityHandle).toBe("C1")
+    expect(warnings).toEqual([{ code: "TOO_COMPLEX", handle: "C2" }])
+  })
+
+  it("accepts everything when within the caps (no TOO_COMPLEX)", () => {
+    const { parts, warnings } = detectParts(geometry([circle()]), OPTS)
+    expect(parts).toHaveLength(1)
+    expect(warnings.some((w) => w.code === "TOO_COMPLEX")).toBe(false)
   })
 })

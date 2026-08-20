@@ -507,6 +507,7 @@
       "splineUnsupported": "Unsupported spline — rational, periodic, or fit-point splines can't be detected yet.",
       "ambiguousJunction": "Ambiguous junction — more than two segments meet at a point, so the outline can't be traced automatically.",
       "innerLoopUnsupported": "Inner loop ignored — holes inside a part aren't supported yet.",
+      "tooComplex": "Too complex — this part has too many points to process; simplify the curve or reduce its detail.",
       "detail": "{entityType} · handle {handle}",
       "dismiss": "Dismiss"
     },

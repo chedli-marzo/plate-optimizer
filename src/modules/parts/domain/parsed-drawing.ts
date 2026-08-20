@@ -56,6 +56,9 @@ export interface DetectedPartCandidate {
  * - `INNER_LOOP_UNSUPPORTED` (FT-120 · R2) — a stitched ring fully contained by another (a hole /
  *   inner loop). Holes are not a manufacturing feature yet, so the inner ring is reported, not passed
  *   downstream; the containing ring still becomes the part.
+ * - `TOO_COMPLEX` (FT-120 · R4) — a detected part exceeds the per-entity tessellation-vertex ceiling,
+ *   or the drawing exceeds the per-drawing total. The part is reported instead of returning an
+ *   oversized polygon to persistence/rendering — a deliberate DoS bound, never a silent drop.
  */
 export interface ParseWarning {
   readonly code:
@@ -65,6 +68,7 @@ export interface ParseWarning {
     | "SPLINE_UNSUPPORTED"
     | "AMBIGUOUS_JUNCTION"
     | "INNER_LOOP_UNSUPPORTED"
+    | "TOO_COMPLEX"
   /** The DXF kind — present for `UNSUPPORTED_ENTITY`, otherwise absent. */
   readonly entityType?: string
   /** The source entity handle, when one exists. */

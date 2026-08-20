@@ -16,4 +16,5 @@ export const warningPresentation = {
   SPLINE_UNSUPPORTED: { key: "parts.warning.splineUnsupported" },
   AMBIGUOUS_JUNCTION: { key: "parts.warning.ambiguousJunction" },
   INNER_LOOP_UNSUPPORTED: { key: "parts.warning.innerLoopUnsupported" },
+  TOO_COMPLEX: { key: "parts.warning.tooComplex" },
 } satisfies Record<ParseWarning["code"], { key: PartsKey }>

@@ -38,17 +38,17 @@ The stub's invariants, made load-bearing:
   `DetectedPart` set; confirmed parts are untouched.
 - **Nesting consumes confirmed parts exclusively** (FT-050 reads `ConfirmedPart`, never
   `DetectedPart`).
-- **One closed entity = one detected part (FT-040 invariant).** Every `DetectedPart` originates
-  from **exactly one closed DXF entity**. No stitching of open segments into loops (deferred).
-- **Supported entity set = `LWPOLYLINE` / `POLYLINE` / `CIRCLE` only.** Everything else
-  (`SPLINE`/`ARC`/`ELLIPSE`/`LINE`/`TEXT`/…) becomes an `UNSUPPORTED_ENTITY` warning, never a part —
-  so a drawing entirely outside this set parses to `PARSED` with `0` parts + warnings (a **success**,
-  not a failure). _(Deferred feature, out of FT-040: **"approximate unsupported curves
-  (SPLINE/ARC/ELLIPSE) into closed polygons prior to detection."** A substantial parser feature —
-  tessellation tolerance, adaptive subdivision, closedness preservation, numerical precision,
-  deterministic output — not an incremental add; keeping it separate preserves the clean MVP. Most
-  real CAD exports lean on splines, so this is the biggest real-world coverage gap; `north-arrow-2.dxf`
-  in `modules/parts/__fixtures__` is the fixture that pins the current behavior.)_
+- **One closed _loop_ = one detected part.** _(Updated by [FT-120](../12-shape-support/12-shape-support.md).)_
+  Originally "one closed **entity**"; since FT-120 a part may come from a single closed entity **or** a
+  ring stitched from loose open segments (`sourceEntityType: "STITCHED"`, provenance in
+  `sourceEntityHandles`).
+- **Supported entity set.** _(Extended by FT-120.)_ Originally `LWPOLYLINE` / `POLYLINE` / `CIRCLE`
+  only. Now also `ELLIPSE` (full → part; arc → stitchable), `SPLINE` (non-rational control-point →
+  part/stitch; rational/periodic/fit-point → `SPLINE_UNSUPPORTED`), and `ARC` / `LINE` (stitched into
+  loops by `assemble-loops.ts`). Polyline `bulge` arcs are tessellated. `UNSUPPORTED_ENTITY` now
+  narrows to non-geometric kinds (`TEXT`/`HATCH`/`INSERT`/…). A drawing that yields no ring still parses
+  to `PARSED` with `0` parts + warnings (a **success**). Holes/inner loops remain deferred
+  (`INNER_LOOP_UNSUPPORTED`); `north-arrow-2.dxf` (33 periodic splines) now yields `SPLINE_UNSUPPORTED`.
 - **The parser never infers manufacturing metadata.** Detection produces geometry only. Quantity,
   thickness, material, and rotation are **confirmation concerns** — a `DetectedPart` has none of
   them; a `ConfirmedPart` gets them from the user (defaults: quantity `1`, rotation `0`, thickness/

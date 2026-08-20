@@ -19,7 +19,12 @@ import { polygonToSvgPath } from "@/shared/utils/geometry"
  * See `__fixtures__/README.md`.
  */
 const CAPS = { maxEntities: 20000, maxVertices: 10000 }
-const SEGMENTS = { circleSegments: 64, loopTolerance: 0.01 }
+const SEGMENTS = {
+  circleSegments: 64,
+  loopTolerance: 0.01,
+  maxVerticesPerEntity: 10_000,
+  maxVerticesPerDrawing: 200_000,
+}
 
 const read = (name: string): Uint8Array =>
   new Uint8Array(readFileSync(fileURLToPath(new URL(`./__fixtures__/${name}`, import.meta.url))))

@@ -151,6 +151,8 @@ export const parseService: ParseService = createParseService({
     detectParts(geometry, {
       circleSegments: env.DXF_CIRCLE_SEGMENTS,
       loopTolerance: env.LOOP_TOLERANCE,
+      maxVerticesPerEntity: env.MAX_TESSELLATED_VERTICES_PER_ENTITY,
+      maxVerticesPerDrawing: env.MAX_TESSELLATED_VERTICES_PER_DRAWING,
     }),
   bindDetected: bindDetectedPartRepository,
   bindFileStatus,

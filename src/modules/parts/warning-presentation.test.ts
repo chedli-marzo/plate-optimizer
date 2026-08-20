@@ -10,6 +10,7 @@ const ALL_CODES: ParseWarning["code"][] = [
   "SPLINE_UNSUPPORTED",
   "AMBIGUOUS_JUNCTION",
   "INNER_LOOP_UNSUPPORTED",
+  "TOO_COMPLEX",
 ]
 
 describe("warningPresentation", () => {
