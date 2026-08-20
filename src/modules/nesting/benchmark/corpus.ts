@@ -23,9 +23,17 @@ export interface BenchmarkSet {
   readonly parameters: NestingParametersValues
 }
 
-/** A shared price so PER_SHEET material cost is a meaningful, comparable number across the corpus. */
+/**
+ * A modest **800 × 600** benchmark sheet (not the 3000 × 1500 default) with a shared price. The small
+ * sheet is deliberate: every set is sized to **spill across several sheets**, so sheet count and
+ * utilization actually respond to packing quality. On a sheet large enough to hold a whole set, utilization
+ * collapses to area ÷ sheet-area — packing-independent — and the benchmark would be blind to the very
+ * improvements (multi-start, true-shape) it exists to gate.
+ */
 const params = (over: Partial<NestingParametersValues> = {}): NestingParametersValues => ({
   ...DEFAULT_NESTING_PARAMETERS,
+  sheetWidth: 800,
+  sheetHeight: 600,
   pricePerSheet: 50,
   ...over,
 })
@@ -64,38 +72,38 @@ const circlePart = (id: string, r: number, quantity: number, segments = 64): Nes
  */
 export const BENCHMARK_CORPUS: readonly BenchmarkSet[] = [
   {
-    name: "many-small-squares",
-    description: "40 identical 50×50 squares — dense small-part packing.",
-    parts: [rectPart("sq", 50, 50, 40)],
+    name: "small-plates",
+    description: "60 identical 120×120 plates — dense small-part packing across sheets.",
+    parts: [rectPart("plate", 120, 120, 60)],
     parameters: params(),
   },
   {
     name: "mixed-rectangles",
-    description: "Assorted rectangles, varied aspect ratios and sizes.",
+    description: "Assorted rectangles, varied aspect ratios and sizes — FFD-ordering sensitive.",
     parts: [
-      rectPart("r-200x100", 200, 100, 10),
-      rectPart("r-300x50", 300, 50, 8),
-      rectPart("r-120x120", 120, 120, 6),
-      rectPart("r-400x250", 400, 250, 4),
+      rectPart("r-200x100", 200, 100, 12),
+      rectPart("r-300x50", 300, 50, 10),
+      rectPart("r-150x150", 150, 150, 8),
+      rectPart("r-350x220", 350, 220, 6),
     ],
     parameters: params(),
   },
   {
-    name: "few-large-plates",
-    description: "6 large 900×600 plates — coarse packing, few per sheet.",
-    parts: [rectPart("plate", 900, 600, 6)],
+    name: "large-plates",
+    description: "10 large 380×280 plates — coarse packing, few per sheet.",
+    parts: [rectPart("plate", 380, 280, 10)],
     parameters: params(),
   },
   {
     name: "tall-strips",
-    description: "20 long 1000×80 strips — rotation-sensitive placement.",
-    parts: [rectPart("strip", 1000, 80, 20)],
+    description: "30 long 500×70 strips — rotation-sensitive placement.",
+    parts: [rectPart("strip", 500, 70, 30)],
     parameters: params(),
   },
   {
     name: "circles",
-    description: "24 tessellated r=90 circles — bbox packing wastes the corners.",
-    parts: [circlePart("disc", 90, 24)],
+    description: "30 tessellated r=80 circles — bbox packing wastes the corners.",
+    parts: [circlePart("disc", 80, 30)],
     parameters: params(),
   },
 ]
