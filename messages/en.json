@@ -386,7 +386,8 @@
       "pricePositive": "Price per sheet can't be negative.",
       "materialRequired": "Enter a material or leave it blank.",
       "materialMax": "Material name is too long.",
-      "rotationModeInvalid": "Choose a rotation policy."
+      "rotationModeInvalid": "Choose a rotation policy.",
+      "pricingModeInvalid": "Choose a valid pricing mode."
     },
     "errors": {
       "notFound": "Project not found.",
@@ -443,7 +444,9 @@
         "kerf": "Kerf",
         "minSpacing": "Minimum spacing",
         "edgeMargin": "Edge margin",
-        "rotationMode": "Rotation policy"
+        "rotationMode": "Rotation policy",
+        "pricingMode": "Pricing mode",
+        "pricePerKg": "Price per kg"
       },
       "units": {
         "mm": "mm",
@@ -456,7 +459,11 @@
         "free": "Free"
       },
       "save": "Save parameters",
-      "success": "Parameters saved."
+      "success": "Parameters saved.",
+      "pricing": {
+        "perSheet": "Per sheet",
+        "perKg": "Per kg"
+      }
     },
     "viewer": {
       "title": "Cutting layout",
@@ -596,9 +603,31 @@
       "notSpecified": "—",
       "sheetsHeading": "Sheets",
       "sheet": "Sheet {n}",
-      "sheetUtilization": "Utilization"
+      "sheetUtilization": "Utilization",
+      "pricePerKg": "Price per kg"
     },
-    "download": "Download report"
+    "download": "Download report",
+    "index": {
+      "title": "Reports",
+      "description": "Download a PDF cutting report for every project you have nested.",
+      "empty": {
+        "title": "No reports yet",
+        "description": "Once you nest a project, its cutting report will appear here.",
+        "cta": "Go to projects"
+      },
+      "upgradeNote": "PDF reports are a Pro feature. Upgrade to download them.",
+      "upgradeCta": "Upgrade to Pro",
+      "costNotComputed": "Not computed",
+      "table": {
+        "project": "Project",
+        "date": "Nested",
+        "sheets": "Sheets",
+        "utilization": "Utilization",
+        "cost": "Cost",
+        "action": "Report",
+        "open": "Open"
+      }
+    }
   },
   "nav": {
     "appName": "Plate Optimizer",

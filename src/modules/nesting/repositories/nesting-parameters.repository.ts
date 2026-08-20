@@ -27,7 +27,9 @@ export interface NestingParametersView {
   readonly sheetHeight: number
   readonly sheetThickness: number
   readonly material: string | null
+  readonly pricingMode: NestingParameters["pricingMode"]
   readonly pricePerSheet: number | null
+  readonly pricePerKg: number | null
   readonly materialDensity: number
   readonly kerf: number
   readonly minSpacing: number
@@ -44,7 +46,9 @@ const toView = (row: NestingParameters): NestingParametersView => ({
   sheetHeight: row.sheetHeight,
   sheetThickness: row.sheetThickness,
   material: row.material,
+  pricingMode: row.pricingMode,
   pricePerSheet: row.pricePerSheet,
+  pricePerKg: row.pricePerKg,
   materialDensity: row.materialDensity,
   kerf: row.kerf,
   minSpacing: row.minSpacing,

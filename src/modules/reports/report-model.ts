@@ -23,8 +23,8 @@ export interface ReportSource {
     readonly utilization: number | null
     readonly wastePercent: number | null
     readonly sheetsRequired: number | null
-    readonly estimatedWeight: number | null
-    readonly estimatedCost: number | null
+    readonly estimatedWeight: number | null // parts weight (Material section)
+    readonly stockWeight: number | null // consumed-sheets weight (PER_KG cost basis)
     readonly snapshot: {
       readonly strategy: string
       readonly algorithmVersion: string
@@ -33,7 +33,6 @@ export interface ReportSource {
         readonly sheetHeight: number
         readonly sheetThickness: number
         readonly material: string | null
-        readonly pricePerSheet: number | null
         readonly materialDensity: number
         readonly edgeMargin: number
       }
@@ -73,8 +72,11 @@ export interface ReportMaterial {
   readonly estimatedWeight: number // kg
 }
 export interface ReportCost {
-  readonly pricePerSheet: number | null // null → "not computed"
-  readonly sheetsRequired: number
+  readonly pricingMode: "PER_SHEET" | "PER_KG" // which rate/base the document shows
+  readonly pricePerSheet: number | null // null → "not computed" (PER_SHEET basis)
+  readonly pricePerKg: number | null // null → "not computed" (PER_KG basis)
+  readonly sheetsRequired: number // PER_SHEET base quantity
+  readonly stockWeight: number // kg — PER_KG base quantity (consumed-sheets weight)
   readonly estimatedCost: number | null // null → "not computed"
 }
 export interface ReportModel {
@@ -85,12 +87,35 @@ export interface ReportModel {
   readonly layout: LayoutView // reused from FT-070 (toSheetLayout) — the vector sheet geometry
 }
 
+/**
+ * The project's CURRENT pricing (not the as-nested snapshot), passed in by the service so the report's
+ * cost reflects the latest saved price. Cost is derived from the immutable physical result + this pricing,
+ * mirroring the on-screen behavior. The formula is inlined here (rather than importing `modules/nesting`)
+ * to keep `modules/reports` decoupled — the boundary trade-off (ADR-012).
+ */
+export interface ReportPricing {
+  readonly pricingMode: "PER_SHEET" | "PER_KG"
+  readonly pricePerSheet: number | null
+  readonly pricePerKg: number | null
+}
+
 export function toReportModel(
   source: ReportSource,
   project: { readonly name: string; readonly status: string },
+  pricing: ReportPricing,
 ): ReportModel {
   const { job } = source
   const p = job.snapshot.parameters
+  const sheetsRequired = job.sheetsRequired ?? 0
+  const stockWeight = job.stockWeight ?? 0
+  const estimatedCost =
+    pricing.pricingMode === "PER_KG"
+      ? pricing.pricePerKg !== null
+        ? stockWeight * pricing.pricePerKg
+        : null
+      : pricing.pricePerSheet !== null
+        ? sheetsRequired * pricing.pricePerSheet
+        : null
   return {
     summary: {
       projectName: project.name,
@@ -113,9 +138,12 @@ export function toReportModel(
       estimatedWeight: job.estimatedWeight ?? 0,
     },
     cost: {
-      pricePerSheet: p.pricePerSheet,
-      sheetsRequired: job.sheetsRequired ?? 0,
-      estimatedCost: job.estimatedCost,
+      pricingMode: pricing.pricingMode,
+      pricePerSheet: pricing.pricePerSheet,
+      pricePerKg: pricing.pricePerKg,
+      sheetsRequired,
+      stockWeight,
+      estimatedCost,
     },
     layout: toSheetLayout(source),
   }

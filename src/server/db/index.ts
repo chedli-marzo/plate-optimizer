@@ -13,6 +13,7 @@ export type {
   FileStatus,
   DetectedEntityType,
   RotationMode,
+  PricingMode,
   NestingMode,
   NestingJobStatus,
   PreferredUnits,

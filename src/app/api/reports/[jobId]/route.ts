@@ -49,6 +49,7 @@ export const GET = withRequestContext(
       weight: t("pdf.weight"),
       costHeading: t("pdf.costHeading"),
       pricePerSheet: t("pdf.pricePerSheet"),
+      pricePerKg: t("pdf.pricePerKg"),
       totalCost: t("pdf.totalCost"),
       notComputed: t("pdf.notComputed"),
       notSpecified: t("pdf.notSpecified"),

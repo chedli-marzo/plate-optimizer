@@ -44,7 +44,11 @@ export const nestingParametersSchema = z
         .max(MAX_MATERIAL_LENGTH, { message: "validation.materialMax" })
         .nullable(),
     ),
+    pricingMode: z.enum(["PER_SHEET", "PER_KG"], {
+      message: "validation.pricingModeInvalid",
+    }),
     pricePerSheet: z.preprocess(emptyToNull, nonNegative("validation.pricePositive").nullable()),
+    pricePerKg: z.preprocess(emptyToNull, nonNegative("validation.pricePositive").nullable()),
     materialDensity: positive("validation.densityPositive"),
     kerf: nonNegative("validation.kerfNonNegative"),
     minSpacing: nonNegative("validation.minSpacingNonNegative"),

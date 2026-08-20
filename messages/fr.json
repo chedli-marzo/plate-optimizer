@@ -386,7 +386,8 @@
       "pricePositive": "Le prix par tôle ne peut pas être négatif.",
       "materialRequired": "Saisissez un matériau ou laissez le champ vide.",
       "materialMax": "Le nom du matériau est trop long.",
-      "rotationModeInvalid": "Choisissez une politique de rotation."
+      "rotationModeInvalid": "Choisissez une politique de rotation.",
+      "pricingModeInvalid": "Choisissez un mode de tarification valide."
     },
     "errors": {
       "notFound": "Projet introuvable.",
@@ -443,7 +444,9 @@
         "kerf": "Saignée",
         "minSpacing": "Espacement minimal",
         "edgeMargin": "Marge de bord",
-        "rotationMode": "Politique de rotation"
+        "rotationMode": "Politique de rotation",
+        "pricingMode": "Mode de tarification",
+        "pricePerKg": "Prix au kg"
       },
       "units": {
         "mm": "mm",
@@ -456,7 +459,11 @@
         "free": "Libre"
       },
       "save": "Enregistrer les paramètres",
-      "success": "Paramètres enregistrés."
+      "success": "Paramètres enregistrés.",
+      "pricing": {
+        "perSheet": "Par tôle",
+        "perKg": "Au kg"
+      }
     },
     "viewer": {
       "title": "Aperçu de la découpe",
@@ -596,9 +603,31 @@
       "notSpecified": "—",
       "sheetsHeading": "Tôles",
       "sheet": "Tôle {n}",
-      "sheetUtilization": "Utilisation"
+      "sheetUtilization": "Utilisation",
+      "pricePerKg": "Prix au kg"
     },
-    "download": "Télécharger le rapport"
+    "download": "Télécharger le rapport",
+    "index": {
+      "title": "Rapports",
+      "description": "Téléchargez un rapport de découpe PDF pour chaque projet imbriqué.",
+      "empty": {
+        "title": "Aucun rapport",
+        "description": "Dès que vous imbriquez un projet, son rapport de découpe apparaîtra ici.",
+        "cta": "Voir les projets"
+      },
+      "upgradeNote": "Les rapports PDF sont une fonctionnalité Pro. Passez à Pro pour les télécharger.",
+      "upgradeCta": "Passer à Pro",
+      "costNotComputed": "Non calculé",
+      "table": {
+        "project": "Projet",
+        "date": "Imbriqué",
+        "sheets": "Tôles",
+        "utilization": "Utilisation",
+        "cost": "Coût",
+        "action": "Rapport",
+        "open": "Ouvrir"
+      }
+    }
   },
   "nav": {
     "appName": "Plate Optimizer",

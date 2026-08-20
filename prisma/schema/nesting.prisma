@@ -15,6 +15,14 @@ enum RotationMode {
   FREE // nester may rotate to any angle
 }
 
+// Cost basis chosen per project (Phase 2): PER_SHEET → cost = sheets × pricePerSheet;
+// PER_KG → cost = estimatedWeight × pricePerKg. Default lives in the app constant
+// DEFAULT_NESTING_PARAMETERS (PER_SHEET, backward-compatible), never as a DB @default.
+enum PricingMode {
+  PER_SHEET
+  PER_KG
+}
+
 model NestingParameters {
   id              String       @id @default(cuid())
   projectId       String       @unique
@@ -23,7 +31,9 @@ model NestingParameters {
   sheetHeight     Float // mm, > 0
   sheetThickness  Float // mm, > 0
   material        String? // TEXT, optional, length 1..64 when present; FK at FT-080 (no enum)
-  pricePerSheet   Float? // optional, >= 0 (P3: cost = sheets × pricePerSheet, FT-070)
+  pricingMode     PricingMode // cost basis: PER_SHEET (default) or PER_KG (Phase 2)
+  pricePerSheet   Float? // optional, >= 0 (cost = sheets × pricePerSheet when PER_SHEET)
+  pricePerKg      Float? // optional, >= 0 (cost = weight × pricePerKg when PER_KG)
   materialDensity Float // kg/m³, > 0 (P3b: weight = area × thickness × density, FT-070)
   kerf            Float // mm, >= 0
   minSpacing      Float // mm, >= 0
@@ -65,8 +75,10 @@ model NestingJob {
   utilization     Float? // DONE: populated · FAILED: null (invariant in the service)
   wastePercent    Float?
   sheetsRequired  Int?
-  estimatedWeight Float?
-  estimatedCost   Float? // null when pricePerSheet unset, even on DONE
+  estimatedWeight Float? // kg — weight of the nested PARTS (display metric)
+  stockWeight     Float? // kg — weight of the CONSUMED SHEETS (raw stock); the PER_KG cost basis
+  // Cost is a DERIVED value (Phase 2), never stored — it is computed at read time from the physical
+  // result above + the project's CURRENT pricing, so a price edit updates cost without re-nesting.
   error           String? // user-safe NestingError code token (FAILED only)
   createdAt       DateTime         @default(now())
 

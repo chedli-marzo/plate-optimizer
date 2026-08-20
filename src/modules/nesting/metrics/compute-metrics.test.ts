@@ -71,32 +71,16 @@ describe("computeMetrics", () => {
     expect(m.perSheetUtilization).toEqual([expect.closeTo(0.25, 10), expect.closeTo(0.25, 10)])
   })
 
-  it("computes weight as area × thickness × density ÷ 1e9 (mm³ → m³)", () => {
-    // 10000 mm² × 3 mm × 7850 kg/m³ ÷ 1e9 = 0.2355 kg
+  it("computes parts weight + consumed-stock weight (area × thickness × density ÷ 1e9)", () => {
+    // parts: 10000 mm² × 3 × 7850 ÷ 1e9 = 0.2355 kg
+    // stock: 1 sheet × (200×200) mm² × 3 × 7850 ÷ 1e9 = 0.942 kg
     const m = computeMetrics({
       plan: planOf([["a"]]),
       parts: [part("a", 100)],
       parameters: params(),
     })
     expect(m.estimatedWeight).toBeCloseTo(0.2355, 10)
-  })
-
-  it("computes cost as sheetsRequired × pricePerSheet when priced", () => {
-    const m = computeMetrics({
-      plan: planOf([["a"], ["a"]]),
-      parts: [part("a", 100, 2)],
-      parameters: params({ pricePerSheet: 50 }),
-    })
-    expect(m.estimatedCost).toBe(100)
-  })
-
-  it("returns null cost (not 0) when pricePerSheet is unset", () => {
-    const m = computeMetrics({
-      plan: planOf([["a"]]),
-      parts: [part("a", 100)],
-      parameters: params(),
-    })
-    expect(m.estimatedCost).toBeNull()
+    expect(m.stockWeight).toBeCloseTo(0.942, 10)
   })
 
   it("counts a degenerate zero-area part as contributing nothing", () => {
@@ -117,18 +101,9 @@ describe("computeMetrics", () => {
       wastePercent: 100,
       sheetsRequired: 0,
       estimatedWeight: 0,
-      estimatedCost: null,
+      stockWeight: 0,
       perSheetUtilization: [],
     })
-  })
-
-  it("yields cost 0 for an empty plan when priced (0 sheets × price)", () => {
-    const m = computeMetrics({
-      plan: { sheets: [] },
-      parts: [],
-      parameters: params({ pricePerSheet: 50 }),
-    })
-    expect(m.estimatedCost).toBe(0)
   })
 })
 

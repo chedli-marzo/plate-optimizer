@@ -55,7 +55,7 @@ const jobView = (over: Partial<NestingJobView> = {}): NestingJobView => ({
   wastePercent: 50,
   sheetsRequired: 1,
   estimatedWeight: 1,
-  estimatedCost: null,
+  stockWeight: 4,
   error: null,
   createdAt: NOW,
   ...over,
@@ -80,6 +80,7 @@ const build = (
   const txJobs = {
     findById: vi.fn(),
     listByProject: vi.fn(),
+    listLatestDoneByUser: vi.fn().mockResolvedValue(ok([])),
     create: vi.fn(),
     countByUserSince: vi.fn().mockResolvedValue(ok(0)),
   }
@@ -87,6 +88,7 @@ const build = (
   const jobs = {
     findById: vi.fn(),
     listByProject: vi.fn(),
+    listLatestDoneByUser: vi.fn().mockResolvedValue(ok([])),
     create: vi.fn(), // base repo — the FAILED (PART_TOO_LARGE) path
     countByUserSince: vi.fn().mockResolvedValue(ok(0)),
   }
@@ -386,6 +388,40 @@ describe("getLatestJob", () => {
     jobs.listByProject.mockResolvedValue(err({ code: "DB", cause: new Error("boom") }))
 
     const res = await service.getLatestJob(USER, PROJECT)
+
+    expect(res.ok).toBe(false)
+    if (!res.ok) expect(res.error.code).toBe("INTERNAL")
+  })
+})
+
+describe("listCompletedForUser", () => {
+  it("passes through the repo's completed-nesting summaries (no per-project owner check)", async () => {
+    const { service, jobs, projects } = build()
+    const summary = {
+      jobId: "job1",
+      projectId: "projA",
+      projectName: "Alpha",
+      createdAt: NOW,
+      sheetsRequired: 2,
+      utilization: 0.5,
+      estimatedWeight: 1.1,
+      estimatedCost: 20,
+    }
+    jobs.listLatestDoneByUser.mockResolvedValue(ok([summary]))
+
+    const res = await service.listCompletedForUser(USER)
+
+    expect(jobs.listLatestDoneByUser).toHaveBeenCalledWith({ userId: USER })
+    expect(projects.get).not.toHaveBeenCalled() // ownership is in the query
+    expect(res.ok).toBe(true)
+    if (res.ok) expect(res.value).toEqual([summary])
+  })
+
+  it("returns INTERNAL when the read faults", async () => {
+    const { service, jobs } = build()
+    jobs.listLatestDoneByUser.mockResolvedValue(err({ code: "DB", cause: new Error("boom") }))
+
+    const res = await service.listCompletedForUser(USER)
 
     expect(res.ok).toBe(false)
     if (!res.ok) expect(res.error.code).toBe("INTERNAL")

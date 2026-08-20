@@ -8,13 +8,17 @@ import type { NestingParametersValues } from "@/modules/nesting/constants/defaul
 import type { NestingInputPart, NestingPlan } from "@/modules/nesting/domain/nesting-plan"
 import { polygonArea } from "@/shared/utils/geometry"
 
-/** The computed metrics for a run — the shape the service (R3) writes onto `NestingJob` + `Sheet`. */
+/**
+ * The computed **physical** metrics for a run — the shape the service (R3) writes onto `NestingJob` +
+ * `Sheet`. Cost is deliberately absent: it is a derived value (see {@link calculateCost}) computed at read
+ * time from these numbers + the project's current pricing, never stored on the immutable job.
+ */
 export interface NestingMetrics {
   readonly utilization: number // 0–1 — Σ(part polygon area) / (sheetsRequired × sheet area)
   readonly wastePercent: number // (1 − utilization) × 100
   readonly sheetsRequired: number
-  readonly estimatedWeight: number // kg
-  readonly estimatedCost: number | null // null when pricePerSheet is unset
+  readonly estimatedWeight: number // kg — weight of the nested PARTS (Σ part area × t × ρ)
+  readonly stockWeight: number // kg — weight of the CONSUMED SHEETS (sheets × full-sheet area × t × ρ)
   readonly perSheetUtilization: readonly number[] // one ratio per sheet → Sheet.utilization (R3)
 }
 
@@ -28,8 +32,8 @@ export interface ComputeMetricsInput {
  * Utilization/weight measure TRUE polygon area (not the packed bbox); the denominator is the FULL
  * purchased sheet (`sheetWidth × sheetHeight`), not the margin-inset usable rect — utilization is the
  * fraction of bought material used. Weight converts mm³ → m³ (÷ 1e9) since density is kg/m³ (FT-050).
- * Cost is `sheetsRequired × pricePerSheet`, or `null` when no price is set. An empty plan yields all-zero
- * metrics (no divide-by-zero).
+ * Cost is NOT computed here — it is derived from these physical metrics + current pricing at read time
+ * ({@link calculateCost}). An empty plan yields all-zero metrics (no divide-by-zero).
  */
 export const computeMetrics = ({
   plan,
@@ -55,19 +59,19 @@ export const computeMetrics = ({
     sheetsRequired > 0 && sheetArea > 0 ? totalUsedArea / (sheetsRequired * sheetArea) : 0
   const wastePercent = (1 - utilization) * 100
 
-  // kg = area(mm²) × thickness(mm) × density(kg/m³) ÷ 1e9 (mm³ → m³)
-  const estimatedWeight =
-    (totalUsedArea * parameters.sheetThickness * parameters.materialDensity) / 1e9
-
-  const estimatedCost =
-    parameters.pricePerSheet !== null ? sheetsRequired * parameters.pricePerSheet : null
+  // kg = area(mm²) × thickness(mm) × density(kg/m³) ÷ 1e9 (mm³ → m³). Parts weight uses the true placed
+  // part area; stock weight uses the FULL sheets consumed (what a shop actually buys → the PER_KG basis).
+  const weightOf = (areaMm2: number): number =>
+    (areaMm2 * parameters.sheetThickness * parameters.materialDensity) / 1e9
+  const estimatedWeight = weightOf(totalUsedArea)
+  const stockWeight = weightOf(sheetsRequired * sheetArea)
 
   return {
     utilization,
     wastePercent,
     sheetsRequired,
     estimatedWeight,
-    estimatedCost,
+    stockWeight,
     perSheetUtilization,
   }
 }

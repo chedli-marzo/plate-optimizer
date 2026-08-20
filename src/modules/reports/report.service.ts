@@ -3,7 +3,12 @@ import "server-only"
 import { err, ok, type Result } from "@/server/result"
 
 import type { ReportLabels } from "./report-labels"
-import { toReportModel, type ReportModel, type ReportSource } from "./report-model"
+import {
+  toReportModel,
+  type ReportModel,
+  type ReportPricing,
+  type ReportSource,
+} from "./report-model"
 
 /**
  * Report service (FT-080 · R2) — the workflow owner for on-demand PDF generation. It owns the job (via a
@@ -43,6 +48,16 @@ export interface ProjectAccessPort {
 }
 
 /**
+ * The project's CURRENT pricing (satisfied by `NestingParametersService.getForProject`, whose
+ * `NestingParametersValues` is a superset of {@link ReportPricing}). Injected so the report's cost
+ * reflects the latest saved price — derived, never read from the immutable job. Always resolves (app
+ * defaults when unsaved); `modules/reports` never imports `modules/nesting` (ADR-012).
+ */
+export interface ReportPricingPort {
+  getForProject(userId: string, projectId: string): Promise<Result<ReportPricing, { code: string }>>
+}
+
+/**
  * The plan entitlement for PDF reports (FT-100 — reports are Pro-only). Injected at DI (billing
  * `UsageLimitService` satisfies it); `modules/reports` never imports `modules/billing`. Optional so unit
  * tests build the service without it (absence = reports allowed, the pre-FT-100 behavior).
@@ -73,11 +88,14 @@ const slug = (name: string): string =>
 export function createReportService({
   jobs,
   projects,
+  parameters,
   render,
   entitlements,
 }: {
   jobs: NestingJobPort
   projects: ProjectAccessPort
+  /** The project's current pricing — makes the report's cost reflect the latest saved price. */
+  parameters: ReportPricingPort
   /** The R1 engine boundary (`renderReportPdf`) — injected so the service never imports the PDF engine. */
   render: (model: ReportModel, labels: ReportLabels) => Promise<Buffer>
   /** FT-100 — the Pro-only entitlement for reports. Optional; absence = allowed (pre-FT-100 behavior). */
@@ -100,7 +118,11 @@ export function createReportService({
       const projectRes = await projects.get(userId, source.job.projectId)
       if (!projectRes.ok) return err(mapUpstream(projectRes.error.code))
 
-      const model = toReportModel(source, projectRes.value)
+      // Current pricing (not the as-nested snapshot) → cost reflects the latest saved price.
+      const pricingRes = await parameters.getForProject(userId, source.job.projectId)
+      if (!pricingRes.ok) return err(mapUpstream(pricingRes.error.code))
+
+      const model = toReportModel(source, projectRes.value, pricingRes.value)
       try {
         const body = await render(model, labels)
         return ok({
