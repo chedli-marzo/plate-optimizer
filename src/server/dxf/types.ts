@@ -25,13 +25,24 @@ export interface DxfParserConfig {
 /** A 2D point in millimetres. R3 formalizes the shared geometry `Point`; this is the raw form. */
 export type RawPoint = { readonly x: number; readonly y: number }
 
+/**
+ * A polyline vertex — a 2D mm point that may carry a `bulge` (DXF group 42): `tan(θ/4)` of the arc
+ * segment that STARTS at this vertex, negative for a clockwise arc, absent/0 for a straight segment
+ * (FT-120 · R3). Dimensionless, so it is NOT unit-scaled. R3 tessellates non-zero bulges into arcs.
+ */
+export interface RawPolylineVertex {
+  readonly x: number
+  readonly y: number
+  readonly bulge?: number
+}
+
 export interface RawPolyline {
   readonly kind: "LWPOLYLINE" | "POLYLINE"
   readonly handle: string
   /** The DXF closed flag (`entity.shape`), AS REPORTED — R3 decides true closure within tolerance. */
   readonly closed: boolean
   /** mm, 2D (Z dropped). Order preserved exactly as read — R3 winding normalization relies on it. */
-  readonly vertices: RawPoint[]
+  readonly vertices: RawPolylineVertex[]
 }
 
 export interface RawCircle {

@@ -37,6 +37,7 @@ import {
   ellipticalArcToPolyline,
   ensureCcw,
   EPSILON,
+  expandPolylineBulges,
   signedArea,
 } from "./geometry-ops"
 
@@ -92,12 +93,15 @@ const detectCircle = (c: RawCircle, circleSegments: number): Routed => {
   return { part: candidate(polygon, computeBoundingBox(polygon), "CIRCLE", c.handle) }
 }
 
-/** A polyline → a closed candidate, or (when open) an open segment for the assembler. */
-const detectPolyline = (p: RawPolyline): Routed => {
+/** A polyline → a closed candidate, or (when open) an open segment for the assembler. Bulged segments
+ *  (DXF group 42) are tessellated into arcs first (FT-120 · R3). */
+const detectPolyline = (p: RawPolyline, circleSegments: number): Routed => {
   const closed = p.closed || closesWithinTolerance(p.vertices)
-  if (closed) return ringToCandidate(collapseDuplicatePoints(p.vertices), p.kind, p.handle)
-  if (p.vertices.length < 2) return { warn: warning("DEGENERATE", p.handle) }
-  return { segment: { handle: p.handle, points: p.vertices } }
+  const hasBulge = p.vertices.some((v) => (v.bulge ?? 0) !== 0)
+  const points = hasBulge ? expandPolylineBulges(p.vertices, closed, circleSegments) : p.vertices
+  if (closed) return ringToCandidate(collapseDuplicatePoints(points), p.kind, p.handle)
+  if (points.length < 2) return { warn: warning("DEGENERATE", p.handle) }
+  return { segment: { handle: p.handle, points: [...points] } }
 }
 
 /** An ellipse → a part when FULL; a partial elliptical arc becomes an open segment for the assembler. */
@@ -154,7 +158,7 @@ const routeEntity = (entity: RawGeometry["entities"][number], circleSegments: nu
       return detectCircle(entity, circleSegments)
     case "LWPOLYLINE":
     case "POLYLINE":
-      return detectPolyline(entity)
+      return detectPolyline(entity, circleSegments)
     case "ELLIPSE":
       return detectEllipse(entity, circleSegments)
     case "SPLINE":

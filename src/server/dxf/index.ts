@@ -9,6 +9,7 @@ export type {
   RawGeometry,
   RawEntity,
   RawPolyline,
+  RawPolylineVertex,
   RawCircle,
   RawArc,
   RawEllipse,

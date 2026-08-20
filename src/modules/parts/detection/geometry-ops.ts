@@ -309,3 +309,87 @@ export const pointInPolygon = (p: Point, polygon: Polygon): boolean => {
   }
   return inside
 }
+
+/**
+ * Circular arc through three points `a → mid → b`, as an **open** chain (FT-120 · R3). The circumcircle
+ * is unambiguous, and the sweep direction is chosen to pass through `mid` — so the caller controls the
+ * arc side purely by where it places `mid`. Collinear points collapse to a straight `[b]`. First point
+ * of the returned chain is the step after `a`; the last is exactly `b`.
+ */
+const arcThrough = (a: Point, mid: Point, b: Point, segments: number): Point[] => {
+  const { x: ax, y: ay } = a
+  const { x: mx, y: my } = mid
+  const { x: bx, y: by } = b
+  const d = 2 * (ax * (my - by) + mx * (by - ay) + bx * (ay - my))
+  if (Math.abs(d) <= EPSILON) return [{ x: bx, y: by }] // collinear → straight segment
+  const a2 = ax * ax + ay * ay
+  const m2 = mx * mx + my * my
+  const b2 = bx * bx + by * by
+  const cx = (a2 * (my - by) + m2 * (by - ay) + b2 * (ay - my)) / d
+  const cy = (a2 * (bx - mx) + m2 * (ax - bx) + b2 * (mx - ax)) / d
+  const radius = Math.hypot(ax - cx, ay - cy)
+  const norm = (v: number): number => {
+    let r = v % TWO_PI
+    if (r < 0) r += TWO_PI
+    return r
+  }
+  const startAngle = Math.atan2(ay - cy, ax - cx)
+  const toMid = norm(Math.atan2(my - cy, mx - cx) - startAngle)
+  const toEnd = norm(Math.atan2(by - cy, bx - cx) - startAngle)
+  // Sweep the way that passes through `mid`: CCW if mid is on the CCW arc to b, else CW (negative).
+  const sweep = toMid <= toEnd ? toEnd : toEnd - TWO_PI
+  const full = Math.max(3, Math.floor(segments))
+  const steps = Math.max(1, Math.round((full * Math.abs(sweep)) / TWO_PI))
+  const points: Point[] = []
+  for (let i = 1; i <= steps; i++) {
+    const ang = startAngle + (sweep * i) / steps
+    points.push({ x: cx + radius * Math.cos(ang), y: cy + radius * Math.sin(ang) })
+  }
+  points[points.length - 1] = { x: bx, y: by } // pin the exact endpoint
+  return points
+}
+
+/**
+ * Tessellate one bulged polyline segment `a → b` into arc points (FT-120 · R3). `bulge = tan(θ/4)`
+ * (DXF group 42), **negative = clockwise** start→end. The arc's sagitta (height above the chord) is
+ * `bulge · chord/2` measured along the RIGHT normal of `a→b`, which reproduces the DXF sign convention
+ * (positive bulge sweeps CCW around the arc centre). Returns the points AFTER `a` up to and including
+ * `b`; a zero/degenerate bulge yields the straight `[b]`.
+ */
+export const bulgeToArcPoints = (a: Point, b: Point, bulge: number, segments: number): Point[] => {
+  if (bulge === 0) return [{ x: b.x, y: b.y }]
+  const chord = Math.hypot(b.x - a.x, b.y - a.y)
+  if (chord <= EPSILON) return [{ x: b.x, y: b.y }]
+  const rightNx = (b.y - a.y) / chord // right normal of a→b (−90° rotation)
+  const rightNy = -(b.x - a.x) / chord
+  const sagitta = (bulge * chord) / 2
+  const mid: Point = {
+    x: (a.x + b.x) / 2 + rightNx * sagitta,
+    y: (a.y + b.y) / 2 + rightNy * sagitta,
+  }
+  return arcThrough(a, mid, b, segments)
+}
+
+/**
+ * Expand a (possibly bulged) polyline into a flat point chain (FT-120 · R3): straight segments keep
+ * their endpoints, bulged segments become arcs. When `closed`, the wrap-around edge (last→first) is
+ * expanded too (its trailing duplicate of the first vertex is dropped later by `collapseDuplicatePoints`).
+ */
+export const expandPolylineBulges = (
+  vertices: ReadonlyArray<Point & { readonly bulge?: number }>,
+  closed: boolean,
+  segments: number,
+): Point[] => {
+  const n = vertices.length
+  if (n < 2) return vertices.map((v) => ({ x: v.x, y: v.y }))
+  const out: Point[] = [{ x: vertices[0]!.x, y: vertices[0]!.y }]
+  const edges = closed ? n : n - 1
+  for (let i = 0; i < edges; i++) {
+    const a = vertices[i]!
+    const b = vertices[(i + 1) % n]!
+    const bulge = a.bulge ?? 0
+    if (bulge === 0) out.push({ x: b.x, y: b.y })
+    else out.push(...bulgeToArcPoints(a, b, bulge, segments))
+  }
+  return out
+}

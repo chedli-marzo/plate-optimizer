@@ -256,3 +256,18 @@ describe("DxfParser adapter — LINE (FT-120 · R2)", () => {
     }
   })
 })
+
+describe("DxfParser adapter — polyline bulge (FT-120 · R3)", () => {
+  it("carries a vertex bulge (group 42) through, unscaled", () => {
+    // Closed 2-vertex LWPOLYLINE; first vertex has bulge 1 (semicircle).
+    const dxf = `0\nLWPOLYLINE\n5\nB1\n90\n2\n70\n1\n10\n0\n20\n0\n42\n1\n10\n10\n20\n0\n`
+    const res = parser.parse(buildDxf({ insunits: 4, entities: dxf }))
+    expect(res.ok).toBe(true)
+    if (!res.ok) return
+    const p = res.value.entities[0]
+    if (p?.kind === "LWPOLYLINE" || p?.kind === "POLYLINE") {
+      expect(p.vertices[0]).toEqual({ x: 0, y: 0, bulge: 1 })
+      expect(p.vertices[1]).toEqual({ x: 10, y: 0 }) // no bulge → plain point
+    }
+  })
+})

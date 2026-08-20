@@ -323,3 +323,24 @@ describe("detectParts — stitching (FT-120 · R2)", () => {
     expect(warnings).toEqual([{ code: "OPEN_LOOP", handle: "1" }])
   })
 })
+
+describe("detectParts — bulge arcs (FT-120 · R3)", () => {
+  it("tessellates a 2-vertex closed polyline with bulges into a round part", () => {
+    const bulged: RawPolyline = {
+      kind: "LWPOLYLINE",
+      handle: "B1",
+      closed: true,
+      vertices: [
+        { x: 0, y: 0, bulge: 1 },
+        { x: 10, y: 0, bulge: 1 },
+      ],
+    }
+    const { parts, warnings } = detectParts(geometry([bulged]), OPTS)
+    expect(warnings).toEqual([])
+    expect(parts).toHaveLength(1)
+    const bb = parts[0]!.boundingBox
+    expect(bb.minY).toBeCloseTo(-5)
+    expect(bb.maxY).toBeCloseTo(5)
+    expect(signedArea(parts[0]!.polygon)).toBeGreaterThan(0) // CCW, non-zero area
+  })
+})

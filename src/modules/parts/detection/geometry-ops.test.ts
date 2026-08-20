@@ -9,7 +9,9 @@ import {
   collapseDuplicatePoints,
   computeBoundingBox,
   ellipseToPolygon,
+  bulgeToArcPoints,
   ellipticalArcToPolyline,
+  expandPolylineBulges,
   ensureCcw,
   EPSILON,
   isSimplePolygon,
@@ -299,5 +301,68 @@ describe("ellipticalArcToPolyline", () => {
     expect(chain[0]!.y).toBeCloseTo(0)
     expect(chain[chain.length - 1]!.x).toBeCloseTo(-20) // t=π → opposite tip
     expect(chain[chain.length - 1]!.y).toBeCloseTo(0)
+  })
+})
+
+describe("bulgeToArcPoints (FT-120 · R3)", () => {
+  const a: Point = { x: 0, y: 0 }
+  const b: Point = { x: 10, y: 0 }
+
+  it("pins exact endpoints and keeps points on the arc radius (semicircle, bulge 1)", () => {
+    const pts = bulgeToArcPoints(a, b, 1, 32)
+    const center: Point = { x: 5, y: 0 }
+    for (const p of pts) expect(radiusFrom(center, p)).toBeCloseTo(5)
+    expect(pts[pts.length - 1]).toEqual({ x: 10, y: 0 }) // exact end
+  })
+
+  it("bends BELOW the chord for a positive bulge (CCW start→end, DXF sign)", () => {
+    const pts = bulgeToArcPoints(a, b, 1, 32)
+    const minY = Math.min(...pts.map((p) => p.y))
+    expect(minY).toBeCloseTo(-5) // sagitta downward
+  })
+
+  it("bends ABOVE the chord for a negative bulge (clockwise)", () => {
+    const pts = bulgeToArcPoints(a, b, -1, 32)
+    const maxY = Math.max(...pts.map((p) => p.y))
+    expect(maxY).toBeCloseTo(5)
+  })
+
+  it("returns a straight step for a zero bulge", () => {
+    expect(bulgeToArcPoints(a, b, 0, 32)).toEqual([{ x: 10, y: 0 }])
+  })
+
+  it("scales the point count with the arc's included angle", () => {
+    const semicircle = bulgeToArcPoints(a, b, 1, 64) // θ = π → ~half the segments
+    const shallow = bulgeToArcPoints(a, b, 0.1, 64) // small θ → few points
+    expect(semicircle.length).toBeGreaterThan(shallow.length)
+  })
+})
+
+describe("expandPolylineBulges (FT-120 · R3)", () => {
+  it("expands a 2-vertex closed polyline of two semicircles into a full circle", () => {
+    const ring = expandPolylineBulges(
+      [
+        { x: 0, y: 0, bulge: 1 },
+        { x: 10, y: 0, bulge: 1 },
+      ],
+      true,
+      64,
+    )
+    const bb = computeBoundingBox(ring)
+    expect(bb.minX).toBeCloseTo(0)
+    expect(bb.maxX).toBeCloseTo(10)
+    expect(bb.minY).toBeCloseTo(-5)
+    expect(bb.maxY).toBeCloseTo(5)
+    // Area of a radius-5 circle ≈ 78.54.
+    expect(Math.abs(signedArea(ring))).toBeCloseTo(78.54, 0)
+  })
+
+  it("leaves a straight (bulge-free) polyline unchanged", () => {
+    const verts = [
+      { x: 0, y: 0 },
+      { x: 10, y: 0 },
+      { x: 10, y: 10 },
+    ]
+    expect(expandPolylineBulges(verts, false, 64)).toEqual(verts)
   })
 })

@@ -86,7 +86,13 @@ export const createDxfParser = ({ maxEntities, maxVertices }: DxfParserConfig): 
             kind: e.type,
             handle,
             closed: Boolean(poly.shape), // DXF group-70 bit 1, same field on both kinds (R1 · C2)
-            vertices: poly.vertices.map((v) => toMm(v, scale)),
+            vertices: poly.vertices.map((v) => {
+              const point = toMm(v, scale)
+              // `bulge` (group 42) is dimensionless (an angle tangent) — carried through unscaled;
+              // absent/0 means a straight segment. R3 tessellates non-zero bulges into arcs.
+              const bulge = (v as { bulge?: number }).bulge
+              return bulge ? { ...point, bulge } : point
+            }),
           })
         } else if (e.type === "CIRCLE") {
           const circle = e as ICircleEntity
