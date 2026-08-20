@@ -26,6 +26,13 @@ export interface ComputeMetricsInput {
   readonly plan: NestingPlan
   readonly parts: readonly NestingInputPart[]
   readonly parameters: NestingParametersValues
+  /**
+   * The **parts'** stock thickness (mm), used for both part and stock weight (FT-130). The engine
+   * guarantees all confirmed parts share one thickness before nesting, so this is that single value —
+   * NOT `parameters.sheetThickness`, which is the process default and can silently disagree with the
+   * geometry. Density stays project-level (`parameters.materialDensity`).
+   */
+  readonly thickness: number
 }
 
 /**
@@ -39,6 +46,7 @@ export const computeMetrics = ({
   plan,
   parts,
   parameters,
+  thickness,
 }: ComputeMetricsInput): NestingMetrics => {
   const areaByPart = new Map<string, number>()
   for (const part of parts) areaByPart.set(part.partId, polygonArea(part.polygon))
@@ -62,7 +70,7 @@ export const computeMetrics = ({
   // kg = area(mm²) × thickness(mm) × density(kg/m³) ÷ 1e9 (mm³ → m³). Parts weight uses the true placed
   // part area; stock weight uses the FULL sheets consumed (what a shop actually buys → the PER_KG basis).
   const weightOf = (areaMm2: number): number =>
-    (areaMm2 * parameters.sheetThickness * parameters.materialDensity) / 1e9
+    (areaMm2 * thickness * parameters.materialDensity) / 1e9
   const estimatedWeight = weightOf(totalUsedArea)
   const stockWeight = weightOf(sheetsRequired * sheetArea)
 

@@ -28,12 +28,20 @@ const squarePoly = (w: number, h: number) => [
   { x: 0, y: h },
 ]
 
-const partRow = (id: string, w: number, h: number, quantity = 1): ConfirmedPartRow => ({
+const partRow = (
+  id: string,
+  w: number,
+  h: number,
+  quantity = 1,
+  stock: { material?: string; thickness?: number } = {},
+): ConfirmedPartRow => ({
   id,
   polygon: squarePoly(w, h),
   boundingBox: box(w, h),
   quantity,
   rotation: 0,
+  material: stock.material ?? "Steel",
+  thickness: stock.thickness ?? 5,
 })
 
 const jobView = (over: Partial<NestingJobView> = {}): NestingJobView => ({
@@ -43,7 +51,7 @@ const jobView = (over: Partial<NestingJobView> = {}): NestingJobView => ({
   mode: "FAST",
   status: "DONE",
   snapshot: {
-    version: 1,
+    version: 2,
     algorithmVersion: "fast-v1",
     strategy: "FAST",
     generatedAt: NOW.toISOString(),
@@ -162,6 +170,87 @@ describe("run — guards", () => {
     if (!res.ok) expect(res.error.code).toBe("TOO_COMPLEX")
     expect(jobs.create).not.toHaveBeenCalled()
     expect(txJobs.create).not.toHaveBeenCalled()
+  })
+})
+
+describe("run — FT-130 material/thickness consistency", () => {
+  it("rejects mixed material with MIXED_MATERIAL_THICKNESS (no job written)", async () => {
+    const { service, jobs, txJobs } = build({
+      parts: [
+        partRow("p1", 100, 100, 1, { material: "Steel", thickness: 5 }),
+        partRow("p2", 100, 100, 1, { material: "Aluminium", thickness: 5 }),
+      ],
+    })
+
+    const res = await service.run(USER, PROJECT)
+
+    expect(res.ok).toBe(false)
+    if (!res.ok) expect(res.error.code).toBe("MIXED_MATERIAL_THICKNESS")
+    expect(jobs.create).not.toHaveBeenCalled()
+    expect(txJobs.create).not.toHaveBeenCalled()
+  })
+
+  it("rejects mixed thickness of the same material (thickness-only conflict)", async () => {
+    const { service, txJobs } = build({
+      parts: [
+        partRow("p1", 100, 100, 1, { material: "Steel", thickness: 3 }),
+        partRow("p2", 100, 100, 1, { material: "Steel", thickness: 6 }),
+      ],
+    })
+
+    const res = await service.run(USER, PROJECT)
+
+    expect(res.ok).toBe(false)
+    if (!res.ok) expect(res.error.code).toBe("MIXED_MATERIAL_THICKNESS")
+    expect(txJobs.create).not.toHaveBeenCalled()
+  })
+
+  it("attaches the distinct groups sorted material ASC → thickness ASC", async () => {
+    const { service } = build({
+      parts: [
+        partRow("p1", 100, 100, 1, { material: "Steel", thickness: 6 }),
+        partRow("p2", 100, 100, 1, { material: "Aluminium", thickness: 5 }),
+        partRow("p3", 100, 100, 1, { material: "Steel", thickness: 3 }),
+        partRow("p4", 100, 100, 1, { material: "Steel", thickness: 6 }), // duplicate group
+      ],
+    })
+
+    const res = await service.run(USER, PROJECT)
+
+    expect(res.ok).toBe(false)
+    if (!res.ok) {
+      expect(res.error.stockGroups).toEqual([
+        { material: "Aluminium", thickness: 5 },
+        { material: "Steel", thickness: 3 },
+        { material: "Steel", thickness: 6 },
+      ])
+    }
+  })
+
+  it("nests a single-group project and snapshots each part's material + thickness", async () => {
+    const { service, txJobs } = build({
+      parts: [partRow("p1", 100, 100, 1, { material: "Steel", thickness: 8 })],
+    })
+
+    const res = await service.run(USER, PROJECT)
+
+    expect(res.ok).toBe(true)
+    const createArgs = txJobs.create.mock.calls[0]![0]
+    expect(createArgs.snapshot.parts[0]).toMatchObject({ material: "Steel", thickness: 8 })
+  })
+
+  it("weighs by the PART thickness, not parameters.sheetThickness (weight scales with part t)", async () => {
+    // Same everything but part thickness 5 vs 10; the sheet parameter is fixed → weight must double.
+    const thin = build({ parts: [partRow("p1", 100, 100, 1, { thickness: 5 })] })
+    const thick = build({ parts: [partRow("p1", 100, 100, 1, { thickness: 10 })] })
+
+    await thin.service.run(USER, PROJECT)
+    await thick.service.run(USER, PROJECT)
+
+    const wThin = thin.txJobs.create.mock.calls[0]![0].estimatedWeight as number
+    const wThick = thick.txJobs.create.mock.calls[0]![0].estimatedWeight as number
+    expect(wThin).toBeGreaterThan(0)
+    expect(wThick).toBeCloseTo(2 * wThin, 10)
   })
 })
 

@@ -18,7 +18,7 @@ const USER_ID = "user1234567890abcdefghijkl"
 const JOB_ID = "job12345678901234567890abcd"
 
 const snapshot: RunSnapshot = {
-  version: 1,
+  version: 2,
   algorithmVersion: "fast-v1",
   strategy: "FAST",
   generatedAt: "2026-07-11T00:00:00.000Z",
@@ -36,6 +36,8 @@ const snapshot: RunSnapshot = {
       boundingBox: { minX: 0, minY: 0, maxX: 10, maxY: 10 },
       quantity: 2,
       rotation: 0,
+      material: "Steel",
+      thickness: 5,
     },
   ],
 }

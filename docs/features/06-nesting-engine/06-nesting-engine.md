@@ -214,10 +214,12 @@ part-local, un-rotated); a `Placement` just references it by `partId` and carrie
 ### `NestingError`
 
 `NOT_FOUND` (404 — foreign/missing project or job) · `NOT_READY` (409 — project not `PARTS_READY` /
-no confirmed parts) · `PART_TOO_LARGE` (422 — a part's bbox exceeds the usable sheet, run can't
-complete) · `TOO_COMPLEX` (413 — part count over the cap) · `INTERNAL` (500). Single non-enumerating
-presentation map (status + i18n key), the FT-020/040/050 pattern. (No "no parameters" code —
-parameters always resolve to defaults.)
+no confirmed parts) · `MIXED_MATERIAL_THICKNESS` (422 — confirmed parts span > 1 `(material, thickness)`
+group, physically uncuttable; FT-130, no job persisted, enumerated groups on the error) ·
+`PART_TOO_LARGE` (422 — a part's bbox exceeds the usable sheet, run can't complete) · `TOO_COMPLEX`
+(413 — part count over the cap) · `QUOTA_EXCEEDED` (403 — monthly run quota, FT-100) · `INTERNAL` (500).
+Single non-enumerating presentation map (status + i18n key), the FT-020/040/050 pattern. (No "no
+parameters" code — parameters always resolve to defaults.)
 
 ---
 

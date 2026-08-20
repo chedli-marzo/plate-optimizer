@@ -44,7 +44,7 @@ beforeEach(() => {
 describe("runNestingAction", () => {
   it("validation failure → a validation.* key, service not called", async () => {
     const res = await runNestingAction({ projectId: "nope" })
-    expect(res).toEqual({ ok: false, error: "validation.idInvalid" })
+    expect(res).toEqual({ ok: false, error: { key: "validation.idInvalid" } })
     expect(run).not.toHaveBeenCalled()
   })
 
@@ -53,8 +53,30 @@ describe("runNestingAction", () => {
 
     const res = await runNestingAction({ projectId: PROJECT_ID })
 
-    expect(res).toEqual({ ok: false, error: "errors.notReady" })
+    expect(res).toEqual({ ok: false, error: { key: "errors.notReady" } })
     expect(revalidate).not.toHaveBeenCalled()
+  })
+
+  it("MIXED_MATERIAL_THICKNESS → key + the enumerated stock groups as an ICU param", async () => {
+    run.mockResolvedValue(
+      err({
+        code: "MIXED_MATERIAL_THICKNESS",
+        stockGroups: [
+          { material: "Aluminium", thickness: 3 },
+          { material: "Steel", thickness: 6 },
+        ],
+      }),
+    )
+
+    const res = await runNestingAction({ projectId: PROJECT_ID })
+
+    expect(res).toEqual({
+      ok: false,
+      error: {
+        key: "errors.mixedMaterialThickness",
+        params: { groups: "Aluminium 3 mm, Steel 6 mm" },
+      },
+    })
   })
 
   it("success → { ok, job, sheets }, revalidates the project detail, passes the session user", async () => {
@@ -72,6 +94,6 @@ describe("runNestingAction", () => {
 
     const res = await runNestingAction({ projectId: PROJECT_ID })
 
-    expect(res).toEqual({ ok: false, error: "errors.generic" })
+    expect(res).toEqual({ ok: false, error: { key: "errors.generic" } })
   })
 })

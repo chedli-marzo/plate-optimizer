@@ -19,7 +19,14 @@ import { Button } from "@/components/ui/button"
  * The action-result type is **owned here** (the `NestingParametersForm` precedent): the real
  * `runNestingAction` (which also returns `job`/`sheets`) conforms to this leaner shape structurally.
  */
-export type NestRunResult = { readonly ok: true } | { readonly ok: false; readonly error: string }
+/** A translated-error descriptor: an i18n `key` under `nesting`, plus optional ICU `params`. */
+export interface NestRunError {
+  readonly key: string
+  readonly params?: Record<string, string | number>
+}
+
+export type NestRunResult =
+  { readonly ok: true } | { readonly ok: false; readonly error: NestRunError }
 
 export function NestControl({
   projectId,
@@ -44,7 +51,7 @@ export function NestControl({
     setError(null)
     startTransition(async () => {
       const result = await action({ projectId })
-      if (!result.ok) setError(t(result.error))
+      if (!result.ok) setError(t(result.error.key, result.error.params))
       // Refresh regardless of outcome so the summary shows the newest job (incl. a persisted FAILED one).
       router.refresh()
     })

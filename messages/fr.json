@@ -392,6 +392,7 @@
     "errors": {
       "notFound": "Projet introuvable.",
       "notReady": "Confirmez au moins une pièce avant l'imbrication.",
+      "mixedMaterialThickness": "Matériau/épaisseur mixtes : {groups} — toutes les pièces doivent avoir le même matériau et la même épaisseur pour être imbriquées.",
       "partTooLarge": "Une pièce est plus grande que la tôle utile. Augmentez la taille de la tôle ou réduisez la pièce.",
       "tooComplex": "Trop de pièces à imbriquer en une seule fois. Réduisez les quantités et réessayez.",
       "invalidFields": "Certaines valeurs sont invalides. Vérifiez le formulaire.",

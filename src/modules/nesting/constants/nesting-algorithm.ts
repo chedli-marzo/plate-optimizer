@@ -7,5 +7,7 @@
  * (snapshot + placement shapes) so future fields slot in behind a version bump, no migration.
  */
 export const ALGORITHM_VERSION = "fast-v1" as const
-export const SNAPSHOT_VERSION = 1 as const
+// v2 (FT-130): SnapshotPart carries the part's material + thickness, so the part-driven weight metric is
+// reproducible from the snapshot alone. The packer output is unchanged, so ALGORITHM_VERSION stays "fast-v1".
+export const SNAPSHOT_VERSION = 2 as const
 export const SNAPSHOT_ORDERING = "bboxAreaDesc" as const

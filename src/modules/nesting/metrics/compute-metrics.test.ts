@@ -51,6 +51,7 @@ describe("computeMetrics", () => {
       plan: planOf([["a"]]),
       parts: [part("a", 100)],
       parameters: params(),
+      thickness: 3,
     })
     expect(m.sheetsRequired).toBe(1)
     expect(m.utilization).toBeCloseTo(0.25, 10)
@@ -65,6 +66,7 @@ describe("computeMetrics", () => {
       plan: planOf([["a"], ["a"]]),
       parts: [part("a", 100, 2)],
       parameters: params(),
+      thickness: 3,
     })
     expect(m.sheetsRequired).toBe(2)
     expect(m.utilization).toBeCloseTo(0.25, 10)
@@ -78,9 +80,23 @@ describe("computeMetrics", () => {
       plan: planOf([["a"]]),
       parts: [part("a", 100)],
       parameters: params(),
+      thickness: 3,
     })
     expect(m.estimatedWeight).toBeCloseTo(0.2355, 10)
     expect(m.stockWeight).toBeCloseTo(0.942, 10)
+  })
+
+  it("weighs by the passed thickness, ignoring parameters.sheetThickness (FT-130)", () => {
+    // params.sheetThickness is 3, but the part's own thickness is 6 → weight must use 6.
+    const m = computeMetrics({
+      plan: planOf([["a"]]),
+      parts: [part("a", 100)],
+      parameters: params({ sheetThickness: 3 }),
+      thickness: 6,
+    })
+    // 10000 mm² × 6 × 7850 ÷ 1e9 = 0.471 kg (NOT the 0.2355 that sheetThickness=3 would give)
+    expect(m.estimatedWeight).toBeCloseTo(0.471, 10)
+    expect(m.stockWeight).toBeCloseTo(1.884, 10)
   })
 
   it("counts a degenerate zero-area part as contributing nothing", () => {
@@ -88,6 +104,7 @@ describe("computeMetrics", () => {
       plan: planOf([["a", "dot"]]),
       parts: [part("a", 100), part("dot", 0)],
       parameters: params(),
+      thickness: 3,
     })
     // only the 100×100 square counts → 0.25, weight unchanged
     expect(m.utilization).toBeCloseTo(0.25, 10)
@@ -95,7 +112,12 @@ describe("computeMetrics", () => {
   })
 
   it("returns all-zero metrics for an empty plan without dividing by zero", () => {
-    const m = computeMetrics({ plan: { sheets: [] }, parts: [], parameters: params() })
+    const m = computeMetrics({
+      plan: { sheets: [] },
+      parts: [],
+      parameters: params(),
+      thickness: 3,
+    })
     expect(m).toEqual({
       utilization: 0,
       wastePercent: 100,
