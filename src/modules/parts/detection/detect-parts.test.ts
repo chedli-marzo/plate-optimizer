@@ -1,17 +1,20 @@
 import { describe, expect, it } from "vitest"
 
 import type {
+  RawArc,
   RawCircle,
+  RawEllipse,
   RawEntity,
   RawGeometry,
   RawPolyline,
+  RawSpline,
   RawUnsupportedEntity,
 } from "@/server/dxf"
 
 import { signedArea } from "./geometry-ops"
 import { detectParts } from "./detect-parts"
 
-const OPTS = { circleSegments: 8 }
+const OPTS = { circleSegments: 8, loopTolerance: 0.01 }
 
 const geometry = (
   entities: RawEntity[],
@@ -176,5 +179,147 @@ describe("detectParts", () => {
 
     expect(parts).toEqual([])
     expect(warnings).toHaveLength(3)
+  })
+})
+
+// FT-120 · R1 — curve entities.
+const ellipse = (over: Partial<RawEllipse> = {}): RawEllipse => ({
+  kind: "ELLIPSE",
+  handle: "E1",
+  center: { x: 0, y: 0 },
+  majorAxis: { x: 20, y: 0 },
+  axisRatio: 0.5,
+  startAngle: 0,
+  endAngle: 2 * Math.PI, // full ellipse
+  ...over,
+})
+
+const arc = (over: Partial<RawArc> = {}): RawArc => ({
+  kind: "ARC",
+  handle: "A1",
+  center: { x: 0, y: 0 },
+  radius: 10,
+  startAngle: 0,
+  endAngle: Math.PI / 2,
+  ...over,
+})
+
+// Degree-1 control triangle; length = n(3) + degree(1) + 1 = 5.
+const spline = (over: Partial<RawSpline> = {}): RawSpline => ({
+  kind: "SPLINE",
+  handle: "S1",
+  controlPoints: [
+    { x: 0, y: 0 },
+    { x: 100, y: 0 },
+    { x: 50, y: 100 },
+  ],
+  fitPoints: [],
+  knots: [0, 0, 0.5, 1, 1],
+  degree: 1,
+  closed: true,
+  periodic: false,
+  rational: false,
+  ...over,
+})
+
+describe("detectParts — curves (FT-120 · R1)", () => {
+  it("turns a FULL ellipse into one CCW candidate labeled ELLIPSE", () => {
+    const { parts, warnings } = detectParts(geometry([ellipse()]), OPTS)
+    expect(warnings).toEqual([])
+    expect(parts).toHaveLength(1)
+    expect(parts[0]!.sourceEntityType).toBe("ELLIPSE")
+    expect(signedArea(parts[0]!.polygon)).toBeGreaterThan(0)
+    expect(parts[0]!.boundingBox).toMatchObject({ minX: -20, maxX: 20, minY: -10, maxY: 10 })
+  })
+
+  it("emits OPEN_LOOP (no part) for a partial elliptical arc", () => {
+    const { parts, warnings } = detectParts(geometry([ellipse({ endAngle: Math.PI })]), OPTS)
+    expect(parts).toEqual([])
+    expect(warnings).toEqual([{ code: "OPEN_LOOP", handle: "E1" }])
+  })
+
+  it("rejects a non-positive axis ratio as DEGENERATE", () => {
+    const { parts, warnings } = detectParts(geometry([ellipse({ axisRatio: 0 })]), OPTS)
+    expect(parts).toEqual([])
+    expect(warnings).toEqual([{ code: "DEGENERATE", handle: "E1" }])
+  })
+
+  it("emits OPEN_LOOP for a lone ARC (an open segment for the R2 stitcher)", () => {
+    const { parts, warnings } = detectParts(geometry([arc()]), OPTS)
+    expect(parts).toEqual([])
+    expect(warnings).toEqual([{ code: "OPEN_LOOP", handle: "A1" }])
+  })
+
+  it("turns a closed non-rational SPLINE into one candidate labeled SPLINE", () => {
+    const { parts, warnings } = detectParts(geometry([spline()]), OPTS)
+    expect(warnings).toEqual([])
+    expect(parts).toHaveLength(1)
+    expect(parts[0]!.sourceEntityType).toBe("SPLINE")
+    expect(signedArea(parts[0]!.polygon)).toBeGreaterThan(0)
+  })
+
+  it("emits OPEN_LOOP for an open (non-closing) evaluable spline", () => {
+    const { parts, warnings } = detectParts(geometry([spline({ closed: false })]), OPTS)
+    expect(parts).toEqual([])
+    expect(warnings).toEqual([{ code: "OPEN_LOOP", handle: "S1" }])
+  })
+
+  it("emits SPLINE_UNSUPPORTED for a rational spline (weights unavailable), never a wrong part", () => {
+    const { parts, warnings } = detectParts(geometry([spline({ rational: true })]), OPTS)
+    expect(parts).toEqual([])
+    expect(warnings).toEqual([{ code: "SPLINE_UNSUPPORTED", handle: "S1" }])
+  })
+
+  it("emits SPLINE_UNSUPPORTED for a periodic spline", () => {
+    const { warnings } = detectParts(geometry([spline({ periodic: true })]), OPTS)
+    expect(warnings).toEqual([{ code: "SPLINE_UNSUPPORTED", handle: "S1" }])
+  })
+
+  it("emits DEGENERATE for a structurally invalid spline (bad knot vector)", () => {
+    const { warnings } = detectParts(geometry([spline({ knots: [0, 0, 1, 1] })]), OPTS)
+    expect(warnings).toEqual([{ code: "DEGENERATE", handle: "S1" }])
+  })
+})
+
+// FT-120 · R2 — loose LINE segments stitched into parts.
+const seg = (handle: string, x1: number, y1: number, x2: number, y2: number): RawEntity => ({
+  kind: "LINE",
+  handle,
+  start: { x: x1, y: y1 },
+  end: { x: x2, y: y2 },
+})
+
+describe("detectParts — stitching (FT-120 · R2)", () => {
+  it("stitches four LINEs into one STITCHED part (no warnings)", () => {
+    const lines = [
+      seg("1", 0, 0, 10, 0),
+      seg("2", 10, 0, 10, 10),
+      seg("3", 10, 10, 0, 10),
+      seg("4", 0, 10, 0, 0),
+    ]
+    const { parts, warnings } = detectParts(geometry(lines), OPTS)
+    expect(warnings).toEqual([])
+    expect(parts).toHaveLength(1)
+    expect(parts[0]!.sourceEntityType).toBe("STITCHED")
+    expect(parts[0]!.sourceEntityHandles).toEqual(["1", "2", "3", "4"])
+    expect(signedArea(parts[0]!.polygon)).toBeGreaterThan(0)
+  })
+
+  it("mixes a closed CIRCLE and a stitched LINE loop in one drawing", () => {
+    const g = geometry([
+      circle({ handle: "C1" }),
+      seg("1", 0, 0, 10, 0),
+      seg("2", 10, 0, 10, 10),
+      seg("3", 10, 10, 0, 10),
+      seg("4", 0, 10, 0, 0),
+    ])
+    const { parts } = detectParts(g, OPTS)
+    expect(parts.map((p) => p.sourceEntityType).sort()).toEqual(["CIRCLE", "STITCHED"])
+  })
+
+  it("leaves a lone LINE as OPEN_LOOP (cannot form a ring)", () => {
+    const { parts, warnings } = detectParts(geometry([seg("1", 0, 0, 10, 0)]), OPTS)
+    expect(parts).toEqual([])
+    expect(warnings).toEqual([{ code: "OPEN_LOOP", handle: "1" }])
   })
 })

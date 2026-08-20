@@ -41,7 +41,67 @@ export interface RawCircle {
   readonly radius: number // mm
 }
 
-export type RawEntity = RawPolyline | RawCircle
+/**
+ * A circular arc — an OPEN segment (never a part on its own); R3 tessellates it (`arcToPolyline`) and
+ * the loop assembler (FT-120 · R2) may stitch it into a ring. Angles are **radians, CCW** — the
+ * `dxf-parser` library already converts the file's group-50/51 degrees to radians (`arc.js`).
+ */
+export interface RawArc {
+  readonly kind: "ARC"
+  readonly handle: string
+  readonly center: RawPoint // mm
+  readonly radius: number // mm
+  readonly startAngle: number // radians, CCW
+  readonly endAngle: number // radians, CCW (may wrap past 2π relative to start)
+}
+
+/**
+ * An ellipse or elliptical arc. A FULL ellipse (start 0 → end 2π) is closed → a part; a partial one is
+ * an open segment. `majorAxis` is the major-axis endpoint **relative to `center`** (a vector, mm);
+ * `axisRatio` = minor/major. `startAngle`/`endAngle` are the parametric angles in **radians** (DXF
+ * group 41/42, native radians — NOT converted by the library).
+ */
+export interface RawEllipse {
+  readonly kind: "ELLIPSE"
+  readonly handle: string
+  readonly center: RawPoint // mm
+  readonly majorAxis: RawPoint // mm, relative to center
+  readonly axisRatio: number // minor/major, 0 < r ≤ 1
+  readonly startAngle: number // radians
+  readonly endAngle: number // radians
+}
+
+/**
+ * A B-spline, preserved AS THE LIBRARY EXPOSES IT — no evaluation here (R3 decides). ⚠️ Known gap:
+ * `dxf-parser@1.1.2` does NOT parse control-point weights (group code 41), so a `rational` spline
+ * arrives with the flag set but no weights and is therefore un-evaluable → R3 emits `SPLINE_UNSUPPORTED`.
+ * `periodic` and fit-point-only splines are likewise unsupported in R1.
+ */
+export interface RawSpline {
+  readonly kind: "SPLINE"
+  readonly handle: string
+  readonly controlPoints: RawPoint[] // mm (may be empty for a fit-point-only spline)
+  readonly fitPoints: RawPoint[] // mm
+  readonly knots: number[]
+  readonly degree: number
+  readonly closed: boolean
+  readonly periodic: boolean
+  readonly rational: boolean // weights unavailable from the library → R3 treats as unsupported
+}
+
+/**
+ * A straight line segment — an OPEN segment, never a part on its own (FT-120 · R2). The loop
+ * assembler stitches many `LINE`s (and `ARC`s) sharing endpoints into a closed ring. This is the most
+ * common real-world outline shape: a drawing exported as loose segments rather than a closed polyline.
+ */
+export interface RawLine {
+  readonly kind: "LINE"
+  readonly handle: string
+  readonly start: RawPoint // mm
+  readonly end: RawPoint // mm
+}
+
+export type RawEntity = RawPolyline | RawCircle | RawArc | RawEllipse | RawSpline | RawLine
 
 /** A DXF entity kind FT-040 does not turn into a part (LINE, ARC, SPLINE, TEXT, …). */
 export interface RawUnsupportedEntity {

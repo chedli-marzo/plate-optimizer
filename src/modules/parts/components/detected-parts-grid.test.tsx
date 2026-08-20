@@ -26,6 +26,7 @@ const part = (id: string): DetectedPartView => ({
   boundingBox: { minX: 0, minY: 0, maxX: 10, maxY: 5 },
   sourceEntityType: "LWPOLYLINE",
   sourceEntityHandle: "A1",
+  sourceEntityHandles: ["A1"],
   createdAt: new Date("2026-07-04T00:00:00.000Z"),
 })
 

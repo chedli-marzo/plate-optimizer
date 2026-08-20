@@ -39,6 +39,7 @@ export interface DetectedPartView {
   readonly boundingBox: BoundingBox
   readonly sourceEntityType: DetectedEntityKind
   readonly sourceEntityHandle: string
+  readonly sourceEntityHandles: readonly string[]
   readonly createdAt: Date
 }
 
@@ -50,6 +51,7 @@ const toView = (row: DetectedPart): DetectedPartView => ({
   boundingBox: row.boundingBox as unknown as BoundingBox,
   sourceEntityType: row.sourceEntityType,
   sourceEntityHandle: row.sourceEntityHandle,
+  sourceEntityHandles: row.sourceEntityHandles,
   createdAt: row.createdAt,
 })
 
@@ -115,6 +117,7 @@ export const createMany =
           boundingBox: p.boundingBox as unknown as Prisma.InputJsonValue,
           sourceEntityType: p.sourceEntityType,
           sourceEntityHandle: p.sourceEntityHandle,
+          sourceEntityHandles: [...p.sourceEntityHandles],
         })),
       })
       return ok(count)

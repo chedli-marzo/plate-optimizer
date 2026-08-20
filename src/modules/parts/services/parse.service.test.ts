@@ -35,6 +35,7 @@ const detectedView: DetectedPartView = {
   boundingBox,
   sourceEntityType: "LWPOLYLINE",
   sourceEntityHandle: "2A",
+  sourceEntityHandles: ["2A"],
   createdAt: new Date(0),
 }
 const confirmedView: ConfirmedPartView = {
@@ -51,7 +52,15 @@ const confirmedView: ConfirmedPartView = {
   updatedAt: new Date(0),
 }
 const drawing: ParsedDrawing = {
-  parts: [{ polygon, boundingBox, sourceEntityType: "LWPOLYLINE", sourceEntityHandle: "2A" }],
+  parts: [
+    {
+      polygon,
+      boundingBox,
+      sourceEntityType: "LWPOLYLINE",
+      sourceEntityHandle: "2A",
+      sourceEntityHandles: ["2A"],
+    },
+  ],
   warnings: [{ code: "UNSUPPORTED_ENTITY", entityType: "LINE", handle: "9F" }],
   normalizedUnit: "mm",
 }

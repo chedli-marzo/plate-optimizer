@@ -504,13 +504,19 @@
       "unsupportedEntity": "Unsupported entity — not detected as a part.",
       "openLoop": "Open loop — the outline doesn't close.",
       "degenerate": "Degenerate shape — can't form a valid part.",
+      "splineUnsupported": "Unsupported spline — rational, periodic, or fit-point splines can't be detected yet.",
+      "ambiguousJunction": "Ambiguous junction — more than two segments meet at a point, so the outline can't be traced automatically.",
+      "innerLoopUnsupported": "Inner loop ignored — holes inside a part aren't supported yet.",
       "detail": "{entityType} · handle {handle}",
       "dismiss": "Dismiss"
     },
     "entity": {
       "lwpolyline": "LWPolyline",
       "polyline": "Polyline",
-      "circle": "Circle"
+      "circle": "Circle",
+      "ellipse": "Ellipse",
+      "spline": "Spline",
+      "stitched": "Stitched"
     },
     "review": {
       "title": "Parts",

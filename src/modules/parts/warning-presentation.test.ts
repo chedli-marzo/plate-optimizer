@@ -3,7 +3,14 @@ import { describe, expect, it } from "vitest"
 import type { ParseWarning } from "./domain/parsed-drawing"
 import { warningPresentation } from "./warning-presentation"
 
-const ALL_CODES: ParseWarning["code"][] = ["UNSUPPORTED_ENTITY", "OPEN_LOOP", "DEGENERATE"]
+const ALL_CODES: ParseWarning["code"][] = [
+  "UNSUPPORTED_ENTITY",
+  "OPEN_LOOP",
+  "DEGENERATE",
+  "SPLINE_UNSUPPORTED",
+  "AMBIGUOUS_JUNCTION",
+  "INNER_LOOP_UNSUPPORTED",
+]
 
 describe("warningPresentation", () => {
   it("has a presentation for every warning code", () => {

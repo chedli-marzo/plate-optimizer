@@ -2,12 +2,19 @@ import { describe, expect, it } from "vitest"
 
 import type { Point, Polygon } from "../domain/geometry"
 import {
+  arcToPolyline,
+  bsplineToPolyline,
   circleToPolygon,
   closesWithinTolerance,
   collapseDuplicatePoints,
   computeBoundingBox,
+  ellipseToPolygon,
+  ellipticalArcToPolyline,
   ensureCcw,
   EPSILON,
+  isSimplePolygon,
+  pointInPolygon,
+  segmentsIntersect,
   signedArea,
 } from "./geometry-ops"
 
@@ -157,5 +164,140 @@ describe("circleToPolygon", () => {
   it("floors `segments` to 3 (a mis-set env can never yield a 1-/2-gon)", () => {
     expect(circleToPolygon(center, 10, 1)).toHaveLength(3)
     expect(circleToPolygon(center, 10, 2)).toHaveLength(3)
+  })
+})
+
+describe("arcToPolyline", () => {
+  const center: Point = { x: 0, y: 0 }
+
+  it("keeps every point on the arc radius and preserves exact endpoints", () => {
+    const chain = arcToPolyline(center, 10, 0, Math.PI / 2, 16)
+    for (const p of chain) expect(radiusFrom(center, p)).toBeCloseTo(10)
+    expect(chain[0]!.x).toBeCloseTo(10)
+    expect(chain[0]!.y).toBeCloseTo(0)
+    expect(chain[chain.length - 1]!.x).toBeCloseTo(0)
+    expect(chain[chain.length - 1]!.y).toBeCloseTo(10)
+  })
+
+  it("takes the short CCW arc when the sweep wraps past 0", () => {
+    // start ≈ 350°, end ≈ 10° → a 20° arc, never the 340° reflex.
+    const chain = arcToPolyline(center, 10, (350 * Math.PI) / 180, (10 * Math.PI) / 180, 36)
+    // A 20° arc chord stays in the +X half; no point should reach the −X side.
+    for (const p of chain) expect(p.x).toBeGreaterThan(0)
+    expect(chain[0]!.y).toBeCloseTo(10 * Math.sin((350 * Math.PI) / 180))
+    expect(chain[chain.length - 1]!.y).toBeCloseTo(10 * Math.sin((10 * Math.PI) / 180))
+  })
+
+  it("floors the step count so even a tiny arc yields ≥ 2 segments (≥ 3 points)", () => {
+    expect(arcToPolyline(center, 10, 0, 0.001, 4).length).toBeGreaterThanOrEqual(3)
+  })
+})
+
+describe("ellipseToPolygon", () => {
+  const center: Point = { x: 0, y: 0 }
+
+  it("produces a CCW ring whose bbox matches the axes (2·major × 2·minor)", () => {
+    const ring = ellipseToPolygon(center, { x: 20, y: 0 }, 0.5, 64)
+    expect(signedArea(ring)).toBeGreaterThan(0)
+    const bb = computeBoundingBox(ring)
+    expect(bb.maxX - bb.minX).toBeCloseTo(40) // 2 × major (20)
+    expect(bb.maxY - bb.minY).toBeCloseTo(20) // 2 × minor (20 × 0.5)
+  })
+
+  it("starts at the major-axis tip and returns `segments` vertices (no repeated first)", () => {
+    const ring = ellipseToPolygon(center, { x: 20, y: 0 }, 0.5, 12)
+    expect(ring).toHaveLength(12)
+    expect(ring[0]!.x).toBeCloseTo(20)
+    expect(ring[0]!.y).toBeCloseTo(0)
+  })
+})
+
+describe("bsplineToPolyline (non-rational de Boor)", () => {
+  // Degree-1 clamped B-spline interpolates its control polygon.
+  const ctrl: Polygon = [
+    { x: 0, y: 0 },
+    { x: 10, y: 0 },
+    { x: 10, y: 10 },
+  ]
+  const knots = [0, 0, 0.5, 1, 1] // length = n(3) + degree(1) + 1
+
+  it("evaluates a degree-1 spline along its control polygon, endpoints pinned", () => {
+    const chain = bsplineToPolyline(ctrl, knots, 1, 32)!
+    expect(chain).not.toBeNull()
+    expect(chain[0]!.x).toBeCloseTo(0)
+    expect(chain[0]!.y).toBeCloseTo(0)
+    const last = chain[chain.length - 1]!
+    expect(last.x).toBeCloseTo(10)
+    expect(last.y).toBeCloseTo(10)
+  })
+
+  it("returns null for a structurally invalid definition (bad knot count / low degree)", () => {
+    expect(bsplineToPolyline(ctrl, [0, 0, 1, 1], 1, 8)).toBeNull() // wrong knot length
+    expect(bsplineToPolyline(ctrl, knots, 0, 8)).toBeNull() // degree < 1
+    expect(bsplineToPolyline([{ x: 0, y: 0 }], [0, 0], 1, 8)).toBeNull() // too few control points
+  })
+})
+
+describe("segmentsIntersect", () => {
+  it("detects a proper crossing", () => {
+    expect(
+      segmentsIntersect({ x: 0, y: 0 }, { x: 10, y: 10 }, { x: 0, y: 10 }, { x: 10, y: 0 }),
+    ).toBe(true)
+  })
+  it("is false for disjoint segments", () => {
+    expect(segmentsIntersect({ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 0, y: 5 }, { x: 1, y: 5 })).toBe(
+      false,
+    )
+  })
+  it("detects a shared endpoint (touch)", () => {
+    expect(segmentsIntersect({ x: 0, y: 0 }, { x: 5, y: 0 }, { x: 5, y: 0 }, { x: 5, y: 5 })).toBe(
+      true,
+    )
+  })
+})
+
+describe("isSimplePolygon", () => {
+  it("accepts a convex square", () => {
+    expect(
+      isSimplePolygon([
+        { x: 0, y: 0 },
+        { x: 10, y: 0 },
+        { x: 10, y: 10 },
+        { x: 0, y: 10 },
+      ]),
+    ).toBe(true)
+  })
+  it("rejects a self-intersecting bowtie", () => {
+    expect(
+      isSimplePolygon([
+        { x: 0, y: 0 },
+        { x: 10, y: 0 },
+        { x: 0, y: 10 },
+        { x: 10, y: 10 },
+      ]),
+    ).toBe(false)
+  })
+})
+
+describe("pointInPolygon", () => {
+  const square: Polygon = [
+    { x: 0, y: 0 },
+    { x: 10, y: 0 },
+    { x: 10, y: 10 },
+    { x: 0, y: 10 },
+  ]
+  it("is true for an interior point, false for an exterior one", () => {
+    expect(pointInPolygon({ x: 5, y: 5 }, square)).toBe(true)
+    expect(pointInPolygon({ x: 15, y: 5 }, square)).toBe(false)
+  })
+})
+
+describe("ellipticalArcToPolyline", () => {
+  it("returns an open chain with exact endpoints over the sweep", () => {
+    const chain = ellipticalArcToPolyline({ x: 0, y: 0 }, { x: 20, y: 0 }, 0.5, 0, Math.PI, 32)
+    expect(chain[0]!.x).toBeCloseTo(20) // t=0 → major-axis tip
+    expect(chain[0]!.y).toBeCloseTo(0)
+    expect(chain[chain.length - 1]!.x).toBeCloseTo(-20) // t=π → opposite tip
+    expect(chain[chain.length - 1]!.y).toBeCloseTo(0)
   })
 })
