@@ -233,7 +233,10 @@ export default async function ProjectOverviewPage({
 
   // The hero's primary action for a DONE job (rendered exactly once). FT-100: PDF reports are Pro-only,
   // so a Free user sees an upgrade link to /dashboard/billing instead of a download that would 403.
-  const canReports = PLAN_LIMITS[await billingService.getPlan(user.id)].reports
+  // FT-170: ACCURATE nesting is likewise Pro-only — the plan is read once here for both entitlements.
+  const plan = await billingService.getPlan(user.id)
+  const canReports = PLAN_LIMITS[plan].reports
+  const canAccurateNesting = PLAN_LIMITS[plan].accurateNesting
   const reportLink =
     isDone && latestJob ? (
       canReports ? (
@@ -402,7 +405,12 @@ export default async function ProjectOverviewPage({
         description={tNesting("run.description")}
         icon={LayoutGrid}
       >
-        <NestControl projectId={project.id} action={runNestingAction} disabled={nestingDisabled} />
+        <NestControl
+          projectId={project.id}
+          action={runNestingAction}
+          disabled={nestingDisabled}
+          accurateEnabled={canAccurateNesting}
+        />
         {latestResult.ok ? (
           <>
             <NestingJobSummary job={summary} estimatedCost={estimatedCost} />

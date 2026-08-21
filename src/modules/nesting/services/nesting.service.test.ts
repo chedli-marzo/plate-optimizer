@@ -90,6 +90,7 @@ const build = (
     maxParts?: number
     stock?: readonly StockFormatRow[]
     stockError?: boolean
+    accurateEntitled?: boolean
   } & Record<string, unknown> = {},
 ) => {
   const txJobs = {
@@ -162,6 +163,14 @@ const build = (
     now: () => NOW,
     withTransaction,
     stock,
+    // FT-170 — inject an entitlement port only when the test opts in; absence ⇒ ACCURATE ungated.
+    usageLimits:
+      over.accurateEntitled === undefined
+        ? undefined
+        : {
+            checkRunQuota: vi.fn().mockResolvedValue(ok(undefined)),
+            canUseAccurateNesting: vi.fn().mockResolvedValue(over.accurateEntitled),
+          },
   })
 
   return { service, jobs, txJobs, sheets, txSheets, projects, parts, parameters, withTransaction }
@@ -514,6 +523,34 @@ describe("run — FT-170 mode selection", () => {
     expect(res.ok).toBe(false)
     if (!res.ok) expect(res.error.code).toBe("TOO_COMPLEX")
     expect(txJobs.create).not.toHaveBeenCalled()
+  })
+
+  it("rejects ACCURATE without the Pro entitlement (ACCURATE_REQUIRES_PRO, no job)", async () => {
+    const { service, txJobs } = build({ accurateEntitled: false })
+
+    const res = await service.run(USER, PROJECT, "ACCURATE")
+
+    expect(res.ok).toBe(false)
+    if (!res.ok) expect(res.error.code).toBe("ACCURATE_REQUIRES_PRO")
+    expect(txJobs.create).not.toHaveBeenCalled()
+  })
+
+  it("allows ACCURATE for an entitled (Pro) user", async () => {
+    const { service, txJobs } = build({ accurateEntitled: true })
+
+    const res = await service.run(USER, PROJECT, "ACCURATE")
+
+    expect(res.ok).toBe(true)
+    expect(txJobs.create.mock.calls[0]![0].mode).toBe("ACCURATE")
+  })
+
+  it("never gates FAST on the entitlement", async () => {
+    const { service, txJobs } = build({ accurateEntitled: false })
+
+    const res = await service.run(USER, PROJECT, "FAST")
+
+    expect(res.ok).toBe(true)
+    expect(txJobs.create.mock.calls[0]![0].mode).toBe("FAST")
   })
 })
 

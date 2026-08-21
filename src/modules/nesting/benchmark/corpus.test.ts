@@ -1,21 +1,25 @@
 import { describe, expect, it } from "vitest"
 
-import { BENCHMARK_CORPUS } from "./corpus"
+import { BENCHMARK_CORPUS, TRUE_SHAPE_CORPUS } from "./corpus"
 
 /**
- * Corpus integrity (FT-140) — guards the invariants the harness relies on: non-empty, unique names, valid
- * parts, and every part fits the usable sheet in some orientation so a set never trips `PART_TOO_LARGE`
- * (which would make the benchmark measure a failed run instead of a layout).
+ * Corpus integrity (FT-140/FT-170) — guards the invariants the harness relies on: non-empty, unique names,
+ * valid parts, and every part fits the usable sheet in some orientation so a set never trips
+ * `PART_TOO_LARGE` (which would make the benchmark measure a failed run instead of a layout). Both the FAST
+ * baseline corpus and the FT-170 true-shape comparison corpus must hold the invariants.
  */
-describe("BENCHMARK_CORPUS", () => {
+describe.each([
+  ["BENCHMARK_CORPUS", BENCHMARK_CORPUS],
+  ["TRUE_SHAPE_CORPUS", TRUE_SHAPE_CORPUS],
+] as const)("%s", (_name, corpus) => {
   it("is non-empty with unique set names", () => {
-    expect(BENCHMARK_CORPUS.length).toBeGreaterThan(0)
-    const names = BENCHMARK_CORPUS.map((s) => s.name)
+    expect(corpus.length).toBeGreaterThan(0)
+    const names = corpus.map((s) => s.name)
     expect(new Set(names).size).toBe(names.length)
   })
 
   it("every part is valid and fits the usable sheet in some orientation", () => {
-    for (const set of BENCHMARK_CORPUS) {
+    for (const set of corpus) {
       const { sheetWidth, sheetHeight, edgeMargin } = set.parameters
       const usableW = sheetWidth - 2 * edgeMargin
       const usableH = sheetHeight - 2 * edgeMargin

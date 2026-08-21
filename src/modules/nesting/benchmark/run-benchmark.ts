@@ -47,7 +47,11 @@ const round = (n: number, d: number): number => {
 }
 
 /** Nest one set through the pure pipeline — mirrors `NestingService.run`'s pack/measure steps exactly. */
-const runSet = (set: BenchmarkSet, strategy: NestingStrategy): BenchmarkSetResult => {
+const runSet = (
+  set: BenchmarkSet,
+  strategy: NestingStrategy,
+  algorithmVersion: string,
+): BenchmarkSetResult => {
   const { parameters: p } = set
   // The packer receives the USABLE rect (service insets by edgeMargin); metrics divide by the FULL sheet.
   const usableW = p.sheetWidth - 2 * p.edgeMargin
@@ -57,7 +61,7 @@ const runSet = (set: BenchmarkSet, strategy: NestingStrategy): BenchmarkSetResul
     parts: set.parts,
     parameters: p,
     sheet: { width: usableW, height: usableH },
-    algorithmVersion: ALGORITHM_VERSION,
+    algorithmVersion,
   })
 
   const metrics = computeMetrics({
@@ -86,13 +90,16 @@ const runSet = (set: BenchmarkSet, strategy: NestingStrategy): BenchmarkSetResul
 /**
  * Run the whole corpus into a versioned, deterministic report. `strategy` defaults to the shipped
  * `rectanglePackingStrategy` (multi-start, `fast-v2`); passing a single-ordering strategy lets a test
- * compare it against the `fast-v1` behaviour (the FT-150 usefulness proof).
+ * compare it against the `fast-v1` behaviour (the FT-150 usefulness proof), and passing
+ * `polygonNestingStrategy` + `ACCURATE_ALGORITHM_VERSION` measures ACCURATE true-shape (FT-170). The
+ * report is tagged with `algorithmVersion` so each packer's baseline is self-describing.
  */
 export const runBenchmark = (
   corpus: readonly BenchmarkSet[] = BENCHMARK_CORPUS,
   strategy: NestingStrategy = rectanglePackingStrategy,
+  algorithmVersion: string = ALGORITHM_VERSION,
 ): BenchmarkReport => {
-  const sets = corpus.map((set) => runSet(set, strategy))
+  const sets = corpus.map((set) => runSet(set, strategy, algorithmVersion))
   const totalSheets = sets.reduce((sum, s) => sum + s.sheets, 0)
   const meanUtilization =
     sets.length > 0 ? round(sets.reduce((sum, s) => sum + s.utilization, 0) / sets.length, 4) : 0
@@ -106,7 +113,7 @@ export const runBenchmark = (
       : null
 
   return {
-    algorithmVersion: ALGORITHM_VERSION,
+    algorithmVersion,
     sets,
     aggregate: { totalSheets, meanUtilization, totalCost },
   }

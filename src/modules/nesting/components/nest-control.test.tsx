@@ -17,10 +17,16 @@ const PROJECT_ID = "proj1234567890abcdefghijkl"
 const renderControl = (
   action: (input: { projectId: string; mode: "FAST" | "ACCURATE" }) => Promise<NestRunResult>,
   disabled = false,
+  accurateEnabled = true,
 ) =>
   render(
     <NextIntlClientProvider locale="en" messages={messages}>
-      <NestControl projectId={PROJECT_ID} action={action} disabled={disabled} />
+      <NestControl
+        projectId={PROJECT_ID}
+        action={action}
+        disabled={disabled}
+        accurateEnabled={accurateEnabled}
+      />
     </NextIntlClientProvider>,
   )
 
@@ -56,6 +62,23 @@ describe("NestControl", () => {
 
     await waitFor(() =>
       expect(action).toHaveBeenCalledWith({ projectId: PROJECT_ID, mode: "ACCURATE" }),
+    )
+  })
+
+  it("locks ACCURATE (disabled + Pro badge) when the plan isn't entitled (FT-170)", async () => {
+    const action = vi.fn(async () => ({ ok: true }) as NestRunResult)
+    renderControl(action, false, false)
+
+    const accurate = screen.getByRole("radio", { name: /Accurate/ }) as HTMLButtonElement
+    expect(accurate.disabled).toBe(true)
+    expect(screen.getByText("Pro")).toBeTruthy()
+
+    // Clicking it does nothing; a run still goes out as FAST.
+    const user = userEvent.setup()
+    await user.click(accurate)
+    await user.click(screen.getByRole("button", { name: "Nest parts" }))
+    await waitFor(() =>
+      expect(action).toHaveBeenCalledWith({ projectId: PROJECT_ID, mode: "FAST" }),
     )
   })
 

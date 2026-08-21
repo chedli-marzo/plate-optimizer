@@ -36,10 +36,13 @@ export function NestControl({
   projectId,
   action,
   disabled,
+  accurateEnabled = true,
 }: {
   projectId: string
   action: (input: { projectId: string; mode: NestMode }) => Promise<NestRunResult>
   disabled: boolean
+  /** FT-170 — ACCURATE is a Pro entitlement; when false the mode is shown locked (server also enforces). */
+  accurateEnabled?: boolean
 }) {
   const t = useTranslations("nesting")
   const router = useRouter()
@@ -70,24 +73,34 @@ export function NestControl({
         aria-label={t("run.mode.label")}
         className="inline-flex w-fit rounded-md border border-border p-0.5"
       >
-        {modes.map((m) => (
-          <button
-            key={m}
-            type="button"
-            role="radio"
-            aria-checked={mode === m}
-            disabled={isPending}
-            onClick={() => setMode(m)}
-            className={cn(
-              "rounded px-3 py-1 text-sm font-medium transition-colors",
-              mode === m
-                ? "bg-primary text-primary-foreground"
-                : "text-muted-foreground hover:text-foreground",
-            )}
-          >
-            {t(m === "FAST" ? "run.mode.fast" : "run.mode.accurate")}
-          </button>
-        ))}
+        {modes.map((m) => {
+          const locked = m === "ACCURATE" && !accurateEnabled
+          return (
+            <button
+              key={m}
+              type="button"
+              role="radio"
+              aria-checked={mode === m}
+              disabled={isPending || locked}
+              title={locked ? t("run.mode.proHint") : undefined}
+              onClick={() => setMode(m)}
+              className={cn(
+                "flex items-center gap-1.5 rounded px-3 py-1 text-sm font-medium transition-colors",
+                mode === m
+                  ? "bg-primary text-primary-foreground"
+                  : "text-muted-foreground hover:text-foreground",
+                locked && "cursor-not-allowed opacity-60 hover:text-muted-foreground",
+              )}
+            >
+              {t(m === "FAST" ? "run.mode.fast" : "run.mode.accurate")}
+              {locked ? (
+                <span className="rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-600 dark:text-amber-400">
+                  {t("run.mode.proBadge")}
+                </span>
+              ) : null}
+            </button>
+          )
+        })}
       </div>
       <p className="text-xs text-muted-foreground">
         {t(mode === "FAST" ? "run.mode.fastHint" : "run.mode.accurateHint")}

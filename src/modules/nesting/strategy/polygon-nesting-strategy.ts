@@ -36,7 +36,7 @@ import type { NestingParametersValues } from "../constants/default-nesting-param
 import { ORDERINGS, orderBy, type OrderedItem, type OrderingName } from "./ordering"
 
 /** Grid pitch (mm/cell) — the accuracy↔cost knob that pins `accurate-v1`. Finer ⇒ tighter but slower. */
-export const RASTER_RESOLUTION_MM = 2
+export const RASTER_RESOLUTION_MM = 4
 /** `FREE` rotation granularity (degrees) — 24 orientations (0, 15, …, 345). Part of the `accurate-v1` id. */
 export const FREE_ROTATION_STEP_DEG = 15
 
@@ -82,25 +82,34 @@ const rasterizeMask = (
 
   const filled = new Uint8Array(wCells * hCells)
   const n = rotated.length
-  for (let cy = 0; cy < hCells; cy++) {
-    const yc = box.minY + (cy + 0.5) * res
-    // Scanline crossings (half-open y-rule avoids double-counting shared vertices).
+  // Scanline x-crossings of the polygon at height `y` (half-open y-rule avoids double-counting vertices).
+  const crossingsAt = (y: number): number[] => {
     const xs: number[] = []
     for (let i = 0; i < n; i++) {
       const a = rotated[i]!
       const b = rotated[(i + 1) % n]!
-      if ((a.y <= yc && yc < b.y) || (b.y <= yc && yc < a.y)) {
-        xs.push(a.x + ((yc - a.y) / (b.y - a.y)) * (b.x - a.x))
+      if ((a.y <= y && y < b.y) || (b.y <= y && y < a.y)) {
+        xs.push(a.x + ((y - a.y) / (b.y - a.y)) * (b.x - a.x))
       }
     }
-    if (xs.length < 2) continue
-    xs.sort((p, q) => p - q)
-    for (let k = 0; k + 1 < xs.length; k += 2) {
-      let cxStart = Math.ceil((xs[k]! - box.minX) / res - 0.5)
-      let cxEnd = Math.floor((xs[k + 1]! - box.minX) / res - 0.5)
-      if (cxStart < 0) cxStart = 0
-      if (cxEnd > wCells - 1) cxEnd = wCells - 1
-      for (let cx = cxStart; cx <= cxEnd; cx++) filled[cy * wCells + cx] = 1
+    return xs.sort((p, q) => p - q)
+  }
+  for (let cy = 0; cy < hCells; cy++) {
+    // CONSERVATIVE rasterization: a cell is filled if the polygon overlaps it at all (superset of the true
+    // shape), so two non-colliding placements can never overlap. Sample the row's y-extremes + centre and
+    // round the x-spans OUTWARD to whole cells. (Exact for convex parts — triangles/rects/discs; a deeply
+    // concave mid-row bulge could be under-covered, acceptable for accurate-v1.)
+    const lo = box.minY + cy * res
+    const hi = box.minY + (cy + 1) * res
+    for (const y of [lo + EPS, (lo + hi) / 2, hi - EPS]) {
+      const xs = crossingsAt(y)
+      for (let k = 0; k + 1 < xs.length; k += 2) {
+        let cxStart = Math.floor((xs[k]! - box.minX) / res)
+        let cxEnd = Math.ceil((xs[k + 1]! - box.minX) / res) - 1
+        if (cxStart < 0) cxStart = 0
+        if (cxEnd > wCells - 1) cxEnd = wCells - 1
+        for (let cx = cxStart; cx <= cxEnd; cx++) filled[cy * wCells + cx] = 1
+      }
     }
   }
 
