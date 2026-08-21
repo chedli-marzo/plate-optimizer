@@ -405,6 +405,13 @@
       "button": "Imbriquer les pièces",
       "running": "Imbrication…",
       "disabledHint": "Confirmez au moins une pièce avant de pouvoir imbriquer.",
+      "mode": {
+        "label": "Mode d'imbrication",
+        "fast": "Rapide",
+        "accurate": "Précis",
+        "fastHint": "Imbrication par rectangle englobant — la plus rapide, idéale pour les pièces rectangulaires.",
+        "accurateHint": "Imbrication à la forme réelle — imbrique plus serré les pièces concaves et rondes, mais plus lente."
+      },
       "empty": "Ce projet n'a pas encore été imbriqué.",
       "summary": {
         "title": "Dernier résultat d'imbrication",

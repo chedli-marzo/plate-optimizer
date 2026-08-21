@@ -10,6 +10,11 @@
 // fewest-sheets plan, so the packing OUTPUT can change vs the single-ordering fast-v1. Old jobs keep
 // "fast-v1" and stay reproducible; new jobs record "fast-v2" + the winning `ordering`.
 export const ALGORITHM_VERSION = "fast-v2" as const
+// accurate-v1 (FT-170): the ACCURATE true-shape packer (`polygonNestingStrategy`) — deterministic raster
+// bottom-left at a fixed grid pitch + rotation set. A SEPARATE version namespace from FAST: an ACCURATE
+// job records this, a FAST job still records ALGORITHM_VERSION. Changing the raster resolution or rotation
+// step is an output change ⇒ bump to accurate-v2. The mode's strategy+version pair is wired in the DI root.
+export const ACCURATE_ALGORITHM_VERSION = "accurate-v1" as const
 // v2 (FT-130): SnapshotPart carries the part's material + thickness, so the part-driven weight metric is
 // reproducible from the snapshot alone.
 // v3 (FT-160): the snapshot records the winning stock `format` + all `candidates`, and `parameters`

@@ -9,8 +9,17 @@ import { z } from "zod"
  */
 const cuid = z.cuid({ message: "validation.idInvalid" })
 
-/** `POST /api/nesting` body — run a nesting job for one project (the service reads its parts/params). */
-export const runNestingSchema = z.object({ projectId: cuid }).strip()
+/**
+ * `POST /api/nesting` body — run a nesting job for one project (the service reads its parts/params).
+ * `mode` (FT-170) selects the packer: `FAST` bbox (default) or `ACCURATE` true-shape; it defaults so an
+ * older client that sends only `projectId` still runs FAST.
+ */
+export const runNestingSchema = z
+  .object({
+    projectId: cuid,
+    mode: z.enum(["FAST", "ACCURATE"]).default("FAST"),
+  })
+  .strip()
 
 /** `GET /api/nesting/[id]` path param — poll one job. */
 export const jobIdSchema = z.object({ id: cuid }).strip()

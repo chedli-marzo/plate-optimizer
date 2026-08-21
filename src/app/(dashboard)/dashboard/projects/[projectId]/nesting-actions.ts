@@ -48,8 +48,14 @@ export type RunNestingResult =
 const formatStockGroups = (groups: readonly StockGroup[]): string =>
   groups.map((g) => `${g.material} ${g.thickness} mm`).join(", ")
 
-/** Run a nesting job for a project. The service reads the confirmed parts + parameters server-side. */
-export async function runNestingAction(input: { projectId: string }): Promise<RunNestingResult> {
+/**
+ * Run a nesting job for a project. The service reads the confirmed parts + parameters server-side.
+ * `mode` (FT-170) is optional and defaults to FAST via the schema, so it stays backward-compatible.
+ */
+export async function runNestingAction(input: {
+  projectId: string
+  mode?: "FAST" | "ACCURATE"
+}): Promise<RunNestingResult> {
   // May redirect to /login when unauthenticated — intentionally outside the try/catch.
   const session = await requireUser()
 
@@ -58,7 +64,11 @@ export async function runNestingAction(input: { projectId: string }): Promise<Ru
     return { ok: false, error: { key: parsed.error.issues[0]?.message ?? GENERIC } }
 
   try {
-    const result = await nestingService.run(session.user.id, parsed.data.projectId)
+    const result = await nestingService.run(
+      session.user.id,
+      parsed.data.projectId,
+      parsed.data.mode,
+    )
     if (!result.ok) {
       logger.warn("nesting run rejected", {
         event: "nesting_run_rejected",

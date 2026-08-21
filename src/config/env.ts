@@ -78,6 +78,10 @@ const serverSchema = z
     // with TOO_COMPLEX before packing. Injected into `NestingService` at the DI call site; never read
     // inside the module.
     MAX_NESTING_PARTS: z.coerce.number().int().positive().default(5_000),
+    // ACCURATE-mode work cap (FT-170) — true-shape raster packing is heavier than FAST bbox packing, so a
+    // synchronous ACCURATE run gets a LOWER placement cap to stay inside the timeout. Over the cap ⇒
+    // TOO_COMPLEX before packing. Injected per-mode into `NestingService` at the DI call site.
+    MAX_ACCURATE_PARTS: z.coerce.number().int().positive().default(500),
     // Stripe billing (FT-100 · ADR-003). Secret, server-side only. Stripe-hosted Checkout means NO
     // publishable key is needed on the client (we redirect to a server-created Checkout URL). Placeholder
     // defaults let dev/test/CI + a local production build boot with no real keys (the `STORAGE_*` /

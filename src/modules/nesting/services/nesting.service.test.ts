@@ -6,6 +6,7 @@ import { err, ok } from "@/server/result"
 import { DEFAULT_NESTING_PARAMETERS } from "../constants/default-nesting-parameters"
 import type { NestingParametersValues } from "../constants/default-nesting-parameters"
 import type { NestingJobView } from "../repositories/nesting-job.repository"
+import { polygonNestingStrategy } from "../strategy/polygon-nesting-strategy"
 import { rectanglePackingStrategy } from "../strategy/rectangle-packing-strategy"
 import { createNestingService, type ConfirmedPartRow, type StockFormatRow } from "./nesting.service"
 
@@ -146,9 +147,19 @@ const build = (
     parts,
     parameters,
     projects,
-    strategy: rectanglePackingStrategy,
+    modes: {
+      FAST: {
+        strategy: rectanglePackingStrategy,
+        algorithmVersion: "fast-v2",
+        maxParts: over.maxParts ?? 5000,
+      },
+      ACCURATE: {
+        strategy: polygonNestingStrategy,
+        algorithmVersion: "accurate-v1",
+        maxParts: over.maxParts ?? 5000,
+      },
+    },
     now: () => NOW,
-    maxParts: over.maxParts ?? 5000,
     withTransaction,
     stock,
   })
@@ -465,6 +476,44 @@ describe("run — happy path", () => {
     const cb = b.txJobs.create.mock.calls[0]![0]
     expect(ca.utilization).toBe(cb.utilization)
     expect(ca.sheetsRequired).toBe(cb.sheetsRequired)
+  })
+})
+
+describe("run — FT-170 mode selection", () => {
+  it("defaults to FAST — persists mode FAST + a fast-v2 snapshot", async () => {
+    const { service, txJobs } = build()
+
+    const res = await service.run(USER, PROJECT)
+
+    expect(res.ok).toBe(true)
+    const args = txJobs.create.mock.calls[0]![0]
+    expect(args.mode).toBe("FAST")
+    expect(args.snapshot.strategy).toBe("FAST")
+    expect(args.snapshot.algorithmVersion).toBe("fast-v2")
+  })
+
+  it("runs the ACCURATE true-shape packer when mode is ACCURATE — persists mode + accurate-v1 snapshot", async () => {
+    const { service, txJobs } = build()
+
+    const res = await service.run(USER, PROJECT, "ACCURATE")
+
+    expect(res.ok).toBe(true)
+    const args = txJobs.create.mock.calls[0]![0]
+    expect(args.mode).toBe("ACCURATE")
+    expect(args.snapshot.strategy).toBe("ACCURATE")
+    expect(args.snapshot.algorithmVersion).toBe("accurate-v1")
+    expect(args.sheetsRequired).toBeGreaterThanOrEqual(1)
+  })
+
+  it("applies the requested mode's own work cap (TOO_COMPLEX)", async () => {
+    // Cap = 2; three placements exceed it before any packing, regardless of mode.
+    const { service, txJobs } = build({ parts: [partRow("p1", 50, 50, 3)], maxParts: 2 })
+
+    const res = await service.run(USER, PROJECT, "ACCURATE")
+
+    expect(res.ok).toBe(false)
+    if (!res.ok) expect(res.error.code).toBe("TOO_COMPLEX")
+    expect(txJobs.create).not.toHaveBeenCalled()
   })
 })
 

@@ -15,7 +15,7 @@ afterEach(cleanup)
 const PROJECT_ID = "proj1234567890abcdefghijkl"
 
 const renderControl = (
-  action: (input: { projectId: string }) => Promise<NestRunResult>,
+  action: (input: { projectId: string; mode: "FAST" | "ACCURATE" }) => Promise<NestRunResult>,
   disabled = false,
 ) =>
   render(
@@ -33,15 +33,30 @@ describe("NestControl", () => {
     expect(action).not.toHaveBeenCalled()
   })
 
-  it("runs the action with { projectId } and refreshes on success", async () => {
+  it("runs the action with the default FAST mode and refreshes on success", async () => {
     const action = vi.fn(async () => ({ ok: true }) as NestRunResult)
     const user = userEvent.setup()
     renderControl(action)
 
     await user.click(screen.getByRole("button", { name: "Nest parts" }))
 
-    await waitFor(() => expect(action).toHaveBeenCalledWith({ projectId: PROJECT_ID }))
+    await waitFor(() =>
+      expect(action).toHaveBeenCalledWith({ projectId: PROJECT_ID, mode: "FAST" }),
+    )
     await waitFor(() => expect(refresh).toHaveBeenCalled())
+  })
+
+  it("runs the action with ACCURATE after selecting the Accurate mode (FT-170)", async () => {
+    const action = vi.fn(async () => ({ ok: true }) as NestRunResult)
+    const user = userEvent.setup()
+    renderControl(action)
+
+    await user.click(screen.getByRole("radio", { name: "Accurate" }))
+    await user.click(screen.getByRole("button", { name: "Nest parts" }))
+
+    await waitFor(() =>
+      expect(action).toHaveBeenCalledWith({ projectId: PROJECT_ID, mode: "ACCURATE" }),
+    )
   })
 
   it("renders the localized error on a !ok result (and still refreshes)", async () => {
