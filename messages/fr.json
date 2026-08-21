@@ -474,6 +474,19 @@
       "reset": "Réinitialiser la vue",
       "sheetTablist": "Sélection de la tôle",
       "invalidData": "Données de découpe invalides."
+    },
+    "comparison": {
+      "title": "Comparaison des formats de tôle",
+      "description": "Tous les formats de tôle envisagés pour ce calcul, du moins cher au plus cher. Le format retenu utilise le moins de tôles au coût matière le plus bas.",
+      "chosen": "Retenu",
+      "size": "{width} × {height} mm",
+      "columns": {
+        "format": "Format",
+        "size": "Dimensions",
+        "sheets": "Tôles",
+        "utilization": "Utilisation",
+        "cost": "Coût"
+      }
     }
   },
   "parts": {

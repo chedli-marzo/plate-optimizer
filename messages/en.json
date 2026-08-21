@@ -474,6 +474,19 @@
       "reset": "Reset view",
       "sheetTablist": "Sheet selection",
       "invalidData": "Invalid cutting data."
+    },
+    "comparison": {
+      "title": "Sheet format comparison",
+      "description": "Every stock format considered for this run, cheapest first. The chosen format uses the fewest sheets at the lowest material cost.",
+      "chosen": "Chosen",
+      "size": "{width} × {height} mm",
+      "columns": {
+        "format": "Format",
+        "size": "Size",
+        "sheets": "Sheets",
+        "utilization": "Utilization",
+        "cost": "Cost"
+      }
     }
   },
   "parts": {
