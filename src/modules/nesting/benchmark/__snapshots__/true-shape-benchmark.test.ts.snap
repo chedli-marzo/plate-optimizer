@@ -1,0 +1,32 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`true-shape (ACCURATE) benchmark > matches the committed accurate-v1 baseline 1`] = `
+{
+  "aggregate": {
+    "meanUtilization": 0.6294,
+    "totalCost": 200,
+    "totalSheets": 4,
+  },
+  "algorithmVersion": "accurate-v1",
+  "sets": [
+    {
+      "cost": 100,
+      "name": "triangles-large",
+      "parts": 1,
+      "placements": 12,
+      "sheets": 2,
+      "utilization": 0.665,
+      "wastePercent": 33.5,
+    },
+    {
+      "cost": 100,
+      "name": "triangles-small",
+      "parts": 1,
+      "placements": 24,
+      "sheets": 2,
+      "utilization": 0.5938,
+      "wastePercent": 40.63,
+    },
+  ],
+}
+`;

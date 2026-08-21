@@ -18,11 +18,13 @@ export interface PlanLimits {
   readonly maxRunsPerMonth: number | null
   /** Whether the plan may generate/download PDF reports. */
   readonly reports: boolean
+  /** Whether the plan may run ACCURATE true-shape nesting (FT-170); FAST is always available. */
+  readonly accurateNesting: boolean
 }
 
 export const PLAN_LIMITS: Record<PlanTier, PlanLimits> = {
-  FREE: { maxProjects: 3, maxRunsPerMonth: 10, reports: false },
-  PRO: { maxProjects: null, maxRunsPerMonth: null, reports: true },
+  FREE: { maxProjects: 3, maxRunsPerMonth: 10, reports: false, accurateNesting: false },
+  PRO: { maxProjects: null, maxRunsPerMonth: null, reports: true, accurateNesting: true },
 }
 
 /** Display price for the Pro plan (the real charge is the Stripe Price behind `STRIPE_PRICE_PRO`). */

@@ -12,10 +12,13 @@ import {
 import { bindSubscriptionRepository } from "@/modules/billing/repositories/subscription.repository"
 import { createStripeGateway } from "@/modules/billing/stripe-adapter"
 import {
+  ACCURATE_ALGORITHM_VERSION,
+  ALGORITHM_VERSION,
   createNestingParametersService,
   createNestingService,
   type NestingParametersService,
   type NestingService,
+  polygonNestingStrategy,
   rectanglePackingStrategy,
 } from "@/modules/nesting"
 import { createPreferencesService, type PreferencesService } from "@/modules/preferences"
@@ -193,9 +196,21 @@ export const nestingService: NestingService = createNestingService({
   parts: bindConfirmedPartRepository(prisma),
   parameters: nestingParametersService,
   projects: projectService,
-  strategy: rectanglePackingStrategy,
+  // FT-170 — the packer + version + work cap per mode. FAST = bbox skyline; ACCURATE = true-shape raster
+  // (heavier, so a lower part cap). The run selects one by the requested `mode` (default FAST).
+  modes: {
+    FAST: {
+      strategy: rectanglePackingStrategy,
+      algorithmVersion: ALGORITHM_VERSION,
+      maxParts: env.MAX_NESTING_PARTS,
+    },
+    ACCURATE: {
+      strategy: polygonNestingStrategy,
+      algorithmVersion: ACCURATE_ALGORITHM_VERSION,
+      maxParts: env.MAX_ACCURATE_PARTS,
+    },
+  },
   now: () => new Date(),
-  maxParts: env.MAX_NESTING_PARTS,
   withTransaction,
   usageLimits: usageLimitService,
   // FT-160 — active stock formats for multi-format selection (adapter over the repo; `SheetStockView`

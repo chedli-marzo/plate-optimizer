@@ -322,6 +322,46 @@ Materially tighter nests for non-rectangular parts — the largest single materi
 - ACCURATE no longer throws; FAST behavior is unchanged.
 - Runs remain within the time budget (or are explicitly gated/queued if ACCURATE exceeds it).
 
+## As built
+
+- **No seam / renderer / report change.** The `Placement` contract already carried arbitrary rotation
+  (`transformPlacement` = rotate → bbox → translate), and the FT-070 viewer + FT-080 report bake geometry
+  through it — so true-shape needed only a new pure strategy behind the existing `NestingStrategy`, plus
+  mode plumbing. `computeMetrics` (true polygon area) was reused unchanged.
+- **Algorithm — deterministic raster bottom-left** (`polygonNestingStrategy`, replacing the throwing
+  stub): rasterize each part's polygon at every allowed rotation onto a fixed grid, place bottom-left-first
+  (lowest row → column → rotation) with a bitmap collision test, multi-start over `ORDERINGS` (fewest
+  sheets wins), first-fit across sheets. Rotations from `rotationMode`: NONE→0°, STEP_90→0/90/180/270,
+  FREE→24 discrete 15° steps (`FREE_ROTATION_STEP_DEG`). Clearance (`kerf + minSpacing`) via mask dilation.
+  Pure/total/deterministic — no RNG, so no seed. Chose raster over NFP (analysis §2 note) for simplicity +
+  robustness on concave/round shapes; recommended by the user.
+- **`accurate-v1`** is a **separate version namespace** from FAST (`fast-v2` unchanged). An ACCURATE job
+  records `mode: ACCURATE`, `snapshot.strategy: "ACCURATE"`, `algorithmVersion: "accurate-v1"`; a FAST job
+  is untouched. The grid pitch + rotation set **are** the algorithm identity — changing either bumps to
+  `accurate-v2`.
+- **Two calibrated constants** (define `accurate-v1`): `RASTER_RESOLUTION_MM = 4` (2 mm made the corpus run
+  ~8.5 s — too slow for a committed test; 4 mm ≈ 1.1 s and keeps the win) and conservative rasterization —
+  a cell is filled if the polygon **overlaps** it (superset), not by cell-centre sampling (which
+  under-covered an edge sliver at non-multiple pitches and let neighbours overlap). Exact for convex parts
+  (triangles/rects/discs); a deeply concave mid-row bulge could be under-covered — an `accurate-v1` limit.
+- **Mode selection end-to-end.** `NestingMode += ACCURATE` (migration `add_accurate_nesting_mode`); the
+  service takes `run(userId, projectId, mode = "FAST")` and resolves a per-mode
+  `{ strategy, algorithmVersion, maxParts }` from an injected `modes` record (replacing the single
+  `strategy`/`maxParts` deps). `runNestingSchema` gained `mode` (defaults FAST; unknown rejected); the REST
+  route + server action forward it; NestControl has a FAST/ACCURATE segmented radio + per-mode hint (en/fr).
+- **Own work cap.** `MAX_ACCURATE_PARTS` (default 500, below FAST's 5000) — raster packing is heavier, so
+  ACCURATE gets a lower `Σ quantity` cap; over it ⇒ `TOO_COMPLEX` before packing.
+- **Pro entitlement (added on top of the plan).** ACCURATE is Pro-only, **server-enforced**:
+  `PLAN_LIMITS.accurateNesting` (FREE false / PRO true) → `UsageLimitService.canUseAccurateNesting` →
+  `RunQuotaPort.canUseAccurateNesting`; a non-Pro ACCURATE run returns `ACCURATE_REQUIRES_PRO` (403) with
+  no job. FAST is never gated. The UI also locks the Accurate toggle (disabled + Pro badge) for Free users —
+  defence in depth, never the only guard.
+- **Evidence (the FT-140 gate).** ACCURATE is proven **useful**, not just present, on a dedicated concave
+  `TRUE_SHAPE_CORPUS` (right-triangle sets, kept apart so the FAST baseline + FT-150 comparison stay put):
+  **FAST 7 sheets / 37.0 % → ACCURATE 4 sheets / 62.9 %** — both sets drop sheets, no per-set regression.
+  `true-shape-benchmark.test.ts` asserts the strict win + determinism and pins the committed `accurate-v1`
+  baseline; both scoreboards print under `pnpm bench:nesting`.
+
 ---
 
 # FT-180 — Part-in-Hole Nesting

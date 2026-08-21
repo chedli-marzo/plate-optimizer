@@ -32,6 +32,8 @@ export interface UsageLimitService {
   checkRunQuota(userId: string, currentMonthCount: number): Promise<Result<void, QuotaErrorCode>>
   /** Whether the plan may generate PDF reports. */
   canGenerateReports(userId: string): Promise<boolean>
+  /** Whether the plan may run ACCURATE true-shape nesting (FT-170). */
+  canUseAccurateNesting(userId: string): Promise<boolean>
 }
 
 const withinLimit = (limit: number | null, currentCount: number): Result<void, QuotaErrorCode> => {
@@ -58,6 +60,11 @@ export function createUsageLimitService({ plan }: { plan: PlanPort }): UsageLimi
     async canGenerateReports(userId) {
       const tier = await plan.getPlan(userId)
       return PLAN_LIMITS[tier].reports
+    },
+
+    async canUseAccurateNesting(userId) {
+      const tier = await plan.getPlan(userId)
+      return PLAN_LIMITS[tier].accurateNesting
     },
   }
 }

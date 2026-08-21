@@ -32,7 +32,7 @@ export const POST = withRequestContext(async (request: Request): Promise<NextRes
   const parsed = runNestingSchema.safeParse(body)
   if (!parsed.success) return badRequest()
 
-  const result = await nestingService.run(session.user.id, parsed.data.projectId)
+  const result = await nestingService.run(session.user.id, parsed.data.projectId, parsed.data.mode)
   if (!result.ok) return nestingErrorResponse(result.error)
 
   // 201 Created — a run persists an immutable NestingJob resource with its own poll URL (contrast the

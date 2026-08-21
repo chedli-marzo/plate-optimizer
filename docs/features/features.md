@@ -25,6 +25,7 @@
 | FT-100 | **Billing & Subscriptions**     | Stripe checkout, billing portal, webhook; Free / Pro plans; usage quotas (Free = 3 projects / 10 runs); reports gated to Pro.                                                                                  |
 | FT-110 | **Marketing Website**           | SEO-optimized landing, pricing, FAQ, sample-report, blog scaffold; full metadata / OpenGraph / JSON-LD / sitemap / robots / manifest; analytics; synthesized visuals.                                          |
 | FT-160 | **Multiple Sheet Formats**      | User-owned stock-format library (CRUD in settings); the engine packs the parts on every matching format and auto-picks the cheapest (cost → sheets → utilization), with a comparison table marking the winner. |
+| FT-170 | **True-Shape Nesting**          | ACCURATE mode: a deterministic raster true-shape packer that interlocks concave/round parts by their outline (FAST bbox stays the default). Pro-only; benchmark-proven (concave corpus 7 → 4 sheets).          |
 
 **Cross-cutting (done):** EN/FR internationalization, dark-first theming, responsive + WCAG-AA, 900+ unit/component tests (Vitest) + Playwright E2E, engineering-standards docs (`docs/dev-guidline/`).
 

@@ -397,7 +397,8 @@
       "tooComplex": "Too many parts to nest in one run. Reduce the quantities and try again.",
       "invalidFields": "Some values are invalid. Please check the form.",
       "generic": "Something went wrong. Please try again.",
-      "quotaExceeded": "You've reached your plan's monthly nesting limit. Upgrade to Pro for unlimited runs."
+      "quotaExceeded": "You've reached your plan's monthly nesting limit. Upgrade to Pro for unlimited runs.",
+      "accurateRequiresPro": "Accurate true-shape nesting is a Pro feature. Upgrade to Pro to use it."
     },
     "run": {
       "title": "Nesting",
@@ -405,6 +406,15 @@
       "button": "Nest parts",
       "running": "Nesting…",
       "disabledHint": "Confirm at least one part before you can nest.",
+      "mode": {
+        "label": "Nesting mode",
+        "fast": "Fast",
+        "accurate": "Accurate",
+        "fastHint": "Bounding-box packing — fastest, good for rectangular parts.",
+        "accurateHint": "True-shape packing — nests concave and round parts tighter, but slower.",
+        "proBadge": "Pro",
+        "proHint": "Accurate true-shape nesting is a Pro feature. Upgrade to Pro to use it."
+      },
       "empty": "This project hasn't been nested yet.",
       "summary": {
         "title": "Latest nesting result",
