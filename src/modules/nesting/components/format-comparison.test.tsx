@@ -9,7 +9,7 @@ import { FormatComparison } from "./format-comparison"
 
 afterEach(cleanup)
 
-const renderComparison = (candidates: readonly FormatCandidate[]) =>
+const renderComparison = (candidates: readonly FormatCandidate[] | undefined) =>
   render(
     <NextIntlClientProvider locale="en" messages={messages} timeZone="UTC">
       <FormatComparison candidates={candidates} />
@@ -38,6 +38,11 @@ const runnerUp: FormatCandidate = {
 describe("FormatComparison", () => {
   it("renders nothing when fewer than two formats competed", () => {
     const { container } = renderComparison([winner])
+    expect(container.firstChild).toBeNull()
+  })
+
+  it("renders nothing (no crash) for a pre-FT-160 job with no candidates", () => {
+    const { container } = renderComparison(undefined)
     expect(container.firstChild).toBeNull()
   })
 

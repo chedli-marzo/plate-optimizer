@@ -14,11 +14,17 @@ import type { FormatCandidate } from "../domain/run-snapshot"
  * than one format competed (a single candidate — the project-params fallback, or the only matching
  * format — has nothing to compare against). One `useTranslations("nesting")`; numbers via `useFormatter`.
  */
-export function FormatComparison({ candidates }: { candidates: readonly FormatCandidate[] }) {
+export function FormatComparison({
+  candidates,
+}: {
+  // `undefined` for pre-FT-160 jobs whose snapshot (v1/v2) predates the field.
+  candidates: readonly FormatCandidate[] | undefined
+}) {
   const t = useTranslations("nesting")
   const format = useFormatter()
 
-  if (candidates.length < 2) return null
+  // Pre-FT-160 jobs (snapshot v1/v2) predate `candidates`; a lone/absent set has nothing to compare.
+  if (!candidates || candidates.length < 2) return null
 
   const dash = "—"
   return (

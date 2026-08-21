@@ -407,7 +407,9 @@ export default async function ProjectOverviewPage({
           <>
             <NestingJobSummary job={summary} estimatedCost={estimatedCost} />
             {isDone && latestJob ? (
-              <FormatComparison candidates={latestJob.job.snapshot.candidates} />
+              // Pre-FT-160 jobs (snapshot v1/v2) have no `candidates` — default to [] (the component
+              // renders nothing for < 2 formats anyway).
+              <FormatComparison candidates={latestJob.job.snapshot.candidates ?? []} />
             ) : null}
             {isDone && layout ? (
               layout.sheets.length > 0 ? (
