@@ -32,6 +32,7 @@ const placement = (partId: string): Placement => ({ partId, x: 0, y: 0, rotation
 
 const planOf = (sheets: readonly (readonly string[])[]): NestingPlan => ({
   sheets: sheets.map((partIds, index) => ({ index, placements: partIds.map(placement) })),
+  ordering: "bboxAreaDesc",
 })
 
 const params = (over: Partial<NestingParametersValues> = {}): NestingParametersValues => ({
@@ -113,7 +114,7 @@ describe("computeMetrics", () => {
 
   it("returns all-zero metrics for an empty plan without dividing by zero", () => {
     const m = computeMetrics({
-      plan: { sheets: [] },
+      plan: { sheets: [], ordering: "bboxAreaDesc" },
       parts: [],
       parameters: params(),
       thickness: 3,

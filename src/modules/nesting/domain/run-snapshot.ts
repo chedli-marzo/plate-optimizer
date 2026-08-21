@@ -6,6 +6,7 @@
  * re-types the `Json` column to this shape on read. See the parent § `RunSnapshot`.
  */
 import type { NestingParametersValues } from "@/modules/nesting/constants/default-nesting-parameters"
+import type { OrderingName } from "@/modules/nesting/constants/nesting-algorithm"
 import type { BoundingBox, Polygon } from "@/shared/utils/geometry"
 
 /** A confirmed part's geometry, snapshotted ONCE per job — placements reference it by `partId`. */
@@ -25,6 +26,6 @@ export interface RunSnapshot {
   readonly strategy: "FAST" // which NestingStrategy ran (ACCURATE / AI later)
   readonly generatedAt: string // ISO — stamped by the SERVICE (clock lives in R3, never the pure layer)
   readonly parameters: NestingParametersValues // the FT-050 parameters, copied at run time
-  readonly ordering: "bboxAreaDesc" // the deterministic part-ordering rule applied
+  readonly ordering: OrderingName // the winning part-ordering rule (multi-start picks it, FT-150)
   readonly parts: readonly SnapshotPart[] // geometry stored ONCE per confirmed part — NOT per placement
 }

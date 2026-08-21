@@ -20,7 +20,10 @@ import type {
   PlannedSheet,
 } from "@/modules/nesting/domain/nesting-plan"
 
-import { orderParts, type OrderedItem } from "./ordering"
+import { ORDERINGS, orderBy, type OrderedItem, type OrderingName } from "./ordering"
+
+/** The concrete ordering rule objects in `ORDERINGS` (their element type, kept internal). */
+type OrderingRule = (typeof ORDERINGS)[number]
 
 const EPS = 1e-6
 
@@ -151,8 +154,9 @@ const orientationsFor = (item: OrderedItem, allowSwap: boolean): Orientation[] =
   return [base, { w: h, h: w, rotation: 90 }]
 }
 
-const pack = (input: NestingInput): NestingPlan => {
-  const { parameters, sheet, parts } = input
+/** Pack a **pre-ordered** list of items with the skyline heuristic — the ordering-agnostic core loop. */
+const packItems = (input: NestingInput, items: readonly OrderedItem[]): PlannedSheet[] => {
+  const { parameters, sheet } = input
   const usableW = sheet.width
   const usableH = sheet.height
   const gap = Math.max(0, parameters.kerf) + Math.max(0, parameters.minSpacing)
@@ -176,7 +180,7 @@ const pack = (input: NestingInput): NestingPlan => {
     })
   }
 
-  for (const item of orderParts(parts)) {
+  for (const item of items) {
     const orientations = orientationsFor(item, allowSwap)
     let placed = false
     // First-fit across existing sheets (earliest sheet with room wins) — better utilization than
@@ -204,11 +208,36 @@ const pack = (input: NestingInput): NestingPlan => {
     applyPlacement(fresh, item, spot)
   }
 
-  const plannedSheets: PlannedSheet[] = sheets.map((s, index) => ({
-    index,
-    placements: s.placements,
-  }))
-  return { sheets: plannedSheets }
+  return sheets.map((s, index) => ({ index, placements: s.placements }))
+}
+
+/** Produce the plan for one ordering rule (its `name` rides on the plan for the snapshot). */
+const planForOrdering = (input: NestingInput, rule: OrderingRule): NestingPlan => ({
+  sheets: packItems(input, orderBy(input.parts, rule)),
+  ordering: rule.name,
+})
+
+/** Pack under a single named ordering — exposed for the benchmark + tests (single-start comparison). */
+export const packOrdered = (input: NestingInput, ordering: OrderingName): NestingPlan =>
+  planForOrdering(
+    input,
+    ORDERINGS.find((o) => o.name === ordering)!,
+  )
+
+/**
+ * Multi-start (FT-150): pack under **every** ordering in `ORDERINGS` (exactly `ORDERINGS.length` packs —
+ * the bounded ~4× work multiplier) and keep the plan with the **fewest sheets**. Ties are broken by
+ * ordering priority — the first (lowest-index) rule wins, since we only replace `best` on a strict
+ * improvement. In a single sheet format fewest sheets ⇒ highest utilization, so sheet count is the whole
+ * objective (no utilization tie-break needed). Deterministic: no clock, no RNG.
+ */
+const pack = (input: NestingInput): NestingPlan => {
+  let best: NestingPlan | null = null
+  for (const rule of ORDERINGS) {
+    const candidate = planForOrdering(input, rule)
+    if (best === null || candidate.sheets.length < best.sheets.length) best = candidate
+  }
+  return best! // ORDERINGS is non-empty, so best is always assigned.
 }
 
 /** The MVP FAST strategy — a stateless, pure implementation of {@link NestingStrategy}. */

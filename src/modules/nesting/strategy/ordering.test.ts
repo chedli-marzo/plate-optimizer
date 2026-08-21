@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest"
 import type { NestingInputPart } from "@/modules/nesting/domain/nesting-plan"
 import type { BoundingBox, Polygon } from "@/shared/utils/geometry"
 
-import { orderParts } from "./ordering"
+import { ORDERINGS, orderBy, orderParts, type OrderingName } from "./ordering"
 
 const bbox = (w: number, h: number): BoundingBox => ({ minX: 0, minY: 0, maxX: w, maxY: h })
 const poly = (w: number, h: number): Polygon => [
@@ -55,5 +55,54 @@ describe("orderParts", () => {
   it("is deterministic — identical input yields an identical order", () => {
     const parts = [part("z", 15, 15, 2), part("a", 30, 10, 1), part("m", 30, 10, 3)]
     expect(orderParts(parts)).toEqual(orderParts(parts))
+  })
+
+  it("aliases the priority-0 ordering (bboxAreaDesc)", () => {
+    const parts = [part("a", 40, 40, 1), part("b", 10, 10, 1)]
+    expect(orderParts(parts)).toEqual(orderBy(parts, ORDERINGS[0]!))
+  })
+})
+
+const ordering = (name: OrderingName) => ORDERINGS.find((o) => o.name === name)!
+
+describe("ORDERINGS", () => {
+  it("lists the four fixed orderings in priority order (index 0 wins ties)", () => {
+    expect(ORDERINGS.map((o) => o.name)).toEqual([
+      "bboxAreaDesc",
+      "heightDesc",
+      "widthDesc",
+      "perimeterDesc",
+    ])
+  })
+
+  it("orders by height descending", () => {
+    // areas equal (400) so only height separates: tall(10×40) > mid(20×20) > wide(40×10 has h=10)
+    const items = orderBy(
+      [part("wide", 40, 10, 1), part("tall", 10, 40, 1), part("mid", 20, 20, 1)],
+      ordering("heightDesc"),
+    )
+    expect(items.map((i) => i.partId)).toEqual(["tall", "mid", "wide"])
+  })
+
+  it("orders by width descending", () => {
+    const items = orderBy(
+      [part("wide", 40, 10, 1), part("tall", 10, 40, 1), part("mid", 20, 20, 1)],
+      ordering("widthDesc"),
+    )
+    expect(items.map((i) => i.partId)).toEqual(["wide", "mid", "tall"])
+  })
+
+  it("orders by perimeter descending", () => {
+    // perimeters: long 2*(90+10)=200 > square 2*(40+40)=160 > small 2*(20+20)=80
+    const items = orderBy(
+      [part("square", 40, 40, 1), part("long", 90, 10, 1), part("small", 20, 20, 1)],
+      ordering("perimeterDesc"),
+    )
+    expect(items.map((i) => i.partId)).toEqual(["long", "square", "small"])
+  })
+
+  it("every ordering is total + deterministic (same input, same output)", () => {
+    const parts = [part("z", 15, 25, 2), part("a", 30, 10, 1), part("m", 22, 18, 3)]
+    for (const o of ORDERINGS) expect(orderBy(parts, o)).toEqual(orderBy(parts, o))
   })
 })

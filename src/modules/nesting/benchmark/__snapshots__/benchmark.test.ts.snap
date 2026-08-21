@@ -3,11 +3,11 @@
 exports[`nesting benchmark baseline > matches the committed baseline (same input + ALGORITHM_VERSION ⇒ identical numbers) 1`] = `
 {
   "aggregate": {
-    "meanUtilization": 0.6406,
-    "totalCost": 750,
-    "totalSheets": 15,
+    "meanUtilization": 0.6536,
+    "totalCost": 850,
+    "totalSheets": 17,
   },
-  "algorithmVersion": "fast-v1",
+  "algorithmVersion": "fast-v2",
   "sets": [
     {
       "cost": 150,
@@ -53,6 +53,15 @@ exports[`nesting benchmark baseline > matches the committed baseline (same input
       "sheets": 3,
       "utilization": 0.4182,
       "wastePercent": 58.18,
+    },
+    {
+      "cost": 100,
+      "name": "mixed-heterogeneous",
+      "parts": 4,
+      "placements": 18,
+      "sheets": 2,
+      "utilization": 0.7188,
+      "wastePercent": 28.13,
     },
   ],
 }

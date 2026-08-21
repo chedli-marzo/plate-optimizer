@@ -11,6 +11,7 @@
  * only the deterministic quality metrics.
  */
 import { ALGORITHM_VERSION } from "@/modules/nesting/constants/nesting-algorithm"
+import type { NestingStrategy } from "@/modules/nesting/domain/nesting-plan"
 import { calculateCost } from "@/modules/nesting/metrics/calculate-cost"
 import { computeMetrics } from "@/modules/nesting/metrics/compute-metrics"
 import { rectanglePackingStrategy } from "@/modules/nesting/strategy/rectangle-packing-strategy"
@@ -46,13 +47,13 @@ const round = (n: number, d: number): number => {
 }
 
 /** Nest one set through the pure pipeline — mirrors `NestingService.run`'s pack/measure steps exactly. */
-const runSet = (set: BenchmarkSet): BenchmarkSetResult => {
+const runSet = (set: BenchmarkSet, strategy: NestingStrategy): BenchmarkSetResult => {
   const { parameters: p } = set
   // The packer receives the USABLE rect (service insets by edgeMargin); metrics divide by the FULL sheet.
   const usableW = p.sheetWidth - 2 * p.edgeMargin
   const usableH = p.sheetHeight - 2 * p.edgeMargin
 
-  const plan = rectanglePackingStrategy.pack({
+  const plan = strategy.pack({
     parts: set.parts,
     parameters: p,
     sheet: { width: usableW, height: usableH },
@@ -82,11 +83,16 @@ const runSet = (set: BenchmarkSet): BenchmarkSetResult => {
   }
 }
 
-/** Run the whole corpus (defaults to {@link BENCHMARK_CORPUS}) into a versioned, deterministic report. */
+/**
+ * Run the whole corpus into a versioned, deterministic report. `strategy` defaults to the shipped
+ * `rectanglePackingStrategy` (multi-start, `fast-v2`); passing a single-ordering strategy lets a test
+ * compare it against the `fast-v1` behaviour (the FT-150 usefulness proof).
+ */
 export const runBenchmark = (
   corpus: readonly BenchmarkSet[] = BENCHMARK_CORPUS,
+  strategy: NestingStrategy = rectanglePackingStrategy,
 ): BenchmarkReport => {
-  const sets = corpus.map(runSet)
+  const sets = corpus.map((set) => runSet(set, strategy))
   const totalSheets = sets.reduce((sum, s) => sum + s.sheets, 0)
   const meanUtilization =
     sets.length > 0 ? round(sets.reduce((sum, s) => sum + s.utilization, 0) / sets.length, 4) : 0
