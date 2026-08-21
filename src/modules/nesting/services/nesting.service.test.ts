@@ -7,7 +7,7 @@ import { DEFAULT_NESTING_PARAMETERS } from "../constants/default-nesting-paramet
 import type { NestingParametersValues } from "../constants/default-nesting-parameters"
 import type { NestingJobView } from "../repositories/nesting-job.repository"
 import { rectanglePackingStrategy } from "../strategy/rectangle-packing-strategy"
-import { createNestingService, type ConfirmedPartRow } from "./nesting.service"
+import { createNestingService, type ConfirmedPartRow, type StockFormatRow } from "./nesting.service"
 
 /**
  * Unit tests for `NestingService` (FT-060 · R3 · C2) with **hand-built fakes** (no `@/server/di`) and
@@ -50,13 +50,17 @@ const jobView = (over: Partial<NestingJobView> = {}): NestingJobView => ({
   createdByUserId: USER,
   mode: "FAST",
   status: "DONE",
+  sheetStockId: null,
+  chosenPricePerSheet: null,
   snapshot: {
-    version: 2,
-    algorithmVersion: "fast-v1",
+    version: 3,
+    algorithmVersion: "fast-v2",
     strategy: "FAST",
     generatedAt: NOW.toISOString(),
     parameters: DEFAULT_NESTING_PARAMETERS,
     ordering: "bboxAreaDesc",
+    format: null,
+    candidates: [],
     parts: [],
   },
   utilization: 0.5,
@@ -83,6 +87,8 @@ const build = (
     parts?: readonly ConfirmedPartRow[]
     parameters?: NestingParametersValues
     maxParts?: number
+    stock?: readonly StockFormatRow[]
+    stockError?: boolean
   } & Record<string, unknown> = {},
 ) => {
   const txJobs = {
@@ -121,6 +127,17 @@ const build = (
 
   const withTransaction = <T>(fn: (tx: Db) => Promise<T>): Promise<T> => fn({} as Db)
 
+  // FT-160 — a stock port is wired only when the test provides formats (or forces an error); otherwise
+  // absent, so the run uses the project-params fallback (the pre-FT-160 behaviour every other test relies on).
+  const stock =
+    over.stockError || over.stock
+      ? {
+          listActive: vi
+            .fn()
+            .mockResolvedValue(over.stockError ? err({ code: "DB" }) : ok(over.stock ?? [])),
+        }
+      : undefined
+
   const service = createNestingService({
     jobs,
     bindJobs: vi.fn(() => txJobs),
@@ -133,6 +150,7 @@ const build = (
     now: () => NOW,
     maxParts: over.maxParts ?? 5000,
     withTransaction,
+    stock,
   })
 
   return { service, jobs, txJobs, sheets, txSheets, projects, parts, parameters, withTransaction }
@@ -251,6 +269,99 @@ describe("run — FT-130 material/thickness consistency", () => {
     const wThick = thick.txJobs.create.mock.calls[0]![0].estimatedWeight as number
     expect(wThin).toBeGreaterThan(0)
     expect(wThick).toBeCloseTo(2 * wThin, 10)
+  })
+})
+
+const fmt = (id: string, over: Partial<StockFormatRow> = {}): StockFormatRow => ({
+  id,
+  label: id,
+  width: 1000,
+  height: 1000,
+  thickness: 5, // matches partRow's default thickness
+  material: "Steel", // matches partRow's default material
+  pricePerSheet: 10,
+  ...over,
+})
+
+describe("run — FT-160 multi-format selection", () => {
+  it("nests every matching format and keeps the cheapest", async () => {
+    const { service, txJobs } = build({
+      parts: [partRow("p1", 100, 100)],
+      stock: [
+        fmt("A", { width: 500, height: 500, pricePerSheet: 10 }),
+        fmt("B", { width: 1000, height: 1000, pricePerSheet: 8 }),
+      ],
+    })
+
+    const res = await service.run(USER, PROJECT)
+
+    expect(res.ok).toBe(true)
+    const args = txJobs.create.mock.calls[0]![0]
+    expect(args.sheetStockId).toBe("B") // €8 < €10, both hold the single part on 1 sheet
+    expect(args.chosenPricePerSheet).toBe(8)
+    expect(args.snapshot.format.sheetStockId).toBe("B")
+    expect(args.snapshot.candidates).toHaveLength(2)
+    expect(args.snapshot.parameters.sheetWidth).toBe(1000) // winner's dims drive the drawn sheet
+  })
+
+  it("skips a format a part cannot fit, keeping the one that fits", async () => {
+    const { service, txJobs } = build({
+      parts: [partRow("big", 600, 600)],
+      stock: [
+        fmt("small", { width: 500, height: 500, pricePerSheet: 5 }),
+        fmt("large", { width: 2000, height: 2000, pricePerSheet: 9 }),
+      ],
+    })
+
+    const res = await service.run(USER, PROJECT)
+
+    expect(res.ok).toBe(true)
+    const args = txJobs.create.mock.calls[0]![0]
+    expect(args.sheetStockId).toBe("large")
+    expect(args.snapshot.candidates).toHaveLength(1) // only the fitting format is a candidate
+  })
+
+  it("returns PART_TOO_LARGE when no matching format can hold every part", async () => {
+    const { service, jobs } = build({
+      parts: [partRow("huge", 600, 600)],
+      stock: [fmt("small", { width: 500, height: 500 })],
+    })
+    jobs.create.mockResolvedValue(ok(jobView({ status: "FAILED", error: "PART_TOO_LARGE" })))
+
+    const res = await service.run(USER, PROJECT)
+
+    expect(res.ok).toBe(false)
+    if (!res.ok) expect(res.error.code).toBe("PART_TOO_LARGE")
+    expect(jobs.create).toHaveBeenCalledWith(
+      expect.objectContaining({ status: "FAILED", sheetStockId: null, error: "PART_TOO_LARGE" }),
+    )
+  })
+
+  it("falls back to project params when no active format matches the material/thickness", async () => {
+    const { service, txJobs } = build({
+      parts: [partRow("p1", 100, 100)], // Steel / 5
+      stock: [fmt("alu", { material: "Aluminium" })], // wrong material → no match
+    })
+
+    const res = await service.run(USER, PROJECT)
+
+    expect(res.ok).toBe(true)
+    const args = txJobs.create.mock.calls[0]![0]
+    expect(args.sheetStockId).toBeNull() // project-params fallback
+    expect(args.chosenPricePerSheet).toBeNull()
+    expect(args.snapshot.format.sheetStockId).toBeNull()
+    expect(args.snapshot.candidates).toHaveLength(1)
+  })
+
+  it("maps a stock read fault to INTERNAL (no job written)", async () => {
+    const { service, jobs, txJobs } = build({ stockError: true })
+
+    const res = await service.run(USER, PROJECT)
+
+    expect(res.ok).toBe(false)
+    if (!res.ok) expect(res.error.code).toBe("INTERNAL")
+    expect(jobs.create).not.toHaveBeenCalled()
+    expect(txJobs.create).not.toHaveBeenCalled()
   })
 })
 

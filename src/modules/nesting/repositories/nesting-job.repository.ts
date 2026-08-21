@@ -13,7 +13,7 @@ import {
 
 import { DEFAULT_NESTING_PARAMETERS } from "../constants/default-nesting-parameters"
 import type { RunSnapshot } from "../domain/run-snapshot"
-import { calculateCost } from "../metrics/calculate-cost"
+import { deriveJobCost } from "../metrics/derive-job-cost"
 
 /**
  * Nesting-job data access (FT-060 · R3) — the immutable result row (ADR-012). Same discipline as the
@@ -33,6 +33,8 @@ export interface NestingJobView {
   readonly createdByUserId: string | null
   readonly mode: NestingMode
   readonly status: NestingJobStatus
+  readonly sheetStockId: string | null // FT-160 — chosen stock format (null = project-params fallback)
+  readonly chosenPricePerSheet: number | null // FT-160 — winning format's snapshotted price (drives cost)
   readonly snapshot: RunSnapshot
   readonly utilization: number | null // DONE ⇒ populated · FAILED ⇒ null (the service upholds the invariant)
   readonly wastePercent: number | null
@@ -49,6 +51,8 @@ const toView = (row: NestingJob): NestingJobView => ({
   createdByUserId: row.createdByUserId,
   mode: row.mode,
   status: row.status,
+  sheetStockId: row.sheetStockId,
+  chosenPricePerSheet: row.chosenPricePerSheet,
   snapshot: row.snapshot as unknown as RunSnapshot,
   utilization: row.utilization,
   wastePercent: row.wastePercent,
@@ -80,6 +84,8 @@ export interface NestingJobCreate {
   readonly createdByUserId: string | null
   readonly mode: NestingMode
   readonly status: NestingJobStatus
+  readonly sheetStockId: string | null // FT-160 — chosen stock format (null = project-params fallback)
+  readonly chosenPricePerSheet: number | null // FT-160 — winning format's snapshotted price (null = fallback)
   readonly snapshot: RunSnapshot
   readonly utilization: number | null
   readonly wastePercent: number | null
@@ -126,6 +132,8 @@ export const create =
           createdByUserId: input.createdByUserId,
           mode: input.mode,
           status: input.status,
+          sheetStockId: input.sheetStockId,
+          chosenPricePerSheet: input.chosenPricePerSheet,
           snapshot: input.snapshot as unknown as Prisma.InputJsonValue,
           utilization: input.utilization,
           wastePercent: input.wastePercent,
@@ -187,6 +195,8 @@ export const listLatestDoneByUser =
           utilization: true,
           estimatedWeight: true,
           stockWeight: true,
+          sheetStockId: true,
+          chosenPricePerSheet: true,
           project: {
             select: {
               name: true,
@@ -208,9 +218,14 @@ export const listLatestDoneByUser =
             sheetsRequired: row.sheetsRequired,
             utilization: row.utilization,
             estimatedWeight: row.estimatedWeight,
-            estimatedCost: calculateCost(pricing, {
+            // FT-160 — a stock-format job prices from its snapshotted price; a fallback job from the
+            // project's current pricing (see deriveJobCost).
+            estimatedCost: deriveJobCost({
+              sheetStockId: row.sheetStockId,
+              chosenPricePerSheet: row.chosenPricePerSheet,
               sheetsRequired: row.sheetsRequired ?? 0,
               stockWeight: row.stockWeight ?? 0,
+              projectPricing: pricing,
             }),
           }
         })

@@ -97,6 +97,14 @@ model NestingJob {
   createdBy       User?            @relation(fields: [createdByUserId], references: [id], onDelete: SetNull)
   mode            NestingMode
   status          NestingJobStatus
+  // FT-160 — the stock format this run was nested on. Provenance/audit only (NOT an FK, like
+  // ConfirmedPart.originDetectedHandle): the mutable library row may be edited/deleted, but the job keeps
+  // its own snapshot of the winning dims/price. `null` = the project-params fallback (no matching format).
+  sheetStockId    String?
+  // FT-160 — the winning format's price, snapshotted at nest time. Drives read-time cost for a stock-format
+  // job (cost = sheetsRequired × this), so a later library price edit never changes a past job. `null` =
+  // fallback job → cost derives from the project's CURRENT pricing (the pre-FT-160 behaviour).
+  chosenPricePerSheet Float?
   snapshot        Json // structured RunSnapshot (params + strategy + algorithmVersion + geometry once) — re-typed in the repo
   utilization     Float? // DONE: populated · FAILED: null (invariant in the service)
   wastePercent    Float?

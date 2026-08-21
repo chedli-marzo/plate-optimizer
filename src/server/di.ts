@@ -198,6 +198,11 @@ export const nestingService: NestingService = createNestingService({
   maxParts: env.MAX_NESTING_PARTS,
   withTransaction,
   usageLimits: usageLimitService,
+  // FT-160 — active stock formats for multi-format selection (adapter over the repo; `SheetStockView`
+  // structurally satisfies `StockFormatRow`, `DbError` satisfies `{ code }`).
+  stock: {
+    listActive: (userId: string) => bindSheetStockRepository(prisma).listActiveByUser({ userId }),
+  },
 })
 
 /**
