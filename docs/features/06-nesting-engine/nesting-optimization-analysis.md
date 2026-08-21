@@ -20,13 +20,13 @@ takes to support **several stock sheet sizes** (multiple machines / formats).
 
 ### 1.1 Where the optimization lives
 
-| Concern                                       | File                                                                                                                                               |
-| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Part ordering (the heuristic's core)          | [`src/modules/nesting/strategy/ordering.ts`](../../../src/modules/nesting/strategy/ordering.ts)                                                    |
-| Placement (FAST mode)                         | [`src/modules/nesting/strategy/rectangle-packing-strategy.ts`](../../../src/modules/nesting/strategy/rectangle-packing-strategy.ts)                |
-| True-shape mode (ACCURATE)                    | [`src/modules/nesting/strategy/polygon-nesting-strategy.ts`](../../../src/modules/nesting/strategy/polygon-nesting-strategy.ts) — **stub, throws** |
-| Metrics (utilization / waste / weight / cost) | [`src/modules/nesting/metrics/compute-metrics.ts`](../../../src/modules/nesting/metrics/compute-metrics.ts)                                        |
-| Orchestration (usable rect, guards, persist)  | [`src/modules/nesting/services/nesting.service.ts`](../../../src/modules/nesting/services/nesting.service.ts)                                      |
+| Concern                                       | File                                                                                                                                                                       |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Part ordering (the heuristic's core)          | [`src/modules/nesting/strategy/ordering.ts`](../../../src/modules/nesting/strategy/ordering.ts)                                                                            |
+| Placement (FAST mode)                         | [`src/modules/nesting/strategy/rectangle-packing-strategy.ts`](../../../src/modules/nesting/strategy/rectangle-packing-strategy.ts)                                        |
+| True-shape mode (ACCURATE)                    | [`src/modules/nesting/strategy/polygon-nesting-strategy.ts`](../../../src/modules/nesting/strategy/polygon-nesting-strategy.ts) — **shipped (FT-170)**, raster bottom-left |
+| Metrics (utilization / waste / weight / cost) | [`src/modules/nesting/metrics/compute-metrics.ts`](../../../src/modules/nesting/metrics/compute-metrics.ts)                                                                |
+| Orchestration (usable rect, guards, persist)  | [`src/modules/nesting/services/nesting.service.ts`](../../../src/modules/nesting/services/nesting.service.ts)                                                              |
 
 ### 1.2 The algorithm, step by step
 
@@ -60,7 +60,7 @@ the snapshot).
 
 | Gap                              | Consequence                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **True-shape (polygon) nesting** | `polygonNestingStrategy` throws — ACCURATE mode is unimplemented. Every part is nested as its bounding box, so circles waste their corners and concave parts never interlock.                                                                                                                                                                                                                                                                                                                          |
+| **True-shape (polygon) nesting** | ~~`polygonNestingStrategy` throws — ACCURATE unimplemented.~~ **Shipped (FT-170):** ACCURATE is a deterministic **raster bottom-left** packer (rotate → rasterize → BL place → multi-start), behind the unchanged `NestingStrategy` seam; concave parts interlock. Pro-gated, `accurate-v1`, 4 mm grid + FREE 15° steps. Chose raster over NFP for simplicity/robustness; proven on the concave corpus (FAST 7 → ACCURATE 4 sheets). FAST bbox stays the default.                                      |
 | **Part-in-hole nesting**         | A small part is never placed inside a larger part's interior hole.                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | **Common-line cutting**          | Neighbours never share a cut; every pair pays the full `kerf + minSpacing` gutter.                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | **Cut sequence / tool path**     | No cut ordering, lead-in/lead-out, pierce-point or travel optimization exists anywhere in the codebase. If "cut optimization" means the CNC program, that feature is absent.                                                                                                                                                                                                                                                                                                                           |
@@ -84,8 +84,8 @@ Ordered by value / effort:
 2. **MaxRects / waste-map placement** behind the same `NestingStrategy` seam — recovers the space skyline
    loses under overhangs. Note: `docs/features/features.md` already _claims_ MaxRects for FT-060; the
    shipped code is skyline bottom-left. Either the doc or the code should change.
-3. **Free rotation steps** (`STEP_90` currently yields only 0/90 for a bounding box; 180/270 are identical
-   for a bbox, so this only pays off together with true-shape nesting).
+3. **Free rotation steps** — **done for ACCURATE (FT-170):** the true-shape packer honors `STEP_90`
+   (0/90/180/270) and `FREE` (24 × 15° steps). FAST stays bbox 0/90 (180/270 are identical for a box).
 
 ---
 
@@ -196,9 +196,12 @@ change remains future (FT-160).**
 
 ## Summary
 
-- The engine optimizes **material layout** with a deterministic greedy heuristic (FFD ordering + skyline
-  bottom-left + first-fit across sheets), on **bounding boxes**, for **one sheet format**.
-- It does **not** optimize the cut: no true-shape nesting, no common-line cutting, no cut sequencing.
+- The engine optimizes **material layout** with a deterministic greedy heuristic. **FAST** (default) packs
+  **bounding boxes** (FFD ordering + skyline bottom-left + first-fit). **ACCURATE** (FT-170, Pro) packs the
+  **true polygon outline** via a raster bottom-left packer, so concave/round parts interlock. Multi-format
+  selection (FT-160) picks the cheapest fitting stock format.
+- It does **not** optimize the cut: no common-line cutting, no cut sequencing (true-shape nesting is now
+  shipped in ACCURATE mode; part-in-hole is FT-180, still future).
 - Multi-format support splits cleanly into **Option A** (pick the best format — small, high user value,
   no packer change) and **Option B** (mix formats in one run — larger, touches schema, metrics, viewer and
   report). Both depend on first fixing **per-part material/thickness grouping**.
