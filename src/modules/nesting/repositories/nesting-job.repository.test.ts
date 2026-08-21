@@ -18,12 +18,14 @@ const USER_ID = "user1234567890abcdefghijkl"
 const JOB_ID = "job12345678901234567890abcd"
 
 const snapshot: RunSnapshot = {
-  version: 2,
-  algorithmVersion: "fast-v1",
+  version: 3,
+  algorithmVersion: "fast-v2",
   strategy: "FAST",
   generatedAt: "2026-07-11T00:00:00.000Z",
   parameters: DEFAULT_NESTING_PARAMETERS,
   ordering: "bboxAreaDesc",
+  format: null,
+  candidates: [],
   parts: [
     {
       partId: "part1234567890abcdefghijkl",
@@ -48,6 +50,8 @@ const fakeRow: NestingJob = {
   createdByUserId: USER_ID,
   mode: "FAST",
   status: "DONE",
+  sheetStockId: null,
+  chosenPricePerSheet: null,
   snapshot: snapshot as unknown as NestingJob["snapshot"],
   utilization: 0.25,
   wastePercent: 75,
@@ -63,6 +67,8 @@ const createInput: NestingJobCreate = {
   createdByUserId: USER_ID,
   mode: "FAST",
   status: "DONE",
+  sheetStockId: null,
+  chosenPricePerSheet: null,
   snapshot,
   utilization: 0.25,
   wastePercent: 75,
@@ -144,6 +150,8 @@ describe("listLatestDoneByUser", () => {
       utilization: 0.5,
       estimatedWeight: 1.1,
       stockWeight: 8,
+      sheetStockId: null,
+      chosenPricePerSheet: null,
       // per-sheet pricing → cost = 2 sheets × 10 = 20
       project: {
         name: "Alpha",
@@ -158,6 +166,8 @@ describe("listLatestDoneByUser", () => {
       utilization: 0.4,
       estimatedWeight: 2,
       stockWeight: 2,
+      sheetStockId: null,
+      chosenPricePerSheet: null,
       // per-kg pricing → cost = 2 kg stock × 5 = 10
       project: {
         name: "Bravo",
@@ -181,6 +191,8 @@ describe("listLatestDoneByUser", () => {
         utilization: true,
         estimatedWeight: true,
         stockWeight: true,
+        sheetStockId: true,
+        chosenPricePerSheet: true,
         project: {
           select: {
             name: true,
@@ -209,6 +221,8 @@ describe("listLatestDoneByUser", () => {
         utilization: 0.6,
         estimatedWeight: 1,
         stockWeight: 12,
+        sheetStockId: null,
+        chosenPricePerSheet: null,
         project: { name: "Xavier", nestingParameters: null },
       },
     ])
@@ -238,6 +252,8 @@ describe("create", () => {
         createdByUserId: USER_ID,
         mode: "FAST",
         status: "DONE",
+        sheetStockId: null,
+        chosenPricePerSheet: null,
         snapshot,
         utilization: 0.25,
         wastePercent: 75,

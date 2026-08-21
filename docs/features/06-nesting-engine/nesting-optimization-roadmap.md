@@ -113,9 +113,9 @@ An objective, versioned scoreboard for nesting quality — the gate for FT-150/1
 Lives in `src/modules/nesting/benchmark/` (in-module, so importing the strategy/metrics respects the
 ESLint boundaries):
 
-- **`corpus.ts`** — 5 named, **synthesized** part-sets (`small-plates`, `mixed-rectangles`,
-  `large-plates`, `tall-strips`, `circles`). An integrity test guards non-empty, unique names, valid
-  parts, and that each part fits the usable sheet (never `PART_TOO_LARGE`).
+- **`corpus.ts`** — named, **synthesized** part-sets (`small-plates`, `mixed-rectangles`, `large-plates`,
+  `tall-strips`, `circles`; FT-150 added `mixed-heterogeneous`). An integrity test guards non-empty, unique
+  names, valid parts, and that each part fits the usable sheet (never `PART_TOO_LARGE`).
 - **`run-benchmark.ts`** — pure `runBenchmark(corpus)` drives the **same** pipeline as the service
   (inset by `edgeMargin` → `rectanglePackingStrategy.pack` → `computeMetrics` → `calculateCost`) with no
   I/O, plus `formatReport` for the scoreboard. Tagged by `ALGORITHM_VERSION`.
@@ -135,15 +135,19 @@ ESLint boundaries):
   so the gate was blind to the very improvements it exists to measure. The small sheet forces each set to
   spill across **~3 sheets**, so sheet count and utilization respond to packing quality.
 
-**Baseline (`fast-v1`):** `circles` sits at 41.8 % utilization (bbox packing wastes the corners) — the
-clearest true-shape (FT-170) target; the 3-sheet sets give FT-150 (multi-start) room to cut sheet count.
-Update the snapshot **deliberately**, with an `ALGORITHM_VERSION` bump, when an optimization is meant to
-move these numbers.
+**Baseline:** originally `fast-v1` (5 sets · 15 sheets · 64.1 % util). **FT-150 rebaselined it to
+`fast-v2`** and added a 6th `mixed-heterogeneous` set (6 sets · 17 sheets · 65.4 % util). `circles` sits at
+41.8 % utilization (bbox packing wastes the corners) — the clearest true-shape (FT-170) target. Update the
+snapshot **deliberately**, with an `ALGORITHM_VERSION` bump, when an optimization is meant to move these
+numbers.
 
 ---
 
 # FT-150 — Multi-Start Nesting & Scoring
 
+**Status:** ✅ Done (2026-08-20) — packs under 4 orderings, keeps the fewest-sheets plan. `ALGORITHM_VERSION`
+`fast-v1 → fast-v2`. Benchmark-proven on the corpus: **18 → 17 sheets** (a whole sheet saved on the
+heterogeneous set, 3 → 2), utilization up, no per-set regression, **runtime 2.2×** (bounded, gated).
 **Priority:** P1 (foundation) · **Depends on:** FT-140 (must prove the gain), FT-130 (grouping).
 
 ## User Story
@@ -171,6 +175,36 @@ deterministic.
   improvement, no set regresses materially).
 - Re-running the same job yields a byte-identical plan; the chosen ordering is auditable in the snapshot.
 - Run time stays within the serverless budget for a `MAX_NESTING_PARTS` job.
+
+## As built
+
+- **Orderings** (`strategy/ordering.ts`): `ORDERINGS` = the 4 fixed rules **in priority order** —
+  `bboxAreaDesc`, `heightDesc`, `widthDesc`, `perimeterDesc` — via a generic `orderBy(parts, ordering)`.
+  The array index **is** the tie-break priority. `OrderingName` lives in `constants/nesting-algorithm.ts`
+  so the domain snapshot types its field without importing the strategy.
+- **Multi-start packer** (`strategy/rectangle-packing-strategy.ts`): extracted the ordering-agnostic
+  `packItems`; `packOrdered(input, name)` packs one ordering (exported for the benchmark/tests); `pack`
+  runs **all 4** and keeps the plan with the **fewest sheets**, replacing only on a strict `<` so the
+  **lowest-priority-index ordering wins ties**. Exactly `ORDERINGS.length` packs — the bounded ~4× work.
+- **Scoring = fewest sheets, priority tie-break.** In a single sheet format, Σ part area and sheet area are
+  fixed, so fewer sheets ⇒ strictly higher utilization — utilization adds no information as a tie-breaker
+  and is deliberately **not** used. (The full cost → sheets → utilization hierarchy activates across
+  formats in FT-160.)
+- **Audit:** the winning ordering rides on `NestingPlan.ordering`; the service records it in
+  `RunSnapshot.ordering` (widened to `OrderingName`). A FAILED (`PART_TOO_LARGE`, no-pack) job keeps the
+  priority-0 default. `ALGORITHM_VERSION` bumped `fast-v1 → fast-v2` (packing output can change); old jobs
+  stay `fast-v1` and reproducible.
+- **Evidence (the real proof, per the FT-140 gate):** the crafted strategy tests prove multi-start
+  _selects_ the best ordering; the benchmark proves it is _useful_ — single-start (fast-v1) vs multi-start
+  (fast-v2) on the corpus: **18 → 17 sheets**, mean utilization up, no per-set regression. The gain comes
+  from the `mixed-heterogeneous` set (**3 → 2 sheets**); the 5 single-part-type sets are unaffected because
+  ordering is irrelevant when all parts are identical.
+- **Runtime gate (added at review):** multi-start trades computation for layout, so a test measures
+  single vs multi over the corpus and guards **ratio < 10×** (structurally ~4×; measured **2.2×**) and a
+  generous absolute ceiling, printed under `pnpm bench:nesting`. The hard determinism bound is the exact
+  `ORDERINGS.length` pack count.
+- **Corpus note:** FT-150 exposed that the FT-140 corpus was mostly single-part-type sets (ordering-blind),
+  so it added a representative `mixed-heterogeneous` set — the ordering-sensitive case FFD loses on.
 
 ---
 
@@ -211,6 +245,47 @@ Automatic cheapest-format selection with a transparent, auditable comparison.
 - The chosen format and all candidate scores are reconstructable from `RunSnapshot`.
 - A project with one format behaves exactly as FT-150 (no regression).
 - Total candidate packs (orderings × formats) stay capped within the time budget.
+
+## As built
+
+- **Stock library** (`SheetStock`, user-owned, cascade on `User`): label, width/height/thickness,
+  material, nullable `pricePerSheet`, `isActive`, `@@index([userId, isActive])`. Full CRUD in settings —
+  validator (`sheet-stock-validators.ts`) → repository (`{ id, userId }`-scoped single-row ops) → service
+  (`createSheetStockService`, no ownership port: the session user is always the owner) → `stock.*` UI
+  (`stock-library`, `stock-form-dialog`, `stock-fields-form`, `delete-stock-button`) + en/fr messages.
+- **Engine selection** (`nesting.service.ts`): the run builds a `FormatSpec` per **active, matching
+  (material, thickness)** stock format, plus a single **"Project default"** fallback spec from the
+  project's `NestingParameters` sheet fields when **no** stock format matches. Each spec is packed
+  **independently** through the unchanged multi-start packer (`evaluate(spec)` → `null` if any part does
+  not fit that sheet). `compareCandidates` orders `(cost ?? Infinity) → sheets asc → utilization desc →
+id asc`; the winner is `evaluated[0]`. `PART_TOO_LARGE` (FAILED job) only when **no** spec fits.
+- **`ALGORITHM_VERSION` deliberately NOT bumped** (stays `fast-v2`). Option A nests each format through the
+  **byte-identical** packer — the placement algorithm did not change, only which sheet dims are fed in — so
+  bumping it would spuriously rebaseline the FT-140 benchmark. Only **`SNAPSHOT_VERSION` 2 → 3** changed
+  (the snapshot gained `format` + `candidates`). The corpus has no stock formats, so every benchmark run
+  takes the fallback path and the baseline stays **17 sheets** — the no-regression proof.
+- **Snapshot** (`run-snapshot.ts`, v3): `+ format: ChosenFormat | null` (winner: `sheetStockId`, label,
+  dims, snapshotted `pricePerSheet`) and `+ candidates: FormatCandidate[]` (every evaluated format with its
+  sheets / utilization / cost, **best-first** — `candidates[0]` is the winner). `parameters` now carries the
+  **winning format's** effective sheet dims so the viewer/report draw the right sheet. `format`/`candidates`
+  are `null`/`[]` on a FAILED job.
+- **Provenance + cost** (`NestingJob += sheetStockId, chosenPricePerSheet` — plain columns, **not** an FK, so
+  deleting a stock row never breaks history). Cost is centralized in `deriveJobCost`: a stock-format job
+  prices from its **snapshotted** `chosenPricePerSheet` (`null` ⇒ "not computed"), a fallback job from the
+  project's **current** pricing (`calculateCost`) — `sheetStockId` (not the price) discriminates the two, so
+  an unpriced stock win reads as "not computed" rather than falling back to project pricing.
+- **Migration decision resolved:** `NestingParameters` sheet fields **stay** as the fallback single format —
+  they are **not** seeded into a stock row. No data migration; two additive schema migrations only
+  (`add_sheet_stock`, `add_nesting_job_chosen_format`). A project with zero stock formats behaves exactly as
+  FT-150.
+- **Result view** (`format-comparison.tsx`, client island): a table of all `candidates` (label / size /
+  sheets / utilization / cost) with `candidates[0]` badged **Chosen**; renders **only when ≥ 2 formats
+  competed** (a lone fallback/single match has nothing to compare). Wired into the project Results card from
+  the server-held full job (`latestJob.job.snapshot.candidates`); the lean summary projection still drops
+  geometry.
+- **DI** (`server/di.ts`): `sheetStockService` singleton; `nestingService` gets a `stock.listActive`
+  adapter over the repo (`SheetStockView` structurally satisfies `StockFormatRow`) — no feature module
+  imports another.
 
 ---
 

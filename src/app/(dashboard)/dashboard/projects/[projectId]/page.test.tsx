@@ -123,6 +123,11 @@ vi.mock("@/modules/nesting/components/nesting-job-summary", () => ({
     <div data-testid="job-summary" data-status={job?.status ?? "none"} />
   ),
 }))
+vi.mock("@/modules/nesting/components/format-comparison", () => ({
+  FormatComparison: ({ candidates }: { candidates?: readonly unknown[] }) => (
+    <div data-testid="format-comparison" data-count={candidates?.length ?? 0} />
+  ),
+}))
 vi.mock("@/modules/nesting/components/sheet-layout", () => ({
   SheetLayout: () => <div data-testid="sheet-layout" />,
 }))

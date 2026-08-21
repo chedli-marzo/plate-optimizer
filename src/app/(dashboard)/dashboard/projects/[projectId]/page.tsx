@@ -19,6 +19,7 @@ import { ProjectHero } from "./_components/project-hero"
 
 import { calculateCost, canNest, toJobSummary, toSheetLayout } from "@/modules/nesting"
 import { NestControl } from "@/modules/nesting/components/nest-control"
+import { FormatComparison } from "@/modules/nesting/components/format-comparison"
 import { NestingJobSummary } from "@/modules/nesting/components/nesting-job-summary"
 import { SheetLayout } from "@/modules/nesting/components/sheet-layout"
 import { SheetLayoutViewer } from "@/modules/nesting/components/sheet-layout-viewer"
@@ -405,6 +406,11 @@ export default async function ProjectOverviewPage({
         {latestResult.ok ? (
           <>
             <NestingJobSummary job={summary} estimatedCost={estimatedCost} />
+            {isDone && latestJob ? (
+              // Pre-FT-160 jobs (snapshot v1/v2) have no `candidates` — default to [] (the component
+              // renders nothing for < 2 formats anyway).
+              <FormatComparison candidates={latestJob.job.snapshot.candidates ?? []} />
+            ) : null}
             {isDone && layout ? (
               layout.sheets.length > 0 ? (
                 <SheetLayoutViewer

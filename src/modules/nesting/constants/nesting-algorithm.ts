@@ -12,7 +12,10 @@
 export const ALGORITHM_VERSION = "fast-v2" as const
 // v2 (FT-130): SnapshotPart carries the part's material + thickness, so the part-driven weight metric is
 // reproducible from the snapshot alone.
-export const SNAPSHOT_VERSION = 2 as const
+// v3 (FT-160): the snapshot records the winning stock `format` + all `candidates`, and `parameters`
+// carries the winning format's sheet dims. ALGORITHM_VERSION is deliberately NOT bumped — the pure packer
+// is byte-identical; multi-format is service-level orchestration fully captured by these snapshot fields.
+export const SNAPSHOT_VERSION = 3 as const
 
 /**
  * The fixed set of part-ordering rules multi-start packs under (FT-150), and the type of the winning

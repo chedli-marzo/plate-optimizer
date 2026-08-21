@@ -77,10 +77,10 @@ the snapshot).
 
 Ordered by value / effort:
 
-1. **Multi-start ordering.** Pack 3–4 times with different orderings (bbox area desc, height desc, width
-   desc, perimeter desc), keep the best by (sheet count, then utilization). Deterministic, roughly linear
-   cost, typically a few points of utilization. Needs an `ALGORITHM_VERSION` bump and a snapshot field
-   recording the winning ordering.
+1. ✅ **Multi-start ordering — shipped (FT-150, `fast-v2`).** Packs under 4 orderings (bbox area / height /
+   width / perimeter desc), keeps the fewest-sheets plan (priority tie-break), records the winning ordering
+   in `RunSnapshot.ordering`. Benchmark-proven: 18 → 17 sheets on the corpus, runtime ~2.2×. Scoring is
+   fewest-sheets only — in a single format utilization is redundant with sheet count.
 2. **MaxRects / waste-map placement** behind the same `NestingStrategy` seam — recovers the space skyline
    loses under overhangs. Note: `docs/features/features.md` already _claims_ MaxRects for FT-060; the
    shipped code is skyline bottom-left. Either the doc or the code should change.
@@ -102,6 +102,12 @@ Ordered by value / effort:
 - `computeMetrics` divides by a single `sheetWidth × sheetHeight`.
 
 ### 2.2 Option A — "pick the best format" (recommended first step)
+
+> **Shipped — FT-160.** Built as sketched, with two deltas: `ALGORITHM_VERSION` was **not** bumped (the
+> packer is byte-identical — only which sheet dims are fed in changed — so `SNAPSHOT_VERSION` 2→3 alone
+> marks the snapshot shape change and the FT-140 baseline stays 17 sheets), and the winning-format score
+> is `chosenPricePerSheet` snapshotted on `NestingJob` with cost centralized in `deriveJobCost`. See the
+> roadmap's FT-160 "As built".
 
 The user maintains a list of stock formats; the engine packs **once per format** and keeps the winner.
 Answers "choose one sheet size based on optimization" and requires **no packer change**.
@@ -172,15 +178,19 @@ rule is to **reject** a project whose confirmed parts mix material/thickness, wi
 interim reject is now shipped (FT-130, `MIXED_MATERIAL_THICKNESS`); the several-groups-per-run cardinality
 change remains future (FT-160).**
 
-### 2.5 Open decisions (must be answered before implementation)
+### 2.5 Open decisions (resolved in FT-160 unless noted)
 
-1. **Stock ownership** — per user (machine stock, reused across projects) or per project? Recommended: per
-   user, selected per project.
-2. **Selection scoring** — is the objective cost, sheet count, or utilization when `pricePerSheet` is unset?
-3. **Mixed material/thickness** — group into several result sets, or reject the run?
-4. **Sheet availability** — do we model a finite stock count per format, or treat every format as unlimited?
-5. **Migration** — do existing `NestingParameters` sheet fields get migrated into a seeded `SheetStock` row,
-   or kept as a fallback format?
+1. **Stock ownership** — **Resolved: per user**, and every active stock row whose `(material, thickness)`
+   matches the project's parts is a candidate (no per-project join table — the simpler MVP).
+2. **Selection scoring** — **Resolved:** `(cost ?? Infinity) → sheets → utilization desc → id`. An unset
+   `pricePerSheet` sorts **last** (its cost is `Infinity`), never as free; if the winner is nonetheless an
+   unpriced format, its job cost reads "not computed".
+3. **Mixed material/thickness** — **Resolved (FT-130): reject** the run (`MIXED_MATERIAL_THICKNESS`). The
+   several-result-sets-per-run cardinality change stays future (Option B).
+4. **Sheet availability** — **Deferred:** every format is treated as **unlimited**. Finite stock counts
+   remain future work (belongs with Option B).
+5. **Migration** — **Resolved: kept as a fallback format.** `NestingParameters` sheet fields are **not**
+   seeded into a `SheetStock` row; a project with no matching stock nests on the "Project default" format.
 
 ---
 
