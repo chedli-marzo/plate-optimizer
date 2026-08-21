@@ -1,7 +1,7 @@
 # Features — Status Overview
 
 > Single-page status of every feature. Source of truth for what's shipped vs. planned.
-> Last updated: 2026-08-11. Detailed specs live in the numbered folders under `docs/features/`.
+> Last updated: 2026-08-21. Detailed specs live in the numbered folders under `docs/features/`.
 
 **Legend:** ✅ Implemented (merged to `develop`, live) · 🚧 Partial · ⬜ Not implemented
 
@@ -33,10 +33,9 @@
 
 ## 🚧 Partial
 
-| Feature                  | State                                                                              | Remaining                                                                                                   |
-| ------------------------ | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| **Cost computation**     | Weight + sheet count computed; cost shows **"Not computed"**                       | Define pricing model (per-kg / per-sheet / cut-length), rate source, compute + surface in project & report. |
-| **Reports section (UI)** | PDF generation works via API; the dashboard **Reports** area is labeled **"Soon"** | List + download generated reports (Pro-gated), wire to existing generation.                                 |
+_None — Phase 2 (cost computation + the Reports section) is shipped. Per-sheet / per-kg cost computes and
+shows on the project card, the Reports index, and the PDF report, with a nudge to set a rate when unpriced;
+the `/dashboard/reports` index lists completed nestings with Pro-gated PDF download._
 
 ---
 
@@ -48,6 +47,7 @@
 | **Real screenshots / demo assets** | Marketing uses synthesized visuals behind a swap seam (`_config/media.ts`).                                                                                                                                                  | 3     |
 | **Observability**                  | Error tracking + Speed Insights / analytics review in prod.                                                                                                                                                                  | 3     |
 | **Mixed formats in one run**       | FT-160 picks one best format per run; nesting big parts on big sheets + the remainder on smaller formats (Option B) is still future: [nesting-optimization-analysis.md](06-nesting-engine/nesting-optimization-analysis.md). | 4     |
+| **Cut-length pricing**             | A third pricing mode (cost by total cut length / perimeter) alongside the shipped per-sheet / per-kg modes.                                                                                                                  | 4     |
 | **Interactive demo viewer**        | Live upload→nest demo on the landing page.                                                                                                                                                                                   | 4     |
 | **Free SEO-tool pages**            | ~10 standalone tool/calculator pages for organic acquisition.                                                                                                                                                                | 4     |
 | **Blog content**                   | Index scaffolded; no articles written.                                                                                                                                                                                       | 4     |
@@ -58,6 +58,6 @@
 ## Launch phases
 
 - **Phase 1 — ship built features + deploy + smoke** ✅ _(complete — app is live)_
-- **Phase 2 — cost computation + finish Reports** 🚧 _(next)_
-- **Phase 3 — legal pages, real assets, observability** ⬜
+- **Phase 2 — cost computation + finish Reports** ✅ _(complete — cost surfaced everywhere + Reports index shipped)_
+- **Phase 3 — legal pages, real assets, observability** ⬜ _(next)_
 - **Phase 4 — growth: demo viewer, SEO tools, blog, onboarding** ⬜
