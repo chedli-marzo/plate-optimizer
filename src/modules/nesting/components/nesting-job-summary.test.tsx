@@ -33,7 +33,7 @@ describe("NestingJobSummary", () => {
     expect(screen.getByText("This project hasn't been nested yet.")).toBeTruthy()
   })
 
-  it("renders the DONE metrics (utilization as percent, weight in kg) + derived cost", () => {
+  it("renders the DONE metrics (utilization as percent, weight in kg) + derived cost, no cost hint", () => {
     renderSummary(doneJob, 100)
     expect(screen.getByText("Completed")).toBeTruthy()
     expect(screen.getByText("2")).toBeTruthy() // sheets
@@ -41,11 +41,13 @@ describe("NestingJobSummary", () => {
     expect(screen.getByText("75%")).toBeTruthy() // waste
     expect(screen.getByText("1.5 kg")).toBeTruthy() // weight
     expect(screen.getByText("100")).toBeTruthy() // derived cost prop
+    expect(screen.queryByText(/Set a price per sheet/)).toBeNull() // priced ⇒ no nudge
   })
 
-  it("shows 'Not computed' when the derived cost is null", () => {
+  it("shows 'Not computed' + a price-setting nudge when the derived cost is null", () => {
     renderSummary(doneJob, null)
     expect(screen.getByText("Not computed")).toBeTruthy()
+    expect(screen.getByText(/Set a price per sheet or per kg in Sheet settings/)).toBeTruthy()
   })
 
   it("renders the localized reason for a FAILED job (no metrics)", () => {

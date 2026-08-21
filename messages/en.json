@@ -424,7 +424,8 @@
         "weight": "Weight",
         "cost": "Cost",
         "created": "Run at",
-        "costNotComputed": "Not computed"
+        "costNotComputed": "Not computed",
+        "costHint": "Set a price per sheet or per kg in Sheet settings below to see the estimated cost."
       },
       "status": {
         "done": "Completed",
@@ -649,6 +650,7 @@
       "upgradeNote": "PDF reports are a Pro feature. Upgrade to download them.",
       "upgradeCta": "Upgrade to Pro",
       "costNotComputed": "Not computed",
+      "costHint": "Costs show once you set a price per sheet or per kg in each project's Sheet settings.",
       "table": {
         "project": "Project",
         "date": "Nested",

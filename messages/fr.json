@@ -424,7 +424,8 @@
         "weight": "Poids",
         "cost": "Coût",
         "created": "Exécuté le",
-        "costNotComputed": "Non calculé"
+        "costNotComputed": "Non calculé",
+        "costHint": "Renseignez un prix par tôle ou par kg dans les paramètres de tôle ci-dessous pour voir le coût estimé."
       },
       "status": {
         "done": "Terminé",
@@ -649,6 +650,7 @@
       "upgradeNote": "Les rapports PDF sont une fonctionnalité Pro. Passez à Pro pour les télécharger.",
       "upgradeCta": "Passer à Pro",
       "costNotComputed": "Non calculé",
+      "costHint": "Les coûts s'affichent une fois qu'un prix par tôle ou par kg est renseigné dans les paramètres de tôle de chaque projet.",
       "table": {
         "project": "Projet",
         "date": "Imbriqué",

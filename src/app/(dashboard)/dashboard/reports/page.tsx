@@ -31,6 +31,8 @@ export default async function ReportsPage() {
   const canReports = PLAN_LIMITS[await billingService.getPlan(user.id)].reports
   const result = await nestingService.listCompletedForUser(user.id)
   const rows = result.ok ? result.value : []
+  // Phase 2 — nudge the user to set a price when any listed run has no computed cost (no rate saved).
+  const anyCostUncomputed = rows.some((row) => row.estimatedCost == null)
 
   const header = (
     <div className="flex flex-col gap-1">
@@ -86,6 +88,10 @@ export default async function ReportsPage() {
             {t("index.upgradeCta")}
           </Link>
         </div>
+      ) : null}
+
+      {anyCostUncomputed ? (
+        <p className="text-sm text-muted-foreground">{t("index.costHint")}</p>
       ) : null}
 
       <div className="rounded-xl border">
