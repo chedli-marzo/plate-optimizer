@@ -637,6 +637,22 @@
       }
     }
   },
+  "stock": {
+    "validation": {
+      "labelRequired": "Enter a label.",
+      "labelMax": "Label is too long.",
+      "widthPositive": "Width must be greater than 0.",
+      "heightPositive": "Height must be greater than 0.",
+      "thicknessPositive": "Thickness must be greater than 0.",
+      "materialRequired": "Enter a material.",
+      "materialMax": "Material name is too long."
+    },
+    "errors": {
+      "invalidFields": "Some values are invalid. Please check the form.",
+      "notFound": "Stock format not found.",
+      "generic": "Something went wrong. Please try again."
+    }
+  },
   "nav": {
     "appName": "Plate Optimizer",
     "primary": "Primary navigation",

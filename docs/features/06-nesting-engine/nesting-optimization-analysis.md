@@ -77,10 +77,10 @@ the snapshot).
 
 Ordered by value / effort:
 
-1. **Multi-start ordering.** Pack 3–4 times with different orderings (bbox area desc, height desc, width
-   desc, perimeter desc), keep the best by (sheet count, then utilization). Deterministic, roughly linear
-   cost, typically a few points of utilization. Needs an `ALGORITHM_VERSION` bump and a snapshot field
-   recording the winning ordering.
+1. ✅ **Multi-start ordering — shipped (FT-150, `fast-v2`).** Packs under 4 orderings (bbox area / height /
+   width / perimeter desc), keeps the fewest-sheets plan (priority tie-break), records the winning ordering
+   in `RunSnapshot.ordering`. Benchmark-proven: 18 → 17 sheets on the corpus, runtime ~2.2×. Scoring is
+   fewest-sheets only — in a single format utilization is redundant with sheet count.
 2. **MaxRects / waste-map placement** behind the same `NestingStrategy` seam — recovers the space skyline
    loses under overhangs. Note: `docs/features/features.md` already _claims_ MaxRects for FT-060; the
    shipped code is skyline bottom-left. Either the doc or the code should change.

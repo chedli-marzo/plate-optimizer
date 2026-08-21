@@ -113,9 +113,9 @@ An objective, versioned scoreboard for nesting quality — the gate for FT-150/1
 Lives in `src/modules/nesting/benchmark/` (in-module, so importing the strategy/metrics respects the
 ESLint boundaries):
 
-- **`corpus.ts`** — 5 named, **synthesized** part-sets (`small-plates`, `mixed-rectangles`,
-  `large-plates`, `tall-strips`, `circles`). An integrity test guards non-empty, unique names, valid
-  parts, and that each part fits the usable sheet (never `PART_TOO_LARGE`).
+- **`corpus.ts`** — named, **synthesized** part-sets (`small-plates`, `mixed-rectangles`, `large-plates`,
+  `tall-strips`, `circles`; FT-150 added `mixed-heterogeneous`). An integrity test guards non-empty, unique
+  names, valid parts, and that each part fits the usable sheet (never `PART_TOO_LARGE`).
 - **`run-benchmark.ts`** — pure `runBenchmark(corpus)` drives the **same** pipeline as the service
   (inset by `edgeMargin` → `rectanglePackingStrategy.pack` → `computeMetrics` → `calculateCost`) with no
   I/O, plus `formatReport` for the scoreboard. Tagged by `ALGORITHM_VERSION`.
@@ -135,15 +135,19 @@ ESLint boundaries):
   so the gate was blind to the very improvements it exists to measure. The small sheet forces each set to
   spill across **~3 sheets**, so sheet count and utilization respond to packing quality.
 
-**Baseline (`fast-v1`):** `circles` sits at 41.8 % utilization (bbox packing wastes the corners) — the
-clearest true-shape (FT-170) target; the 3-sheet sets give FT-150 (multi-start) room to cut sheet count.
-Update the snapshot **deliberately**, with an `ALGORITHM_VERSION` bump, when an optimization is meant to
-move these numbers.
+**Baseline:** originally `fast-v1` (5 sets · 15 sheets · 64.1 % util). **FT-150 rebaselined it to
+`fast-v2`** and added a 6th `mixed-heterogeneous` set (6 sets · 17 sheets · 65.4 % util). `circles` sits at
+41.8 % utilization (bbox packing wastes the corners) — the clearest true-shape (FT-170) target. Update the
+snapshot **deliberately**, with an `ALGORITHM_VERSION` bump, when an optimization is meant to move these
+numbers.
 
 ---
 
 # FT-150 — Multi-Start Nesting & Scoring
 
+**Status:** ✅ Done (2026-08-20) — packs under 4 orderings, keeps the fewest-sheets plan. `ALGORITHM_VERSION`
+`fast-v1 → fast-v2`. Benchmark-proven on the corpus: **18 → 17 sheets** (a whole sheet saved on the
+heterogeneous set, 3 → 2), utilization up, no per-set regression, **runtime 2.2×** (bounded, gated).
 **Priority:** P1 (foundation) · **Depends on:** FT-140 (must prove the gain), FT-130 (grouping).
 
 ## User Story
@@ -171,6 +175,36 @@ deterministic.
   improvement, no set regresses materially).
 - Re-running the same job yields a byte-identical plan; the chosen ordering is auditable in the snapshot.
 - Run time stays within the serverless budget for a `MAX_NESTING_PARTS` job.
+
+## As built
+
+- **Orderings** (`strategy/ordering.ts`): `ORDERINGS` = the 4 fixed rules **in priority order** —
+  `bboxAreaDesc`, `heightDesc`, `widthDesc`, `perimeterDesc` — via a generic `orderBy(parts, ordering)`.
+  The array index **is** the tie-break priority. `OrderingName` lives in `constants/nesting-algorithm.ts`
+  so the domain snapshot types its field without importing the strategy.
+- **Multi-start packer** (`strategy/rectangle-packing-strategy.ts`): extracted the ordering-agnostic
+  `packItems`; `packOrdered(input, name)` packs one ordering (exported for the benchmark/tests); `pack`
+  runs **all 4** and keeps the plan with the **fewest sheets**, replacing only on a strict `<` so the
+  **lowest-priority-index ordering wins ties**. Exactly `ORDERINGS.length` packs — the bounded ~4× work.
+- **Scoring = fewest sheets, priority tie-break.** In a single sheet format, Σ part area and sheet area are
+  fixed, so fewer sheets ⇒ strictly higher utilization — utilization adds no information as a tie-breaker
+  and is deliberately **not** used. (The full cost → sheets → utilization hierarchy activates across
+  formats in FT-160.)
+- **Audit:** the winning ordering rides on `NestingPlan.ordering`; the service records it in
+  `RunSnapshot.ordering` (widened to `OrderingName`). A FAILED (`PART_TOO_LARGE`, no-pack) job keeps the
+  priority-0 default. `ALGORITHM_VERSION` bumped `fast-v1 → fast-v2` (packing output can change); old jobs
+  stay `fast-v1` and reproducible.
+- **Evidence (the real proof, per the FT-140 gate):** the crafted strategy tests prove multi-start
+  _selects_ the best ordering; the benchmark proves it is _useful_ — single-start (fast-v1) vs multi-start
+  (fast-v2) on the corpus: **18 → 17 sheets**, mean utilization up, no per-set regression. The gain comes
+  from the `mixed-heterogeneous` set (**3 → 2 sheets**); the 5 single-part-type sets are unaffected because
+  ordering is irrelevant when all parts are identical.
+- **Runtime gate (added at review):** multi-start trades computation for layout, so a test measures
+  single vs multi over the corpus and guards **ratio < 10×** (structurally ~4×; measured **2.2×**) and a
+  generous absolute ceiling, printed under `pnpm bench:nesting`. The hard determinism bound is the exact
+  `ORDERINGS.length` pack count.
+- **Corpus note:** FT-150 exposed that the FT-140 corpus was mostly single-part-type sets (ordering-blind),
+  so it added a representative `mixed-heterogeneous` set — the ordering-sensitive case FFD loses on.
 
 ---
 

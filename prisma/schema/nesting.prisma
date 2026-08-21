@@ -43,6 +43,32 @@ model NestingParameters {
   updatedAt       DateTime     @updatedAt
 }
 
+// ─── Stock formats (FT-160 · R1) ─────────────────────────────────────────────
+// A user-owned, reusable library of stock sheet formats. The engine (FT-160) nests a
+// project's parts against every ACTIVE row whose (material, thickness) match the run's
+// single stock group (FT-130), then keeps the cheapest/fewest-sheets format. Owned by
+// the User (reused across projects), cascade-deleted with the user. Scalar-only; ranges
+// validated by Zod in the service, NEVER here (schema is validation/authorization-ignorant).
+// pricePerSheet is optional (null = "not priced"); a run snapshots the WINNING row's
+// width/height/price so a later edit/delete of this mutable row never changes a past job.
+
+model SheetStock {
+  id            String   @id @default(cuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  label         String // 1..64 (validated in the service)
+  width         Float // mm, > 0
+  height        Float // mm, > 0
+  thickness     Float // mm, > 0 — matched exactly against the run's part thickness (FT-130)
+  material      String // 1..64 — matched exactly against the run's part material (FT-130)
+  pricePerSheet Float? // optional, >= 0 (null = not priced; ranks after priced formats)
+  isActive      Boolean  @default(true) // only active rows are candidates; soft-disable without deleting
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([userId, isActive])
+}
+
 // ─── Nesting jobs (FT-060 · R1) ──────────────────────────────────────────────
 // Immutable result of one nesting run (see docs/features/06-nesting-engine/…). A run
 // inserts one NestingJob + its Sheets in one tx (R3); re-nesting inserts a NEW job —

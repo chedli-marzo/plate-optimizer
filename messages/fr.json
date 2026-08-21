@@ -637,6 +637,22 @@
       }
     }
   },
+  "stock": {
+    "validation": {
+      "labelRequired": "Saisissez un libellé.",
+      "labelMax": "Le libellé est trop long.",
+      "widthPositive": "La largeur doit être supérieure à 0.",
+      "heightPositive": "La hauteur doit être supérieure à 0.",
+      "thicknessPositive": "L'épaisseur doit être supérieure à 0.",
+      "materialRequired": "Saisissez un matériau.",
+      "materialMax": "Le nom du matériau est trop long."
+    },
+    "errors": {
+      "invalidFields": "Certaines valeurs sont invalides. Vérifiez le formulaire.",
+      "notFound": "Format de tôle introuvable.",
+      "generic": "Une erreur est survenue. Veuillez réessayer."
+    }
+  },
   "nav": {
     "appName": "Plate Optimizer",
     "primary": "Navigation principale",

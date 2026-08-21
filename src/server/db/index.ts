@@ -28,6 +28,7 @@ export type {
   NestingParameters,
   NestingJob,
   Sheet,
+  SheetStock,
   UserPreferences,
   Subscription,
 } from "@/generated/prisma/client"
