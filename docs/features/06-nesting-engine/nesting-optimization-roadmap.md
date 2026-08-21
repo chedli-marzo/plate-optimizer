@@ -246,6 +246,47 @@ Automatic cheapest-format selection with a transparent, auditable comparison.
 - A project with one format behaves exactly as FT-150 (no regression).
 - Total candidate packs (orderings × formats) stay capped within the time budget.
 
+## As built
+
+- **Stock library** (`SheetStock`, user-owned, cascade on `User`): label, width/height/thickness,
+  material, nullable `pricePerSheet`, `isActive`, `@@index([userId, isActive])`. Full CRUD in settings —
+  validator (`sheet-stock-validators.ts`) → repository (`{ id, userId }`-scoped single-row ops) → service
+  (`createSheetStockService`, no ownership port: the session user is always the owner) → `stock.*` UI
+  (`stock-library`, `stock-form-dialog`, `stock-fields-form`, `delete-stock-button`) + en/fr messages.
+- **Engine selection** (`nesting.service.ts`): the run builds a `FormatSpec` per **active, matching
+  (material, thickness)** stock format, plus a single **"Project default"** fallback spec from the
+  project's `NestingParameters` sheet fields when **no** stock format matches. Each spec is packed
+  **independently** through the unchanged multi-start packer (`evaluate(spec)` → `null` if any part does
+  not fit that sheet). `compareCandidates` orders `(cost ?? Infinity) → sheets asc → utilization desc →
+id asc`; the winner is `evaluated[0]`. `PART_TOO_LARGE` (FAILED job) only when **no** spec fits.
+- **`ALGORITHM_VERSION` deliberately NOT bumped** (stays `fast-v2`). Option A nests each format through the
+  **byte-identical** packer — the placement algorithm did not change, only which sheet dims are fed in — so
+  bumping it would spuriously rebaseline the FT-140 benchmark. Only **`SNAPSHOT_VERSION` 2 → 3** changed
+  (the snapshot gained `format` + `candidates`). The corpus has no stock formats, so every benchmark run
+  takes the fallback path and the baseline stays **17 sheets** — the no-regression proof.
+- **Snapshot** (`run-snapshot.ts`, v3): `+ format: ChosenFormat | null` (winner: `sheetStockId`, label,
+  dims, snapshotted `pricePerSheet`) and `+ candidates: FormatCandidate[]` (every evaluated format with its
+  sheets / utilization / cost, **best-first** — `candidates[0]` is the winner). `parameters` now carries the
+  **winning format's** effective sheet dims so the viewer/report draw the right sheet. `format`/`candidates`
+  are `null`/`[]` on a FAILED job.
+- **Provenance + cost** (`NestingJob += sheetStockId, chosenPricePerSheet` — plain columns, **not** an FK, so
+  deleting a stock row never breaks history). Cost is centralized in `deriveJobCost`: a stock-format job
+  prices from its **snapshotted** `chosenPricePerSheet` (`null` ⇒ "not computed"), a fallback job from the
+  project's **current** pricing (`calculateCost`) — `sheetStockId` (not the price) discriminates the two, so
+  an unpriced stock win reads as "not computed" rather than falling back to project pricing.
+- **Migration decision resolved:** `NestingParameters` sheet fields **stay** as the fallback single format —
+  they are **not** seeded into a stock row. No data migration; two additive schema migrations only
+  (`add_sheet_stock`, `add_nesting_job_chosen_format`). A project with zero stock formats behaves exactly as
+  FT-150.
+- **Result view** (`format-comparison.tsx`, client island): a table of all `candidates` (label / size /
+  sheets / utilization / cost) with `candidates[0]` badged **Chosen**; renders **only when ≥ 2 formats
+  competed** (a lone fallback/single match has nothing to compare). Wired into the project Results card from
+  the server-held full job (`latestJob.job.snapshot.candidates`); the lean summary projection still drops
+  geometry.
+- **DI** (`server/di.ts`): `sheetStockService` singleton; `nestingService` gets a `stock.listActive`
+  adapter over the repo (`SheetStockView` structurally satisfies `StockFormatRow`) — no feature module
+  imports another.
+
 ---
 
 # FT-170 — True-Shape (Polygon) Nesting
