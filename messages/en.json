@@ -638,6 +638,51 @@
     }
   },
   "stock": {
+    "library": {
+      "title": "Stock formats",
+      "description": "Your reusable sheet formats. Nesting tries every active format that matches a project's material and thickness, then picks the cheapest."
+    },
+    "add": "Add format",
+    "edit": "Edit",
+    "delete": "Delete",
+    "empty": "No stock formats yet. Add one to let nesting choose the best sheet size.",
+    "columns": {
+      "label": "Label",
+      "size": "Size (mm)",
+      "thickness": "Thickness (mm)",
+      "material": "Material",
+      "price": "Price / sheet",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "status": {
+      "active": "Active",
+      "inactive": "Inactive"
+    },
+    "form": {
+      "createTitle": "Add stock format",
+      "editTitle": "Edit stock format",
+      "description": "Sheets are always in millimetres. Leave the price blank if you don't track it.",
+      "saveCreate": "Add format",
+      "saveEdit": "Save changes",
+      "createSuccess": "Stock format added.",
+      "editSuccess": "Stock format updated.",
+      "fields": {
+        "label": "Label",
+        "width": "Width",
+        "height": "Height",
+        "thickness": "Thickness",
+        "material": "Material",
+        "pricePerSheet": "Price per sheet",
+        "isActive": "Active (available for nesting)"
+      }
+    },
+    "deleteConfirm": {
+      "title": "Delete this stock format?",
+      "description": "This permanently removes the format from your library. Past nesting results keep their own snapshot and are unaffected.",
+      "confirm": "Delete",
+      "cancel": "Cancel"
+    },
     "validation": {
       "labelRequired": "Enter a label.",
       "labelMax": "Label is too long.",

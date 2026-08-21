@@ -8,10 +8,11 @@ import { ThemeToggle } from "@/components/theme-toggle"
 import { ChangeEmailForm } from "@/modules/auth/components/change-email-form"
 import { ChangePasswordForm } from "@/modules/auth/components/change-password-form"
 import { UpdateNameForm } from "@/modules/auth/components/update-name-form"
+import { StockLibrary } from "@/modules/nesting/components/stock-library"
 import { DEFAULT_USER_PREFERENCES } from "@/modules/preferences"
 import { PreferencesForm } from "@/modules/preferences/components/preferences-form"
 import { requireUser } from "@/server/auth/session"
-import { billingService, preferencesService } from "@/server/di"
+import { billingService, preferencesService, sheetStockService } from "@/server/di"
 
 import {
   changeEmailAction,
@@ -19,6 +20,7 @@ import {
   updateNameAction,
   updatePreferencesAction,
 } from "./actions"
+import { createStockAction, removeStockAction, updateStockAction } from "./stock-actions"
 
 /**
  * Settings (FT-010 · R9, extended FT-090). Server component: guarded by `requireUser` and reads the
@@ -35,6 +37,11 @@ export default async function SettingsPage() {
 
   const prefsResult = await preferencesService.get(user.id)
   const preferences = prefsResult.ok ? prefsResult.value : DEFAULT_USER_PREFERENCES
+
+  const stockResult = await sheetStockService.list(user.id)
+  const stock = stockResult.ok ? stockResult.value : []
+
+  const tStock = await getTranslations("stock")
 
   const tBilling = await getTranslations("billing")
   const plan = await billingService.getPlan(user.id)
@@ -120,6 +127,21 @@ export default async function SettingsPage() {
         </CardHeader>
         <CardContent>
           <PreferencesForm defaultValues={preferences} action={updatePreferencesAction} />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>{tStock("library.title")}</CardTitle>
+          <CardDescription>{tStock("library.description")}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <StockLibrary
+            stock={stock}
+            createAction={createStockAction}
+            updateAction={updateStockAction}
+            deleteAction={removeStockAction}
+          />
         </CardContent>
       </Card>
     </main>

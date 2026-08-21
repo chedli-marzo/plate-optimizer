@@ -638,6 +638,51 @@
     }
   },
   "stock": {
+    "library": {
+      "title": "Formats de tôle",
+      "description": "Vos formats de tôle réutilisables. L'imbrication essaie chaque format actif correspondant au matériau et à l'épaisseur d'un projet, puis choisit le moins cher."
+    },
+    "add": "Ajouter un format",
+    "edit": "Modifier",
+    "delete": "Supprimer",
+    "empty": "Aucun format de tôle pour l'instant. Ajoutez-en un pour laisser l'imbrication choisir la meilleure taille.",
+    "columns": {
+      "label": "Libellé",
+      "size": "Taille (mm)",
+      "thickness": "Épaisseur (mm)",
+      "material": "Matériau",
+      "price": "Prix / tôle",
+      "status": "Statut",
+      "actions": "Actions"
+    },
+    "status": {
+      "active": "Actif",
+      "inactive": "Inactif"
+    },
+    "form": {
+      "createTitle": "Ajouter un format de tôle",
+      "editTitle": "Modifier le format de tôle",
+      "description": "Les tôles sont toujours en millimètres. Laissez le prix vide si vous ne le suivez pas.",
+      "saveCreate": "Ajouter le format",
+      "saveEdit": "Enregistrer",
+      "createSuccess": "Format de tôle ajouté.",
+      "editSuccess": "Format de tôle mis à jour.",
+      "fields": {
+        "label": "Libellé",
+        "width": "Largeur",
+        "height": "Hauteur",
+        "thickness": "Épaisseur",
+        "material": "Matériau",
+        "pricePerSheet": "Prix par tôle",
+        "isActive": "Actif (disponible pour l'imbrication)"
+      }
+    },
+    "deleteConfirm": {
+      "title": "Supprimer ce format de tôle ?",
+      "description": "Cela supprime définitivement le format de votre bibliothèque. Les imbrications passées conservent leur propre instantané et ne sont pas affectées.",
+      "confirm": "Supprimer",
+      "cancel": "Annuler"
+    },
     "validation": {
       "labelRequired": "Saisissez un libellé.",
       "labelMax": "Le libellé est trop long.",
