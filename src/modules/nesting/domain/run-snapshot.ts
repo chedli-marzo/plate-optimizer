@@ -48,7 +48,7 @@ export interface FormatCandidate {
 export interface RunSnapshot {
   readonly version: 3 // the Json contract version (governs snapshot + placement shapes)
   readonly algorithmVersion: string // e.g. "fast-v2" — pins the exact packer
-  readonly strategy: "FAST" // which NestingStrategy ran (ACCURATE / AI later)
+  readonly strategy: "FAST" | "ACCURATE" // which NestingStrategy ran (FT-170 added ACCURATE true-shape)
   readonly generatedAt: string // ISO — stamped by the SERVICE (clock lives in R3, never the pure layer)
   readonly parameters: NestingParametersValues // the run's EFFECTIVE parameters — sheet dims are the WINNING format's (FT-160)
   readonly ordering: OrderingName // the winning part-ordering rule (multi-start picks it, FT-150)

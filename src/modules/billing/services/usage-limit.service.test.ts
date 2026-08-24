@@ -51,3 +51,12 @@ describe("canGenerateReports", () => {
     expect(await svc().canGenerateReports("u")).toBe(true)
   })
 })
+
+describe("canUseAccurateNesting", () => {
+  it("is false for Free, true for Pro (FT-170)", async () => {
+    plan.getPlan.mockResolvedValue("FREE")
+    expect(await svc().canUseAccurateNesting("u")).toBe(false)
+    plan.getPlan.mockResolvedValue("PRO")
+    expect(await svc().canUseAccurateNesting("u")).toBe(true)
+  })
+})

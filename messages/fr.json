@@ -397,7 +397,8 @@
       "tooComplex": "Trop de pièces à imbriquer en une seule fois. Réduisez les quantités et réessayez.",
       "invalidFields": "Certaines valeurs sont invalides. Vérifiez le formulaire.",
       "generic": "Une erreur s'est produite. Veuillez réessayer.",
-      "quotaExceeded": "Vous avez atteint votre limite mensuelle d'imbrications. Passez à Pro pour des exécutions illimitées."
+      "quotaExceeded": "Vous avez atteint votre limite mensuelle d'imbrications. Passez à Pro pour des exécutions illimitées.",
+      "accurateRequiresPro": "L'imbrication précise à la forme réelle est une fonctionnalité Pro. Passez à Pro pour l'utiliser."
     },
     "run": {
       "title": "Imbrication",
@@ -405,6 +406,15 @@
       "button": "Imbriquer les pièces",
       "running": "Imbrication…",
       "disabledHint": "Confirmez au moins une pièce avant de pouvoir imbriquer.",
+      "mode": {
+        "label": "Mode d'imbrication",
+        "fast": "Rapide",
+        "accurate": "Précis",
+        "fastHint": "Imbrication par rectangle englobant — la plus rapide, idéale pour les pièces rectangulaires.",
+        "accurateHint": "Imbrication à la forme réelle — imbrique plus serré les pièces concaves et rondes, mais plus lente.",
+        "proBadge": "Pro",
+        "proHint": "L'imbrication précise à la forme réelle est une fonctionnalité Pro. Passez à Pro pour l'utiliser."
+      },
       "empty": "Ce projet n'a pas encore été imbriqué.",
       "summary": {
         "title": "Dernier résultat d'imbrication",
@@ -414,7 +424,8 @@
         "weight": "Poids",
         "cost": "Coût",
         "created": "Exécuté le",
-        "costNotComputed": "Non calculé"
+        "costNotComputed": "Non calculé",
+        "costHint": "Renseignez un prix par tôle ou par kg dans les paramètres de tôle ci-dessous pour voir le coût estimé."
       },
       "status": {
         "done": "Terminé",
@@ -639,6 +650,7 @@
       "upgradeNote": "Les rapports PDF sont une fonctionnalité Pro. Passez à Pro pour les télécharger.",
       "upgradeCta": "Passer à Pro",
       "costNotComputed": "Non calculé",
+      "costHint": "Les coûts s'affichent une fois qu'un prix par tôle ou par kg est renseigné dans les paramètres de tôle de chaque projet.",
       "table": {
         "project": "Projet",
         "date": "Imbriqué",

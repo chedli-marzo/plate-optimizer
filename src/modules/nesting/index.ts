@@ -42,6 +42,7 @@ export {
 // FT-060 · R2 — pure packing engine (value objects + strategies). No I/O; wired in R3.
 export {
   ALGORITHM_VERSION,
+  ACCURATE_ALGORITHM_VERSION,
   SNAPSHOT_VERSION,
   SNAPSHOT_ORDERING,
 } from "./constants/nesting-algorithm"

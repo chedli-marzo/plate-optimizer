@@ -51,6 +51,27 @@ const rectPart = (id: string, w: number, h: number, quantity: number): NestingIn
   quantity,
 })
 
+/**
+ * A right-triangle part (legs along +x and +y from the origin) — a **concave-packing** case: its bounding
+ * box is half air, so bbox (FAST) packing wastes ~50%, while true-shape (ACCURATE) interlocks two opposed
+ * triangles into one bbox's worth of space. The FT-170 true-shape win lever.
+ */
+const rightTrianglePart = (
+  id: string,
+  w: number,
+  h: number,
+  quantity: number,
+): NestingInputPart => ({
+  partId: id,
+  boundingBox: { minX: 0, minY: 0, maxX: w, maxY: h },
+  polygon: [
+    { x: 0, y: 0 },
+    { x: w, y: 0 },
+    { x: 0, y: h },
+  ],
+  quantity,
+})
+
 /** A tessellated circle part (CCW, first vertex not repeated), min-corner anchored at the origin. */
 const circlePart = (id: string, r: number, quantity: number, segments = 64): NestingInputPart => {
   const polygon: Polygon = Array.from({ length: segments }, (_, i) => {
@@ -117,6 +138,30 @@ export const BENCHMARK_CORPUS: readonly BenchmarkSet[] = [
       rectPart("c", 180, 180, 5),
       rectPart("d", 90, 400, 3),
     ],
+    parameters: params(),
+  },
+]
+
+/**
+ * A separate **true-shape comparison corpus** (FT-170) — concave (right-triangle) sets whose bounding
+ * boxes are half air. FAST (bbox) packing cannot interlock them and spills onto extra sheets; ACCURATE
+ * (true-shape) nests two opposed triangles into one rectangle's space and saves whole sheets. Kept apart
+ * from {@link BENCHMARK_CORPUS} so the FAST baseline (and the FT-150 multi-start comparison) stay
+ * undisturbed; the FT-170 benchmark test runs FAST vs ACCURATE over THIS corpus to prove the win. Every
+ * part fits the usable sheet (the integrity test enforces it for this corpus too).
+ */
+export const TRUE_SHAPE_CORPUS: readonly BenchmarkSet[] = [
+  {
+    name: "triangles-large",
+    description: "12 right triangles 380×280 — bbox packing spills to 3 sheets; true-shape fits 2.",
+    parts: [rightTrianglePart("tri-l", 380, 280, 12)],
+    parameters: params(),
+  },
+  {
+    name: "triangles-small",
+    description:
+      "24 right triangles 250×190 — true-shape interlocks opposed pairs to save a sheet.",
+    parts: [rightTrianglePart("tri-s", 250, 190, 24)],
     parameters: params(),
   },
 ]

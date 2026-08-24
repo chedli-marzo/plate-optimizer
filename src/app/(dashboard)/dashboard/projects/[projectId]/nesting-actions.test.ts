@@ -85,8 +85,17 @@ describe("runNestingAction", () => {
     const res = await runNestingAction({ projectId: PROJECT_ID })
 
     expect(res).toEqual({ ok: true, job: result.job, sheets: result.sheets })
-    expect(run).toHaveBeenCalledWith("user_1", PROJECT_ID)
+    // Mode defaults to FAST when the caller omits it (schema default).
+    expect(run).toHaveBeenCalledWith("user_1", PROJECT_ID, "FAST")
     expect(revalidate).toHaveBeenCalledWith(`/dashboard/projects/${PROJECT_ID}`)
+  })
+
+  it("forwards an explicit ACCURATE mode to the service (FT-170)", async () => {
+    run.mockResolvedValue(ok(result))
+
+    await runNestingAction({ projectId: PROJECT_ID, mode: "ACCURATE" })
+
+    expect(run).toHaveBeenCalledWith("user_1", PROJECT_ID, "ACCURATE")
   })
 
   it("an unexpected throw → errors.generic", async () => {

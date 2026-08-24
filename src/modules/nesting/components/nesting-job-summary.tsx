@@ -111,6 +111,9 @@ export function NestingJobSummary({
           value={format.dateTime(job.createdAt, { dateStyle: "medium", timeStyle: "short" })}
         />
       </dl>
+      {estimatedCost == null ? (
+        <p className="text-xs text-muted-foreground">{t("run.summary.costHint")}</p>
+      ) : null}
     </div>
   )
 }

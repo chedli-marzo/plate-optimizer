@@ -79,7 +79,8 @@ model SheetStock {
 // DONE (populated) vs FAILED (null) — the invariant is upheld in NestingService, not here.
 
 enum NestingMode {
-  FAST // bounding-box rectangle packing (MVP). ACCURATE / AI added later.
+  FAST // bounding-box rectangle packing (MVP).
+  ACCURATE // true-shape (polygon) raster nesting (FT-170).
 }
 
 enum NestingJobStatus {

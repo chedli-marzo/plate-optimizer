@@ -79,7 +79,8 @@ describe("POST /api/nesting", () => {
 
     expect(res.status).toBe(201)
     expect(res.headers.get("Location")).toBe("/api/nesting/job_1")
-    expect(run).toHaveBeenCalledWith("user_1", A_CUID)
+    // Mode defaults to FAST from the schema when the body omits it (FT-170).
+    expect(run).toHaveBeenCalledWith("user_1", A_CUID, "FAST")
     expect(await res.json()).toEqual(result)
   })
 
