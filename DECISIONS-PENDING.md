@@ -1,84 +1,54 @@
 # Pending Decisions
 
-> Open decisions blocking implementation. Each must be resolved (and recorded as an
-> ADR under `docs/adr/`) before its target feature is built. Update the **Status**
-> column as decisions land, then move the record into an ADR.
-
-**Last Updated:** 2026-06-30 — _all tracked decisions resolved_
-
----
-
-## Technical Decisions
-
-| #   | Decision                | Choice                          | Status                 | ADR     |
-| --- | ----------------------- | ------------------------------- | ---------------------- | ------- |
-| D1  | Managed Postgres host   | **Neon**                        | ✅ Resolved 2026-06-30 | ADR-005 |
-| D2  | Authentication provider | **Better Auth**                 | ✅ Resolved 2026-06-30 | ADR-006 |
-| D3  | File storage provider   | **Cloudflare R2**               | ✅ Resolved 2026-06-30 | ADR-007 |
-| D4  | Background job runner   | **Inngest**                     | ✅ Resolved 2026-06-30 | ADR-008 |
-| D5  | Feature flags provider  | **Typed, config-driven**        | ✅ Resolved 2026-06-30 | ADR-009 |
-| D6  | Email provider          | **Resend** (via `EmailService`) | ✅ Resolved 2026-06-30 | ADR-010 |
-
-> **Supabase considered and declined.** It could have collapsed D1+D2+D3 into one
-> bundle (Postgres + auth + storage), but separated best-of-breed services were
-> chosen instead (Neon + Better Auth + R2) — easier to evolve/swap/scale each piece,
-> and keeps the core engine platform-independent. See ADR-005.
-
----
-
-## Product / Business Decisions (PRD gaps)
-
-These were PRD gaps. All resolved 2026-06-30 with deliberately simple MVP answers
-that can evolve after user feedback (product decisions — documented here, not as
-ADRs).
-
-| #   | Question                      | MVP Decision                                                                                                                                                                                                           | Status      | Affects                     |
-| --- | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- | --------------------------- |
-| P1  | Plan tiers & limits           | **Free + single Pro plan.** Free: 3 projects, 10 nesting runs/month, DXF only. Pro (€19–29/mo): unlimited projects, unlimited nesting, PDF reports, priority processing. Refine pricing after feedback.                | ✅ Resolved | `UsageLimitService`, FT-100 |
-| P2  | Upload path                   | **Server-mediated** (Browser → Next.js → R2) for MVP — simpler validation/security/debugging. Migrate to presigned URLs later if file size/throughput demands; `UploadService` abstraction keeps the swap transparent. | ✅ Resolved | FT-030, risk R4             |
-| P3  | Material → cost               | **User enters cost per sheet**; app computes `total sheets × cost per sheet`. No external catalog in MVP.                                                                                                              | ✅ Resolved | `MetricsService`, FT-070    |
-| P3b | Material density (for weight) | **User-editable density with sensible defaults.** Weight metric stays in the MVP. No external catalog; future material library can supply default densities.                                                           | ✅ Resolved | `MetricsService`, FT-070    |
-| P4  | Free trial                    | **No free trial in the MVP.** Users get the Free plan by default; upgrading unlocks Pro limits immediately. Trial can be added later without changing billing architecture.                                            | ✅ Resolved | FT-100                      |
-
-> **P1 does not block development.** Build behind the typed feature-flag + plan
-> abstraction (ADR-009); the concrete tier numbers can change without code changes
-> beyond config. The `Subscription.plan` enum narrows to `FREE | PRO` for the MVP
-> (BUSINESS deferred).
+> **Open decisions only.** A decision blocking implementation is added here, and is
+> **removed** as soon as it is made — the outcome is then recorded where it belongs:
+> a **technical** decision becomes an ADR under `docs/adr/`; a **product** decision goes
+> into the feature specification it affects under `docs/features/`.
 >
-> **P3 cost is fully user-driven:** cost = `sheets × costPerSheet`. Weight (P3b) =
-> derived from part area × thickness × density, with density user-editable and
-> seeded from sensible per-material defaults — no external catalog needed.
+> This file is therefore usually empty. It is a queue, not a log.
+
+**Last updated:** 2026-08-26
 
 ---
 
-## Resolution Log
+## Open
 
-_Record decisions here as they land, then create the ADR:_
+_None._
 
-| Date       | Decision                   | Choice                                         | ADR         |
-| ---------- | -------------------------- | ---------------------------------------------- | ----------- |
-| 2026-06-30 | D1 Managed Postgres host   | Neon                                           | ADR-005     |
-| 2026-06-30 | D2 Authentication provider | Better Auth                                    | ADR-006     |
-| 2026-06-30 | D3 File storage provider   | Cloudflare R2                                  | ADR-007     |
-| 2026-06-30 | D4 Background job runner   | Inngest                                        | ADR-008     |
-| 2026-06-30 | D5 Feature flags provider  | Typed, config-driven                           | ADR-009     |
-| 2026-06-30 | D6 Email provider          | Resend                                         | ADR-010     |
-| 2026-06-30 | P1 Pricing plans           | Free + single Pro plan                         | — (product) |
-| 2026-06-30 | P2 Upload path             | Server-mediated; presigned later               | — (product) |
-| 2026-06-30 | P3 Material cost           | User-entered cost per sheet                    | — (product) |
-| 2026-06-30 | P3b Material density       | User-editable density + defaults; weight stays | — (product) |
-| 2026-06-30 | P4 Free trial              | No trial in MVP                                | — (product) |
-
-> All tracked decisions are now resolved. This file stays as the historical log;
-> new decisions append here and graduate to ADRs (technical) or feature docs
-> (product).
+| #   | Decision | Options | Blocks | Owner | Target |
+| --- | -------- | ------- | ------ | ----- | ------ |
+| —   | —        | —       | —      | —     | —      |
 
 ---
 
-## Related Documents
+## How to use
 
-- `docs/tech-stack.md` — full stack, marks OPEN rows
-- `docs/architecture-design.md` §7 — product open questions
-- `docs/features/main.md` — feature order
-- `docs/adr/` — where resolved decisions are recorded
-</content>
+1. **Add** a row when a decision must be made before work can proceed. State the options
+   and what it blocks — not a recommendation.
+2. **Resolve** it with the owner.
+3. **Remove** the row and record the outcome:
+   - technical (stack, boundary, data access, infrastructure) → a new ADR
+     (`docs/adr/000-template.md`), then add it to `docs/adr/README.md`;
+   - product (pricing, limits, scope, UX rules) → the affected feature specification in
+     `docs/features/`, and `docs/features/features.md` if the status changes.
+4. Never leave a resolved decision here, and never let this file hold the only copy of an
+   outcome.
+
+## Where past decisions went
+
+Every decision previously tracked here was resolved on 2026-06-30 and is recorded in its
+proper home:
+
+- Infrastructure and provider choices → `docs/adr/005`–`010`
+  (Neon, Better Auth, Cloudflare R2, Inngest, feature flags, email — email was later
+  superseded by [ADR-014](docs/adr/014-brevo-email.md)).
+- Plan tiers and limits, free trial → `docs/features/10-billing/10-billing.md`.
+- Upload path (server-mediated vs presigned) → `docs/features/03-file-upload/03-file-upload.md`.
+- Material cost and density → `docs/features/05-sheet-constraints/05-sheet-constraints.md`.
+- A consolidated summary of the product answers → `docs/architecture-design.md` §7.
+
+## Related
+
+- `docs/adr/` — where resolved technical decisions live
+- `docs/features/` — where resolved product decisions live
+- `docs/README.md` — documentation map
