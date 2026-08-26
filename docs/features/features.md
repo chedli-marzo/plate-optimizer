@@ -26,7 +26,7 @@
 | FT-110 | **Marketing Website**           | SEO-optimized landing, pricing, FAQ, sample-report, blog scaffold; full metadata / OpenGraph / JSON-LD / sitemap / robots / manifest; analytics; synthesized visuals.                                          |
 | FT-160 | **Multiple Sheet Formats**      | User-owned stock-format library (CRUD in settings); the engine packs the parts on every matching format and auto-picks the cheapest (cost → sheets → utilization), with a comparison table marking the winner. |
 
-**Cross-cutting (done):** EN/FR internationalization, dark-first theming, responsive + WCAG-AA, 900+ unit/component tests (Vitest) + Playwright E2E, engineering-standards docs (`docs/dev-guidline/`).
+**Cross-cutting (done):** EN/FR internationalization, dark-first theming, responsive + WCAG-AA, 900+ unit/component tests (Vitest) + Playwright E2E, engineering-standards docs (`docs/coding-standards.md`, `docs/principles.md`, `docs/definition-of-done.md`).
 
 ---
 

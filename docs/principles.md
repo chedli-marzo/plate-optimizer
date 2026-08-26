@@ -136,10 +136,12 @@ modules later extract into services without touching the frontend (architecture
 
 **How to apply:**
 
-- `modules/<domain>/` owns `api/ services/ repositories/ validators/ types/
-components/ hooks/` (architecture-design §1).
-- Cross-module access goes through a module's public surface (services/types),
-  never by reaching into another module's repositories.
+- `modules/<domain>/` owns `domain/ repositories/ services/ validators/ components/
+constants/` and its error-presentation map (`src/modules/README.md`,
+  `docs/architecture.md` §4). Transports live in `src/app/`, not inside a module.
+- **A module never imports another module.** Cross-domain access goes through a locally
+  declared structural port, satisfied in the composition root `src/server/di.ts` — never
+  by importing another module's service or repository.
 - `shared/` holds reusable, business-logic-free code only.
 
 ---
@@ -154,7 +156,8 @@ plumbing — less surface area, fewer bugs (architecture-design §4).
 
 **How to apply:**
 
-- Project rename, part edits, settings, etc. -> Server Actions in the module `api/`.
+- Project rename, part edits, settings, etc. -> Server Actions in `src/app/`, colocated
+  with the page that uses them (a module component receives the action as a prop).
 - Stripe webhook, PDF stream, nesting-job polling -> route handlers.
 - Either way: authenticate -> authorize -> Zod-validate -> call service. Same rule,
   same thinness.
@@ -206,10 +209,13 @@ the opposite of Principles 5 and 7 (CLAUDE.md React + architecture rules).
 
 When documents conflict, resolve in this order:
 
-1. `docs/PRD.md` (product source of truth)
-2. `docs/architecture.md`
-3. This document + `docs/principles.md`-level rules
-4. `docs/architecture-design.md` (implementation design)
+1. Code, Prisma schema, and tests (current behaviour)
+2. `docs/adr/` (explicit decisions; a superseded ADR does not count)
+3. `docs/features/features.md` + `docs/features/**` (current product status)
+4. `docs/architecture.md`, `docs/modules/`, this document, `docs/coding-standards.md`
+5. `docs/PRD.md` (product intent — aspirational, not a description of the code)
+
+`docs/architecture-design.md` is a superseded draft and is not a source of truth.
 
 Where a principle here refines or supersedes an older doc, the tension is flagged
 inline above and should be reconciled in the affected document during the relevant
@@ -219,7 +225,8 @@ feature.
 
 ## Related Documents
 
-- `docs/PRD.md`, `docs/architecture.md`, `docs/architecture-design.md`
+- `docs/README.md` — documentation map
+- `docs/PRD.md`, `docs/architecture.md`, `docs/modules/`
 - `docs/adr/` — stack decision records
 - `docs/features/main.md` — MVP feature map
 </content>

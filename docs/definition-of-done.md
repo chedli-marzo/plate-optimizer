@@ -29,7 +29,7 @@ A feature is complete only when **all** of the following hold:
 - [ ] ✅ **Dark mode support** — built from semantic design tokens; verified in both
       light and dark themes; no hardcoded colors (principles §4).
 - [ ] ✅ **i18n support** — no hardcoded user-facing strings; all copy via next-intl
-      keys present in `messages/en` and `messages/fr` (principles §3).
+      keys present in `messages/en.json` and `messages/fr.json` (principles §3).
 - [ ] ✅ **Error handling** — services return typed errors; UI surfaces
       user-friendly messages; unexpected exceptions logged, never swallowed
       (architecture §16).

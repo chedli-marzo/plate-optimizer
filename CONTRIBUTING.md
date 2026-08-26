@@ -143,7 +143,7 @@ chore: pin Node and pnpm versions
 - **CD** — **Vercel native** (ADR-011); no app-deploy workflows. Vercel auto-deploys
   `develop` → Preview and `main` → Production. Env vars are scoped per Vercel
   environment (Preview vs Production): separate `DATABASE_URL`, Stripe keys (test vs
-  live), Resend key, storage bucket, `BETTER_AUTH_*`, `NEXT_PUBLIC_APP_URL`.
+  live), Brevo key, storage bucket, `BETTER_AUTH_*`, `NEXT_PUBLIC_APP_URL`.
   **Ordering note:** the `migrate` job and Vercel's deploy run independently; because
   our migrations are additive, applying schema before/around the app deploy is safe
   (old code ignores new tables/columns).
@@ -162,6 +162,8 @@ pnpm typecheck && pnpm lint && pnpm test && pnpm build
 
 ## References
 
+- `docs/README.md` — documentation map
+- `docs/workflow.md` — how a feature goes from idea to merged code (4 phases)
 - `docs/features/main.md` — feature IDs and order
 - `docs/definition-of-done.md` — merge gate
 - `docs/principles.md`, `docs/architecture.md` — how code should be structured

@@ -8,6 +8,17 @@ Status: MVP
 
 ---
 
+> **Status: intent + as-built.** This document states the architectural rules the code
+> follows. Where it once described an unbuilt target, it has been corrected in place
+> (2026-08-26). The precise, verified layout of each module lives in
+> [`docs/modules/`](modules/) — read that before changing a module. The source-of-truth
+> order is: **code → `docs/modules/` → this document → `docs/PRD.md`**.
+>
+> Superseded detail (an older folder tree and schema draft) is kept in
+> `docs/architecture-design.md`, which is **not** a source of truth.
+
+---
+
 # 1. Architecture Principles
 
 The application follows a **modular monolith architecture**.
@@ -37,8 +48,9 @@ The architecture prioritizes:
 - shadcn/ui
 - React Hook Form
 - Zod
-- TanStack Query
 - next-intl
+- TanStack Query — provider is mounted (`shared/components/providers/query-provider.tsx`)
+  but currently unused; data flows through Server Components + Server Actions.
 
 ---
 
@@ -53,11 +65,7 @@ The architecture prioritizes:
 
 ## Authentication
 
-- Better Auth (preferred)
-
-Alternative:
-
-- Clerk
+- Better Auth (ADR-006) — DB-backed sessions, required email verification.
 
 ---
 
@@ -69,13 +77,11 @@ Alternative:
 
 ## File Storage
 
-Object Storage
+S3-compatible object storage behind a `StorageService` port (`src/server/storage`):
 
-Examples:
-
-- Cloudflare R2
-- AWS S3
-- Supabase Storage
+- `fs` driver — local development (default, no cloud credentials needed)
+- `r2` — Cloudflare R2 (ADR-007)
+- `s3` — any S3-compatible bucket
 
 ---
 
@@ -150,17 +156,21 @@ Future:
 ```text
 src/
 
-app/
+app/          # routing ONLY — pages, route handlers, Server Actions
 
-modules/
+modules/      # business domains (vertical slices)
 
-shared/
+server/       # infrastructure: db, auth, storage, dxf, email, observability, di.ts
 
-lib/
+shared/       # reusable, business-logic-free UI + utils
 
-types/
+config/       # validated env (env.ts / env.client.ts)
 
-config/
+lib/          # framework-level helpers (auth-client, flags, logger)
+
+i18n/         # next-intl request config
+
+proxy.ts      # Next 16 middleware — request id + x-pathname; makes NO auth decision
 ```
 
 ---
@@ -196,46 +206,36 @@ Each business domain owns its own code.
 ```text
 modules/
 
-auth/
+auth/          billing/       nesting/       parts/
 
-billing/
-
-projects/
-
-uploads/
-
-parts/
-
-nesting/
-
-reports/
-
-users/
+preferences/   projects/      reports/       uploads/
 ```
 
-Each module is self-contained.
-
-Example:
+Each module is self-contained. Actual internal shape (see `src/modules/README.md`):
 
 ```text
 modules/projects/
 
-components/
+domain/            # pure rules and contracts — no I/O, no Prisma
 
-server/
+repositories/      # the ONLY Prisma access
 
-services/
+services/          # business logic, returns Result<T, DomainError>
 
-repositories/
+validators/        # Zod schemas; messages are i18n keys
 
-validators/
+components/        # UI (Server Components by default)
 
-types/
+constants/         # module constants
 
-hooks/
+map-project-error.ts   # error code -> { status, key }
 
-utils/
+index.ts           # optional public barrel
 ```
+
+Transports (route handlers and Server Actions) live in `src/app/`, **not** inside a
+module. Modules never import other modules — cross-domain access goes through a locally
+declared structural port satisfied in `src/server/di.ts`.
 
 ---
 
@@ -269,59 +269,34 @@ Main entities:
 
 ```text
 User
-
-↓
-
+ ↓
 Project
-
-↓
-
-Uploaded Files
-
-↓
-
-Parts
-
-↓
-
-Sheets
-
-↓
-
-Nesting Result
-
-↓
-
-Report
+ ↓
+UploadedFile
+ ↓
+DetectedPart            (parser output, reviewable)
+ ↓
+ConfirmedPart           (the nestable part contract)
+ ↓
+NestingJob (immutable)  + NestingParameters (1 per project)
+ ↓
+Sheet (carries placements)
 ```
+
+User-owned, project-independent: `SheetStock` (stock-format library),
+`UserPreferences`, `Subscription`.
 
 Relationships:
 
 ```text
-User
-
-1
-
-↓
-
-Many Projects
-
-↓
-
-Many Files
-
-↓
-
-Many Parts
-
-↓
-
-Many Sheets
-
-↓
-
-One Report
+User        1 → many  Project, SheetStock; 1 → 1 UserPreferences, Subscription
+Project     1 → many  UploadedFile, ConfirmedPart, NestingJob; 1 → 1 NestingParameters
+UploadedFile 1 → many DetectedPart
+NestingJob  1 → many  Sheet
 ```
+
+There is **no `Report` table** — a report is generated on demand from a `DONE`
+`NestingJob`.
 
 ---
 
@@ -388,11 +363,12 @@ Responsible for:
 
 Responsible for:
 
-- File validation
-- Upload
-- Storage
-- Virus checks
-- DXF parsing
+- File validation (extension, size, count, content sniff)
+- Upload + object storage
+- The `UploadedFile` row and its parse-lifecycle status
+
+DXF parsing itself belongs to **Parts**, not here. Virus scanning is not implemented
+(TODO: decide whether it is required before GA).
 
 ---
 
@@ -441,30 +417,23 @@ Responsible for:
 
 Prisma ORM.
 
+Schema files are split by domain under `prisma/schema/` (`auth`, `project`,
+`uploaded-file`, `parts`, `nesting`, `billing`).
+
 Main tables:
 
-User
+`User` · `Session` · `Account` · `Verification` · `RateLimit` (Better Auth)
 
-Project
+`Project` · `UploadedFile` · `DetectedPart` · `ConfirmedPart`
 
-UploadedFile
+`NestingParameters` · `NestingJob` · `Sheet` · `SheetStock`
 
-Part
-
-Sheet
-
-NestingJob
-
-Report
-
-Subscription
-
-Settings
+`Subscription` · `UserPreferences`
 
 Database rules:
 
-- UUID primary keys
-- Soft delete where appropriate
+- `cuid()` string primary keys
+- Soft delete where appropriate (`Project.deletedAt`)
 - createdAt
 - updatedAt
 
@@ -693,10 +662,9 @@ Introduce background workers for:
 - PDF generation
 - AI extraction
 
-Possible tools:
-
-- Trigger.dev
-- Inngest
+Chosen runner: **Inngest** (ADR-008) — accepted as the decision, **not implemented**.
+Today every path (parse, nest, PDF) runs inside the request, bounded by the env work
+caps (`MAX_DXF_ENTITIES`, `MAX_NESTING_PARTS`, `MAX_ACCURATE_PARTS`).
 
 ---
 
@@ -704,21 +672,17 @@ Possible tools:
 
 Use next-intl.
 
-Translations stored under:
+Translations are one JSON file per locale:
 
 ```text
 messages/
 
-en/
+en.json
 
-fr/
-
-es/
-
-pt/
-
-ar/
+fr.json
 ```
+
+Shipped locales: **EN + FR**. Additional locales are a roadmap item, not a current fact.
 
 Never hardcode UI strings.
 

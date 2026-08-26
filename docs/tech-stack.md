@@ -3,7 +3,7 @@
 # Automated Sheet Nesting SaaS
 
 **Status:** MVP
-**Last Updated:** 2026-06-29
+**Last Updated:** 2026-08-26
 
 > The canonical technology choices for the project. Major decisions have (or will
 > have) a record under `docs/adr/`. Where a choice is not yet final, it is marked
@@ -13,28 +13,28 @@
 
 ## Stack
 
-| Layer                  | Choice                                                         | Status | Reference        |
-| ---------------------- | -------------------------------------------------------------- | ------ | ---------------- |
-| Framework              | **Next.js 16 (App Router)**                                    | Locked | ADR-001          |
-| Language               | **TypeScript** (strict mode)                                   | Locked | CLAUDE.md        |
-| ORM                    | **Prisma**                                                     | Locked | ADR-002          |
-| Database               | **PostgreSQL**                                                 | Locked | ADR-002          |
-| Authentication         | **Better Auth**                                                | Locked | ADR-006          |
-| Payments               | **Stripe**                                                     | Locked | ADR-003          |
-| Styling                | **Tailwind CSS**                                               | Locked | CLAUDE.md        |
-| UI Components          | **shadcn/ui**                                                  | Locked | CLAUDE.md        |
-| Forms                  | **React Hook Form + Zod**                                      | Locked | architecture §2  |
-| Data Fetching (client) | **TanStack Query**                                             | Locked | architecture §2  |
-| File Storage           | **Cloudflare R2** (S3-compatible)                              | Locked | ADR-007          |
-| DXF Parsing            | **dxf-parser** + custom geometry layer                         | Locked | ADR-004          |
-| Background Jobs        | **Inngest**                                                    | Locked | ADR-008          |
-| Feature Flags          | **Typed, config-driven** (in-repo)                             | Locked | ADR-009          |
-| Email                  | **Resend** (verification + password reset, via `EmailService`) | Locked | ADR-010          |
-| Internationalization   | **next-intl**                                                  | Locked | architecture §19 |
-| Testing                | **Vitest** (unit/integration) + **Playwright** (e2e)           | Locked | architecture §20 |
-| Deployment             | **Vercel** (native Git deploy; CI verifies only)               | Locked | ADR-011          |
-| CI                     | **GitHub Actions** (verify: typecheck/lint/format/build/test)  | Locked | ADR-011          |
-| Managed Postgres       | **Neon**                                                       | Locked | ADR-005          |
+| Layer                  | Choice                                                             | Status           | Reference        |
+| ---------------------- | ------------------------------------------------------------------ | ---------------- | ---------------- |
+| Framework              | **Next.js 16 (App Router)**                                        | Locked           | ADR-001          |
+| Language               | **TypeScript** (strict mode)                                       | Locked           | CLAUDE.md        |
+| ORM                    | **Prisma**                                                         | Locked           | ADR-002          |
+| Database               | **PostgreSQL**                                                     | Locked           | ADR-002          |
+| Authentication         | **Better Auth**                                                    | Locked           | ADR-006          |
+| Payments               | **Stripe**                                                         | Locked           | ADR-003          |
+| Styling                | **Tailwind CSS**                                                   | Locked           | CLAUDE.md        |
+| UI Components          | **shadcn/ui**                                                      | Locked           | CLAUDE.md        |
+| Forms                  | **React Hook Form + Zod**                                          | Locked           | architecture §2  |
+| Data Fetching (client) | **RSC + Server Actions** (TanStack Query provider mounted, unused) | Locked           | architecture §2  |
+| File Storage           | **Cloudflare R2** (S3-compatible)                                  | Locked           | ADR-007          |
+| DXF Parsing            | **dxf-parser** + custom geometry layer                             | Locked           | ADR-004          |
+| Background Jobs        | **Inngest** — decided, **not implemented** (runs are synchronous)  | Decided, unbuilt | ADR-008          |
+| Feature Flags          | **Typed, config-driven** (in-repo)                                 | Locked           | ADR-009          |
+| Email                  | **Brevo** (verification + password reset, via `EmailService`)      | Locked           | ADR-014          |
+| Internationalization   | **next-intl** — EN + FR (`messages/en.json`, `messages/fr.json`)   | Locked           | architecture §19 |
+| Testing                | **Vitest** (unit/integration) + **Playwright** (e2e)               | Locked           | architecture §20 |
+| Deployment             | **Vercel** (native Git deploy; CI verifies only)                   | Locked           | ADR-011          |
+| CI                     | **GitHub Actions** (verify: typecheck/lint/format/build/test)      | Locked           | ADR-011          |
+| Managed Postgres       | **Neon**                                                           | Locked           | ADR-005          |
 
 ---
 
@@ -45,16 +45,19 @@
 - **DXF parsing** is not in the generic stack list but is the product's core input
   path; `dxf-parser` produces an entity AST and we own the geometry → polygon layer
   (ADR-004). It must be tracked as a first-class dependency.
-- **Background jobs** ship behind a service interface from day one (principles §9);
-  synchronous execution is the MVP implementation. The concrete provider
-  (Trigger.dev vs Inngest) is only needed when the heaviest path — ACCURATE polygon
-  nesting — moves off the request thread, before GA.
+- **Background jobs** are **not implemented**. Inngest is the recorded choice (ADR-008),
+  but every path — DXF parse, nesting, PDF render — currently runs inside the request,
+  bounded by the env work caps. A runner is only needed when the heaviest path moves off
+  the request thread.
 - **Testing** — Vitest for fast unit/integration of services, validators, and pure
   geometry; Playwright for the critical e2e flows (auth, upload, nesting, PDF) per
   architecture §20.
-- **Storage abstraction** — modules depend on `lib/storage.ts`, never a provider SDK
-  directly (architecture §10, risk R10), so the S3-compatible provider stays
-  swappable.
+- **Storage abstraction** — modules depend on the `StorageService` port in
+  `src/server/storage`, never a provider SDK directly, so the S3-compatible provider stays
+  swappable. Drivers: `fs` (local default), `r2`, `s3`.
+- **Email provider changed after the ADR was written.** ADR-010 chose Resend; the shipped
+  implementation is Brevo (`src/server/email/providers/brevo.ts`, `BREVO_API_KEY`).
+  ADR-014 records the actual decision and supersedes ADR-010.
 
 ---
 

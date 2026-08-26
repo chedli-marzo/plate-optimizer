@@ -6,6 +6,13 @@
 **Status:** MVP — Design
 **Last Updated:** 2026-06-29
 
+> ⚠️ **Superseded — historical design draft (2026-06-29). Not a source of truth.**
+> Sections 1 (folder structure), 2 (database schema) and 4 (API routes) describe a layout
+> that was never built: `modules/*/api|hooks|types` folders, per-step project sub-routes,
+> and a `Part`/`Report` schema. The accurate picture is `docs/architecture.md`,
+> `docs/modules/` and `prisma/schema/`. Kept for provenance and for sections 6–7 (risks
+> and resolved product questions).
+>
 > Detailed implementation design derived from `docs/PRD.md` and `docs/architecture.md`.
 > Stack decisions are recorded in `docs/adr/`: Next.js App Router (ADR-001),
 > Prisma + PostgreSQL (ADR-002), Stripe (ADR-003), `dxf-parser` (ADR-004).
