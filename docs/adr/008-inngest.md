@@ -1,6 +1,6 @@
 # ADR-008: Inngest as the background job runner
 
-- **Status:** Accepted
+- **Status:** Accepted — **not implemented** (see Implementation status below)
 - **Date:** 2026-06-30
 - **Deciders:** Engineering
 
@@ -10,6 +10,14 @@ Heavy work — large DXF parsing, polygon nesting, PDF generation, email deliver
 must run as background jobs behind a service interface (principles §9, architecture
 §18, risks R2/R7). The MVP runs these synchronously but needs a clear migration path
 before GA. Tracked as decision D4 in `DECISIONS-PENDING.md`.
+
+## Implementation status (2026-08-26)
+
+Not implemented. There is no `inngest` dependency and no job runner in the repository.
+DXF parsing, nesting and PDF rendering all run **synchronously inside the request**,
+bounded by the env work caps (`MAX_DXF_ENTITIES`, `MAX_NESTING_PARTS`,
+`MAX_ACCURATE_PARTS`). This ADR records the intended runner for when the heaviest path
+moves off the request thread; it does not describe current behaviour.
 
 ## Decision
 

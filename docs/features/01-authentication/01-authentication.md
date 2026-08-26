@@ -9,7 +9,9 @@ migrations applied. Open: user commits + a manual live-Resend smoke (user's depl
 > The first product feature and the **first real database schema + migration**.
 > Introduces authenticated user accounts, enabling secure access to user-owned
 > resources and protecting project data. Auth is **Better Auth** (ADR-006) on Prisma +
-> Neon (ADR-005), transactional email via **Resend** (ADR-010). No social login and no
+> Neon (ADR-005), transactional email via **Brevo** (ADR-014; this document and the R4
+> plan were written against Resend, ADR-010 — the provider changed during implementation,
+> the `EmailService` port did not). No social login and no
 > free trial in the MVP (P4). See `docs/features/main.md` FT-010 and
 > `docs/architecture-design.md` §1/§2.
 

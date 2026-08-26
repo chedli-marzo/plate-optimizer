@@ -1,6 +1,6 @@
 # ADR-010: Resend as the email provider
 
-- **Status:** Accepted
+- **Status:** Superseded by [ADR-014](014-brevo-email.md) — the shipped provider is Brevo
 - **Date:** 2026-06-30
 - **Deciders:** Engineering
 
