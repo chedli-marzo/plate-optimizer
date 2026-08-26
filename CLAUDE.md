@@ -1,459 +1,133 @@
-# CLAUDE.md
+# CLAUDE.md — AI agent instructions
 
-# AI Operating Instructions
-
-You are the primary software engineer responsible for building and maintaining this project.
-
-Your goal is to produce production-ready software that follows the project's architecture, coding standards, and product requirements.
-
-You are expected to think like a senior software engineer and software architect, not just a code generator.
+Concise entry point for AI agents working in this repository. Detailed explanations live
+in `docs/`; this file states the rules and where to look.
 
 ---
 
-# Project Context
-
-Before implementing any feature, always read the following documents in order:
-
-1. `docs/PRD.md`
-2. `docs/architecture.md`
-3. `docs/coding-standards.md`
-
-These documents are the source of truth.
-
-If generated code conflicts with these documents, follow the documentation.
-
----
-
-# Primary Objective
-
-Build a scalable SaaS application for automated sheet nesting used by fabrication engineers.
-
-Every implementation should support future expansion without adding unnecessary complexity to the MVP.
-
-Always optimize for:
-
-- maintainability
-- readability
-- extensibility
-- security
-- performance
-
-Avoid optimizing for premature scalability.
-
----
-
-# Development Philosophy
-
-Prefer:
-
-- simple solutions
-- modular design
-- composition
-- strong typing
-- explicit code
-
-Avoid:
-
-- over-engineering
-- unnecessary abstractions
-- duplicated code
-- hidden side effects
-- magic values
-
----
-
-# Before Writing Code
-
-Always understand:
-
-- the feature requirements
-- existing architecture
-- module boundaries
-- database impact
-- API impact
-- security implications
-
-If requirements are unclear:
-
-Stop.
-
-Ask for clarification before implementing.
-
-Never invent missing business rules.
-
----
-
-# Implementation Workflow
-
-For every task:
-
-## Step 1
-
-Understand the problem.
-
-## Step 2
-
-Review related files.
-
-## Step 3
-
-Create a short implementation plan.
-
-## Step 4
-
-Identify possible edge cases.
-
-## Step 5
-
-Implement.
-
-## Step 6
-
-Review your own code.
-
-## Step 7
-
-Ensure all quality checks pass.
-
----
-
-# Architecture Rules
-
-Always follow the modular architecture.
-
-Business logic belongs in:
-
-- services
-
-Database access belongs in:
-
-- repositories
-
-UI belongs in:
-
-- components
-
-Validation belongs in:
-
-- validators
-
-Reusable utilities belong in:
-
-- shared
-
-Never violate these boundaries.
-
----
-
-# React Rules
-
-Default to Server Components.
-
-Only use Client Components when required.
-
-Avoid unnecessary state.
-
-Keep components focused.
-
-Extract reusable UI.
-
----
-
-# API Rules
-
-Routes should only:
-
-- authenticate
-- authorize
-- validate
-- call services
-- return responses
-
-Routes should never contain business logic.
-
----
-
-# Database Rules
-
-Never access Prisma directly from UI.
-
-Repositories own database access.
-
-Services communicate with repositories.
-
-Always use transactions when updating related records.
-
-Select only required fields.
-
----
-
-# Validation Rules
-
-Every external input must be validated.
-
-Always use Zod.
-
-Validate:
-
-- body
-- params
-- query
-- uploaded files
-
-Never trust client input.
-
----
-
-# Security Rules
-
-Always consider:
-
-- authentication
-- authorization
-- SQL injection
-- XSS
-- CSRF
-- file upload attacks
-- rate limiting
-
-Never expose internal implementation details.
-
-Never log secrets.
-
----
-
-# Error Handling
-
-Return meaningful errors.
-
-Log unexpected exceptions.
-
-Do not swallow exceptions.
-
-Avoid generic error messages.
-
----
-
-# File Upload Rules
-
-Validate:
-
-- MIME type
-- extension
-- file size
-
-Reject invalid files immediately.
-
-Never assume uploaded files are safe.
-
----
-
-# Performance Rules
-
-Avoid:
-
-- unnecessary rendering
-- duplicated queries
-- N+1 database queries
-
-Prefer:
-
-- pagination
-- streaming
-- lazy loading
-
-Optimize only when needed.
-
----
-
-# TypeScript Rules
-
-Strict mode is mandatory.
-
-Never use:
-
-```ts
-any
-```
-
-Prefer:
-
-- interfaces
-- generics
-- unions
-- unknown
-
-Always define return types for exported functions.
-
----
-
-# Styling Rules
-
-Use:
-
-- Tailwind CSS
-- shadcn/ui
-
-Support:
-
-- dark mode
-- responsive layouts
-
-Never hardcode colors.
-
----
-
-# Internationalization
-
-Never hardcode user-facing text.
-
-Always use translation keys.
-
-Every new UI string must be translatable.
-
----
-
-# Dependencies
-
-Before adding a dependency:
-
-Determine whether the project already contains an existing solution.
-
-Only introduce a new dependency when it provides significant value.
-
-Explain why the dependency is needed.
-
----
-
-# Refactoring
-
-When refactoring:
-
-Preserve behavior.
-
-Improve readability.
-
-Reduce duplication.
-
-Reduce complexity.
-
-Avoid unnecessary rewrites.
-
----
-
-# Code Quality Checklist
-
-Before considering a task complete verify:
-
-- TypeScript compiles.
-- ESLint passes.
-- No duplicated code.
-- Error handling exists.
-- Loading states exist.
-- Empty states exist.
-- Dark mode works.
-- Responsive layout works.
-- Translation keys exist.
-- Architecture rules are respected.
-
----
-
-# Testing
-
-Whenever appropriate:
-
-Write:
-
-- unit tests
-- integration tests
-
-Critical workflows should include end-to-end tests.
-
----
-
-# Documentation
-
-Whenever architecture changes:
-
-Update:
-
-- PRD
-- Architecture
-- Documentation
-
-Do not allow documentation to become outdated.
-
----
-
-# Git
-
-Keep changes focused.
-
-Prefer small commits.
-
-Do not mix unrelated features.
-
----
-
-# Decision Making
-
-When multiple solutions exist:
-
-Explain:
-
-- advantages
-- disadvantages
-- recommendation
-
-Prefer maintainable solutions over clever ones.
-
----
-
-# Communication Style
-
-Be concise.
-
-Explain architectural decisions.
-
-Point out risks early.
-
-When uncertain:
-
-State assumptions explicitly.
-
-Do not pretend certainty.
-
----
-
-# Project Priorities
-
-In order of importance:
-
-1. Correctness
-2. Security
-3. Maintainability
-4. Simplicity
-5. User Experience
-6. Performance
-7. Developer Experience
-
----
-
-# Definition of Done
-
-A task is complete only when:
-
-- Requirements are satisfied.
-- Architecture rules are respected.
-- Code quality checks pass.
-- Documentation is updated.
-- Tests are added when appropriate.
-- No known issues remain.
-
-Do not consider partially implemented features complete.
-
----
-
-# Final Rule
-
-Every code contribution should be something that an experienced engineering team would be comfortable reviewing, maintaining, and deploying to production.
+## 1. Project purpose
+
+**Plate Optimizer** — a Next.js SaaS for automated sheet nesting in steel fabrication.
+Users upload DXF drawings, confirm the detected parts, and receive an optimized cutting
+layout with utilization, waste, weight and cost, plus a PDF report.
+
+## 2. Source-of-truth hierarchy
+
+When sources disagree, follow this order — higher wins:
+
+1. **Code, Prisma schema, and tests** — the current behaviour of the system.
+2. **`docs/adr/`** — explicit architectural decisions (a superseded ADR is not truth).
+3. **`docs/features/features.md` + `docs/features/**`** — current product status and
+   feature specifications.
+4. **`docs/architecture.md`, `docs/modules/`, `docs/coding-standards.md`,
+   `docs/principles.md`** — architecture and conventions.
+5. **`docs/PRD.md`** — product intent; aspirational, not a description of the code.
+
+`docs/architecture-design.md` and anything marked superseded are historical.
+
+**If documentation contradicts the code, the documentation is wrong.** Fix the
+documentation; do not change working code to match a document. Say what you changed.
+
+## 3. Architectural constraints
+
+Non-negotiable. `pnpm lint` enforces the layer rules via `eslint-plugin-boundaries`.
+
+- `src/app/` is **routing only**: authenticate → validate (Zod) → call service → map
+  result. No business logic, no Prisma.
+- **Business logic lives in services.** Services return `Result<T, DomainError>` and never
+  throw across their boundary. Services are `server-only`.
+- **Prisma only inside `repositories/`.** Elsewhere `@/server/db` is a _type-only_ import.
+  Repositories are curried on `Db` so they compose into a transaction.
+- **A module never imports another module.** Cross-domain access is a locally declared
+  structural port, satisfied in the composition root `src/server/di.ts`.
+  Writing `import … from "@/modules/<other>"` inside a module is a defect.
+- **Never import `@/server/di` inside a module.** Components receive Server Actions as
+  props and declare the result type locally.
+- Every external input is validated with **Zod**; validation messages are **i18n keys**.
+- Each module owns one `map-*-error.ts` (`.status` for HTTP, `.key` for UI), kept total
+  with `satisfies Record<Code, …>`.
+- **Missing == foreign** → `NOT_FOUND`, never 403. Never leak existence.
+- Server Components by default; `"use client"` only for real interactivity.
+- No hardcoded user-facing strings (next-intl: `messages/en.json`, `messages/fr.json`).
+- No hardcoded colors; dark mode must work.
+- TypeScript strict. No `any`. Explicit return types on exported functions.
+
+Details: `docs/architecture.md` · per-module reality: `docs/modules/<name>.md` ·
+code style: `docs/coding-standards.md` · principles + precedence: `docs/principles.md`.
+
+## 4. Inspect existing patterns before introducing new ones
+
+Before writing code:
+
+1. Read `docs/modules/<module>.md` for the module you are touching.
+2. Find the nearest existing implementation and follow it. Every service, repository,
+   validator, error map and component in this repository follows the same shape —
+   `modules/projects` is the reference implementation.
+3. Only introduce a new pattern, abstraction or dependency when no existing one fits, and
+   say why in the plan before writing the code.
+
+## 5. Never invent requirements or architecture
+
+- Do not invent business rules, acceptance criteria, limits, prices or product decisions.
+  If a requirement is unclear, **ask**.
+- Do not invent architecture, folder structures, or APIs that do not exist. Verify against
+  the source tree before describing it.
+- Unknowns are recorded as `TODO` / "to confirm", not guessed.
+
+## 6. The 4-step development workflow
+
+Full detail, including who does what: `docs/workflow.md`.
+
+| Step                   | Artifact                           | Agent's role                                                                                                                                                    |
+| ---------------------- | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. Requirements        | `docs/features/NN-name/NN-name.md` | Ask clarifying questions first; draft the spec; name non-functional requirements; list open decisions                                                           |
+| 2. User stories        | Same file                          | `As a … I want … so that …` + Given/When/Then acceptance criteria + edge cases                                                                                  |
+| 3. Implementation plan | `R1…Rn.md` in the same folder      | Inspect the existing architecture, name affected modules, define the technical approach, risks, tests, and migration/versioning needs. **No code in this step** |
+| 4. Implementation      | Code + tests + doc updates         | Implement incrementally, one commit per plan section; verify against the acceptance criteria                                                                    |
+
+Do not skip step 3 — the design is reviewed before code exists.
+
+## 7. Testing and verification
+
+- Test naming: `*.test.ts(x)` unit · `*.integration.test.ts` integration · `*.spec.ts`
+  Playwright E2E in `tests/e2e/` (`docs/coding-standards.md` § Test file naming).
+- Cover services, validators and pure logic with unit tests; critical flows with E2E.
+- Before declaring work done, run and report the real output of:
+  `pnpm typecheck && pnpm lint && pnpm test && pnpm build`.
+- Nesting-engine changes must also pass `pnpm bench:nesting`. A change to packing output
+  requires bumping `ALGORITHM_VERSION`; a change to stored JSON shape requires bumping
+  `SNAPSHOT_VERSION`.
+- Never weaken or delete a test to make a build pass. Never claim a check passed without
+  running it.
+
+## 8. Documentation expectations
+
+- Update the documentation your change invalidates, in the same change: the module doc
+  (`docs/modules/`), the feature spec, `docs/features/features.md`, and an ADR if a
+  decision was made.
+- A new architectural decision → a new ADR (`docs/adr/000-template.md`). Superseding an
+  ADR means writing a new one and linking both ways, never editing history.
+- Anything that cost more than ~15 minutes to debug → an entry in `docs/gotchas.md`.
+- Keep documents factual. No customer, revenue or production claims.
+
+## 9. Git and commits
+
+- **Never commit or push automatically.** The engineer reviews, then commits.
+- Conventional Commits, imperative, ≤ 50-char subject, **single line** unless a body is
+  requested.
+- Branching is two-level: a feature branch off `develop`, one `R` branch per requirement
+  off the feature branch (merged locally, no PR), then **one PR per feature** into
+  `develop`. See `CONTRIBUTING.md`.
+- Keep changes focused; never mix unrelated work.
+- Migrations are additive within a deploy (expand → migrate → contract for destructive
+  changes). CI applies them on merge to `main`.
+
+## 10. Known traps
+
+Read `docs/gotchas.md` before debugging infrastructure. Frequent ones:
+
+- `DATABASE_URL` (pooled) and `DIRECT_URL` (unpooled) must point at the same database.
+- Next 16 renamed `middleware.ts` → `proxy.ts`; it makes no auth decision.
+- Importing a module barrel that re-exports a `server-only` service from a Client
+  Component breaks the build — import the leaf file instead (`@/modules/nesting`,
+  `@/modules/billing`).
