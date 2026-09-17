@@ -70,6 +70,9 @@ export default async function ProjectsPage({
         />
       ) : (
         <ProjectList
+          // Remount on filter change: ProjectList seeds useState from initialItems, and a
+          // same-route navigation (?filter=) would otherwise keep the previous tab's rows.
+          key={filter}
           initialItems={result.value.items}
           initialCursor={result.value.nextCursor}
           filter={filter}

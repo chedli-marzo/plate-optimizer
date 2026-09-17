@@ -38,6 +38,7 @@ import {
   isActive,
 } from "@/modules/projects/domain/project-status"
 import { projectErrorPresentation } from "@/modules/projects/map-project-error"
+import { ReportDownloadLink } from "@/modules/reports/components/report-download-link"
 import { projectValidators } from "@/modules/projects/validators"
 import { ConfirmedPartsTable } from "@/modules/parts/components/confirmed-parts-table"
 import { DetectedPartsGrid } from "@/modules/parts/components/detected-parts-grid"
@@ -237,15 +238,13 @@ export default async function ProjectOverviewPage({
   const reportLink =
     isDone && latestJob ? (
       canReports ? (
-        <a
+        <ReportDownloadLink
           href={`/api/reports/${latestJob.job.id}`}
-          target="_blank"
-          rel="noopener noreferrer"
           className={buttonVariants({ variant: "default", size: "default" })}
         >
           <FileDown aria-hidden />
           {tReports("download")}
-        </a>
+        </ReportDownloadLink>
       ) : (
         <Link
           href="/dashboard/billing"

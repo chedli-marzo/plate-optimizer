@@ -41,6 +41,8 @@ vi.mock("next/navigation", () => ({
   notFound: vi.fn(() => {
     throw new Error("NEXT_NOT_FOUND")
   }),
+  // The report download link is a Client Component (it refreshes this page when the PDF tab is left).
+  useRouter: () => ({ refresh: vi.fn() }),
 }))
 vi.mock("next-intl/server", () => ({
   getTranslations: vi.fn(async () => (key: string) => key),

@@ -1,5 +1,7 @@
 import "server-only"
 
+import type { ProjectStatus } from "@/server/db"
+import { logger } from "@/server/observability/logger"
 import { err, ok, type Result } from "@/server/result"
 
 import type { ReportLabels } from "./report-labels"
@@ -13,8 +15,8 @@ import {
 /**
  * Report service (FT-080 · R2) — the workflow owner for on-demand PDF generation. It owns the job (via a
  * structural {@link NestingJobPort}), rejects a non-`DONE` job, reads the project name (via a
- * {@link ProjectAccessPort}), builds the {@link ReportModel}, and renders it. **Stateless** — it performs
- * no DB write and never advances project status; downloading a report changes nothing.
+ * {@link ProjectAccessPort}), builds the {@link ReportModel}, and renders it. Its only write is the
+ * post-render `NESTED → REPORT_READY` status advance (non-fatal — the PDF is the product).
  *
  * The PDF engine is injected as {@link render} (the R1 `renderReportPdf`), so the service **never imports
  * `@react-pdf/renderer`** — swapping the engine changes only the DI wiring. Reaches other modules solely
@@ -39,12 +41,20 @@ export interface GeneratedReport {
 export interface NestingJobPort {
   getJob(userId: string, jobId: string): Promise<Result<ReportSource, { code: string }>>
 }
-/** The owned project read for the report header + filename (satisfied by `ProjectService.get`). */
+/**
+ * The owned project read for the report header + filename, plus the status advance that lights up the
+ * final workflow step once a report exists (satisfied by `ProjectService`).
+ */
 export interface ProjectAccessPort {
   get(
     userId: string,
     id: string,
   ): Promise<Result<{ name: string; status: string }, { code: string }>>
+  advanceStatus(
+    userId: string,
+    id: string,
+    to: ProjectStatus,
+  ): Promise<Result<void, { code: string }>>
 }
 
 /**
@@ -125,6 +135,20 @@ export function createReportService({
       const model = toReportModel(source, projectRes.value, pricingRes.value)
       try {
         const body = await render(model, labels)
+
+        // The report now exists → close the workflow. Post-render and non-fatal: the PDF is the
+        // product, and a re-download from REPORT_READY is a no-op (guarded, not a transition).
+        if (projectRes.value.status === "NESTED") {
+          const advanced = await projects.advanceStatus(
+            userId,
+            source.job.projectId,
+            "REPORT_READY",
+          )
+          if (!advanced.ok) {
+            logger.error(new Error(`report: advanceStatus non-fatal (${advanced.error.code})`))
+          }
+        }
+
         return ok({
           body,
           filename: `report-${slug(projectRes.value.name)}-${jobId.slice(0, 8)}.pdf`,

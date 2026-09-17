@@ -47,10 +47,13 @@ const pricingPort = (): ReportPricingPort => ({
     .mockResolvedValue(ok({ pricingMode: "PER_SHEET", pricePerSheet: null, pricePerKg: null })),
 })
 
-const build = (over: { status?: string } = {}) => {
+const build = (over: { status?: string; projectStatus?: string } = {}) => {
   const jobs: NestingJobPort = { getJob: vi.fn().mockResolvedValue(ok(source(over.status))) }
   const projects: ProjectAccessPort = {
-    get: vi.fn().mockResolvedValue(ok({ name: "Bracket Batch #1", status: "NESTED" })),
+    get: vi
+      .fn()
+      .mockResolvedValue(ok({ name: "Bracket Batch #1", status: over.projectStatus ?? "NESTED" })),
+    advanceStatus: vi.fn().mockResolvedValue(ok(undefined)),
   }
   const parameters = pricingPort()
   const render = vi.fn().mockResolvedValue(Buffer.from("%PDF-1.7 fake"))
@@ -77,7 +80,7 @@ describe("ReportService.generate", () => {
 
   it("returns NOT_FOUND for a foreign/missing job (never renders)", async () => {
     const jobs: NestingJobPort = { getJob: vi.fn().mockResolvedValue(err({ code: "NOT_FOUND" })) }
-    const projects: ProjectAccessPort = { get: vi.fn() }
+    const projects: ProjectAccessPort = { get: vi.fn(), advanceStatus: vi.fn() }
     const parameters = pricingPort()
     const render = vi.fn()
     const res = await createReportService({ jobs, projects, parameters, render }).generate(
@@ -103,6 +106,7 @@ describe("ReportService.generate", () => {
     const jobs: NestingJobPort = { getJob: vi.fn().mockResolvedValue(ok(source())) }
     const projects: ProjectAccessPort = {
       get: vi.fn().mockResolvedValue(ok({ name: "P", status: "NESTED" })),
+      advanceStatus: vi.fn().mockResolvedValue(ok(undefined)),
     }
     const parameters = pricingPort()
     const render = vi.fn().mockRejectedValue(new Error("boom"))
@@ -115,11 +119,24 @@ describe("ReportService.generate", () => {
     if (!res.ok) expect(res.error.code).toBe("INTERNAL")
   })
 
-  it("is stateless — reads the project but never writes/advances status", async () => {
+  it("advances NESTED → REPORT_READY once the PDF is rendered", async () => {
     const { service, projects } = build()
-    // The port exposes only `get`; there is no advanceStatus/writer to call.
     await service.generate(USER, JOB, LABELS)
     expect(projects.get).toHaveBeenCalledWith(USER, "proj1")
-    expect(Object.keys(projects)).toEqual(["get"])
+    expect(projects.advanceStatus).toHaveBeenCalledWith(USER, "proj1", "REPORT_READY")
+  })
+
+  it("does not re-advance a project already at REPORT_READY (re-download)", async () => {
+    const { service, projects } = build({ projectStatus: "REPORT_READY" })
+    const res = await service.generate(USER, JOB, LABELS)
+    expect(res.ok).toBe(true)
+    expect(projects.advanceStatus).not.toHaveBeenCalled()
+  })
+
+  it("still returns the PDF when the status advance fails (non-fatal)", async () => {
+    const { service, projects } = build()
+    vi.mocked(projects.advanceStatus).mockResolvedValue(err({ code: "CONFLICT" }))
+    const res = await service.generate(USER, JOB, LABELS)
+    expect(res.ok).toBe(true)
   })
 })

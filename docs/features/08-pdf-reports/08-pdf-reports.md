@@ -43,9 +43,10 @@ NestingJob (immutable) ──▶ NestingService.getJob(userId, jobId)   ── o
 Same geometry pipeline as FT-070 — one `toSheetLayout`, two renderers (SVG on screen, react-pdf `<Path>`
 in the PDF). This is exactly the "renderer-agnostic `LayoutView`" extension point FT-070 recorded.
 
-**No status change.** Generating a report is a **stateless read** — nothing is persisted, so the project's
-status is **not** advanced. `REPORT_READY` stays unused in the MVP; it is introduced only if/when reports
-are stored (Future). The report "exists" only as the streamed bytes.
+**Status change (amended 2026-09-17).** The report bytes are still not stored, but a successful render
+advances the project `NESTED → REPORT_READY` (post-render, non-fatal, guarded so a re-download is a no-op)
+so the final workflow step on the project page lights up. The original R2 decision left `REPORT_READY`
+unused, which left the stepper permanently stuck at step 4.
 
 ---
 
@@ -189,7 +190,8 @@ private`. `runtime = "nodejs"`, `dynamic = "force-dynamic"`.
 - [x] Report is **generated on demand and streamed** (`application/pdf`, `attachment`); nothing is stored;
       regenerating the same job yields an identical document.
 - [x] Ownership enforced (foreign/missing `jobId` → 404, no leak); a non-`DONE` job is not reportable.
-- [x] Generation is a **stateless read** — the project status is not changed by downloading a report.
+- [x] Generation persists no report bytes; its only write is the guarded `NESTED → REPORT_READY` advance
+      (amended 2026-09-17 — originally "no status change at all").
 - [x] The service + route never import the PDF engine — only `renderReportPdf` does (swappable to pdfkit);
       FT-080 performs no geometry (consumes the `ReportModel`).
 - [x] Responsive, dark-mode-safe trigger; i18n `en`/`fr`, no hardcoded strings; meaningful non-enumerating
