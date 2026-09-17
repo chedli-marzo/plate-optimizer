@@ -156,7 +156,9 @@ export function NestingParametersForm({
         ) : null}
 
         <fieldset className="flex flex-col gap-4">
-          <legend className="text-sm font-medium">{t("form.groups.sheet")}</legend>
+          <legend className="mb-3 text-xs font-bold tracking-wide text-muted-foreground uppercase">
+            {t("form.groups.sheet")}
+          </legend>
           <div className="grid gap-4 sm:grid-cols-3">
             <NumberField control={form.control} name="sheetWidth" unit={mm} />
             <NumberField control={form.control} name="sheetHeight" unit={mm} />
@@ -165,7 +167,9 @@ export function NestingParametersForm({
         </fieldset>
 
         <fieldset className="flex flex-col gap-4">
-          <legend className="text-sm font-medium">{t("form.groups.material")}</legend>
+          <legend className="mb-3 text-xs font-bold tracking-wide text-muted-foreground uppercase">
+            {t("form.groups.material")}
+          </legend>
           <div className="grid gap-4 sm:grid-cols-3">
             <FormField
               control={form.control}
@@ -217,7 +221,9 @@ export function NestingParametersForm({
         </fieldset>
 
         <fieldset className="flex flex-col gap-4">
-          <legend className="text-sm font-medium">{t("form.groups.constraints")}</legend>
+          <legend className="mb-3 text-xs font-bold tracking-wide text-muted-foreground uppercase">
+            {t("form.groups.constraints")}
+          </legend>
           <div className="grid gap-4 sm:grid-cols-3">
             <NumberField control={form.control} name="kerf" unit={mm} />
             <NumberField control={form.control} name="minSpacing" unit={mm} />
