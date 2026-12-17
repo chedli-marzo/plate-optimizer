@@ -10,13 +10,13 @@ import { Sidebar } from "./sidebar"
 
 /**
  * FT-090 redesign. The sidebar renders every enabled nav item as a link and marks the one matching the
- * current route with `aria-current="page"` (a nested project route keeps "Projects" active). The
- * disabled Reports item is a non-link and never current.
+ * current route with `aria-current="page"` (a nested project route keeps "Projects" active). Reports is a
+ * real route since Phase 2 — a link like the others, active only on its own subtree.
  */
 afterEach(cleanup)
 
 describe("Sidebar", () => {
-  it("marks the active section with aria-current and leaves disabled items as non-links", () => {
+  it("marks the active section with aria-current and renders every item as a link", () => {
     render(<Sidebar />)
 
     // Projects is active on a nested project route.
@@ -28,8 +28,9 @@ describe("Sidebar", () => {
     expect(dashboard).not.toBeNull()
     expect(dashboard?.getAttribute("aria-current")).toBeNull()
 
-    // Reports is disabled — rendered, but not a link.
-    const reports = screen.getByText("reports")
-    expect(reports.closest("a")).toBeNull()
+    // Reports is now a real link (not current on a projects route).
+    const reports = screen.getByText("reports").closest("a")
+    expect(reports).not.toBeNull()
+    expect(reports?.getAttribute("aria-current")).toBeNull()
   })
 })

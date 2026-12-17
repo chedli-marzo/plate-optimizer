@@ -1,0 +1,68 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`nesting benchmark baseline > matches the committed baseline (same input + ALGORITHM_VERSION ⇒ identical numbers) 1`] = `
+{
+  "aggregate": {
+    "meanUtilization": 0.6536,
+    "totalCost": 850,
+    "totalSheets": 17,
+  },
+  "algorithmVersion": "fast-v2",
+  "sets": [
+    {
+      "cost": 150,
+      "name": "small-plates",
+      "parts": 1,
+      "placements": 60,
+      "sheets": 3,
+      "utilization": 0.6,
+      "wastePercent": 40,
+    },
+    {
+      "cost": 150,
+      "name": "mixed-rectangles",
+      "parts": 4,
+      "placements": 36,
+      "sheets": 3,
+      "utilization": 0.7167,
+      "wastePercent": 28.33,
+    },
+    {
+      "cost": 150,
+      "name": "large-plates",
+      "parts": 1,
+      "placements": 10,
+      "sheets": 3,
+      "utilization": 0.7389,
+      "wastePercent": 26.11,
+    },
+    {
+      "cost": 150,
+      "name": "tall-strips",
+      "parts": 1,
+      "placements": 30,
+      "sheets": 3,
+      "utilization": 0.7292,
+      "wastePercent": 27.08,
+    },
+    {
+      "cost": 150,
+      "name": "circles",
+      "parts": 1,
+      "placements": 30,
+      "sheets": 3,
+      "utilization": 0.4182,
+      "wastePercent": 58.18,
+    },
+    {
+      "cost": 100,
+      "name": "mixed-heterogeneous",
+      "parts": 4,
+      "placements": 18,
+      "sheets": 2,
+      "utilization": 0.7188,
+      "wastePercent": 28.13,
+    },
+  ],
+}
+`;

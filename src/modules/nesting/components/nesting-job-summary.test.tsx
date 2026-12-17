@@ -9,10 +9,10 @@ import { NestingJobSummary } from "./nesting-job-summary"
 
 afterEach(cleanup)
 
-const renderSummary = (job: NestingJobSummaryView | null) =>
+const renderSummary = (job: NestingJobSummaryView | null, estimatedCost?: number | null) =>
   render(
     <NextIntlClientProvider locale="en" messages={messages} timeZone="UTC">
-      <NestingJobSummary job={job} />
+      <NestingJobSummary job={job} estimatedCost={estimatedCost} />
     </NextIntlClientProvider>,
   )
 
@@ -23,7 +23,6 @@ const doneJob: NestingJobSummaryView = {
   wastePercent: 75,
   sheetsRequired: 2,
   estimatedWeight: 1.5,
-  estimatedCost: 100,
   error: null,
   createdAt: new Date("2026-07-11T10:00:00.000Z"),
 }
@@ -34,18 +33,18 @@ describe("NestingJobSummary", () => {
     expect(screen.getByText("This project hasn't been nested yet.")).toBeTruthy()
   })
 
-  it("renders the DONE metrics (utilization as percent, weight in kg)", () => {
-    renderSummary(doneJob)
+  it("renders the DONE metrics (utilization as percent, weight in kg) + derived cost", () => {
+    renderSummary(doneJob, 100)
     expect(screen.getByText("Completed")).toBeTruthy()
     expect(screen.getByText("2")).toBeTruthy() // sheets
     expect(screen.getByText("25%")).toBeTruthy() // utilization
     expect(screen.getByText("75%")).toBeTruthy() // waste
     expect(screen.getByText("1.5 kg")).toBeTruthy() // weight
-    expect(screen.getByText("100")).toBeTruthy() // cost
+    expect(screen.getByText("100")).toBeTruthy() // derived cost prop
   })
 
-  it("shows 'Not computed' when the cost is null", () => {
-    renderSummary({ ...doneJob, estimatedCost: null })
+  it("shows 'Not computed' when the derived cost is null", () => {
+    renderSummary(doneJob, null)
     expect(screen.getByText("Not computed")).toBeTruthy()
   })
 
@@ -57,7 +56,6 @@ describe("NestingJobSummary", () => {
       wastePercent: null,
       sheetsRequired: null,
       estimatedWeight: null,
-      estimatedCost: null,
       error: "PART_TOO_LARGE",
     })
     expect(screen.getByText("Failed")).toBeTruthy()

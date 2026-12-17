@@ -32,6 +32,7 @@ const placement = (partId: string): Placement => ({ partId, x: 0, y: 0, rotation
 
 const planOf = (sheets: readonly (readonly string[])[]): NestingPlan => ({
   sheets: sheets.map((partIds, index) => ({ index, placements: partIds.map(placement) })),
+  ordering: "bboxAreaDesc",
 })
 
 const params = (over: Partial<NestingParametersValues> = {}): NestingParametersValues => ({
@@ -51,6 +52,7 @@ describe("computeMetrics", () => {
       plan: planOf([["a"]]),
       parts: [part("a", 100)],
       parameters: params(),
+      thickness: 3,
     })
     expect(m.sheetsRequired).toBe(1)
     expect(m.utilization).toBeCloseTo(0.25, 10)
@@ -65,38 +67,37 @@ describe("computeMetrics", () => {
       plan: planOf([["a"], ["a"]]),
       parts: [part("a", 100, 2)],
       parameters: params(),
+      thickness: 3,
     })
     expect(m.sheetsRequired).toBe(2)
     expect(m.utilization).toBeCloseTo(0.25, 10)
     expect(m.perSheetUtilization).toEqual([expect.closeTo(0.25, 10), expect.closeTo(0.25, 10)])
   })
 
-  it("computes weight as area × thickness × density ÷ 1e9 (mm³ → m³)", () => {
-    // 10000 mm² × 3 mm × 7850 kg/m³ ÷ 1e9 = 0.2355 kg
+  it("computes parts weight + consumed-stock weight (area × thickness × density ÷ 1e9)", () => {
+    // parts: 10000 mm² × 3 × 7850 ÷ 1e9 = 0.2355 kg
+    // stock: 1 sheet × (200×200) mm² × 3 × 7850 ÷ 1e9 = 0.942 kg
     const m = computeMetrics({
       plan: planOf([["a"]]),
       parts: [part("a", 100)],
       parameters: params(),
+      thickness: 3,
     })
     expect(m.estimatedWeight).toBeCloseTo(0.2355, 10)
+    expect(m.stockWeight).toBeCloseTo(0.942, 10)
   })
 
-  it("computes cost as sheetsRequired × pricePerSheet when priced", () => {
-    const m = computeMetrics({
-      plan: planOf([["a"], ["a"]]),
-      parts: [part("a", 100, 2)],
-      parameters: params({ pricePerSheet: 50 }),
-    })
-    expect(m.estimatedCost).toBe(100)
-  })
-
-  it("returns null cost (not 0) when pricePerSheet is unset", () => {
+  it("weighs by the passed thickness, ignoring parameters.sheetThickness (FT-130)", () => {
+    // params.sheetThickness is 3, but the part's own thickness is 6 → weight must use 6.
     const m = computeMetrics({
       plan: planOf([["a"]]),
       parts: [part("a", 100)],
-      parameters: params(),
+      parameters: params({ sheetThickness: 3 }),
+      thickness: 6,
     })
-    expect(m.estimatedCost).toBeNull()
+    // 10000 mm² × 6 × 7850 ÷ 1e9 = 0.471 kg (NOT the 0.2355 that sheetThickness=3 would give)
+    expect(m.estimatedWeight).toBeCloseTo(0.471, 10)
+    expect(m.stockWeight).toBeCloseTo(1.884, 10)
   })
 
   it("counts a degenerate zero-area part as contributing nothing", () => {
@@ -104,6 +105,7 @@ describe("computeMetrics", () => {
       plan: planOf([["a", "dot"]]),
       parts: [part("a", 100), part("dot", 0)],
       parameters: params(),
+      thickness: 3,
     })
     // only the 100×100 square counts → 0.25, weight unchanged
     expect(m.utilization).toBeCloseTo(0.25, 10)
@@ -111,24 +113,20 @@ describe("computeMetrics", () => {
   })
 
   it("returns all-zero metrics for an empty plan without dividing by zero", () => {
-    const m = computeMetrics({ plan: { sheets: [] }, parts: [], parameters: params() })
+    const m = computeMetrics({
+      plan: { sheets: [], ordering: "bboxAreaDesc" },
+      parts: [],
+      parameters: params(),
+      thickness: 3,
+    })
     expect(m).toEqual({
       utilization: 0,
       wastePercent: 100,
       sheetsRequired: 0,
       estimatedWeight: 0,
-      estimatedCost: null,
+      stockWeight: 0,
       perSheetUtilization: [],
     })
-  })
-
-  it("yields cost 0 for an empty plan when priced (0 sheets × price)", () => {
-    const m = computeMetrics({
-      plan: { sheets: [] },
-      parts: [],
-      parameters: params({ pricePerSheet: 50 }),
-    })
-    expect(m.estimatedCost).toBe(0)
   })
 })
 

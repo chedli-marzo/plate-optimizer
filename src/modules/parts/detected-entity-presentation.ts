@@ -25,4 +25,7 @@ export const detectedEntityPresentation = {
   LWPOLYLINE: { labelKey: "parts.entity.lwpolyline", variant: "secondary" },
   POLYLINE: { labelKey: "parts.entity.polyline", variant: "secondary" },
   CIRCLE: { labelKey: "parts.entity.circle", variant: "secondary" },
+  ELLIPSE: { labelKey: "parts.entity.ellipse", variant: "secondary" },
+  SPLINE: { labelKey: "parts.entity.spline", variant: "secondary" },
+  STITCHED: { labelKey: "parts.entity.stitched", variant: "secondary" },
 } satisfies Record<DetectedEntityKind, DetectedEntityPresentation>

@@ -38,7 +38,14 @@ function SummaryItem({ label, value }: { label: string; value: string | number }
   )
 }
 
-export function NestingJobSummary({ job }: { job: NestingJobSummaryView | null }) {
+export function NestingJobSummary({
+  job,
+  estimatedCost,
+}: {
+  job: NestingJobSummaryView | null
+  /** Derived from the project's CURRENT pricing (the page computes it) — `null` = "not computed". */
+  estimatedCost?: number | null
+}) {
   const t = useTranslations("nesting")
   const format = useFormatter()
 
@@ -94,8 +101,8 @@ export function NestingJobSummary({ job }: { job: NestingJobSummaryView | null }
         <SummaryItem
           label={t("run.summary.cost")}
           value={
-            job.estimatedCost != null
-              ? format.number(job.estimatedCost, { maximumFractionDigits: 2 })
+            estimatedCost != null
+              ? format.number(estimatedCost, { maximumFractionDigits: 2 })
               : t("run.summary.costNotComputed")
           }
         />

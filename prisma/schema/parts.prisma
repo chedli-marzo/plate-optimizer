@@ -14,6 +14,9 @@ enum DetectedEntityType {
   LWPOLYLINE
   POLYLINE
   CIRCLE
+  ELLIPSE
+  SPLINE
+  STITCHED // FT-120 · R2 — a ring assembled from multiple loose LINE/ARC segments
 }
 
 model DetectedPart {
@@ -27,6 +30,9 @@ model DetectedPart {
   // Column is pinned to COLLATE "C" via migration 20260705130000 (Prisma has no collation attribute) so
   // `ORDER BY sourceEntityHandle` is byte-deterministic — the single source of truth for listByFile order (R4).
   sourceEntityHandle String
+  // Every contributing DXF handle (FT-120 · R2). `[sourceEntityHandle]` for a single-entity part; the
+  // full list of stitched segments for a STITCHED part. Provenance only — never an ordering key.
+  sourceEntityHandles String[]          @default([])
   createdAt          DateTime           @default(now())
 
   @@index([uploadedFileId, sourceEntityHandle])

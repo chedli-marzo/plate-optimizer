@@ -2,7 +2,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { err, ok } from "@/server/result"
 
-import { createReportService, type NestingJobPort, type ProjectAccessPort } from "./report.service"
+import {
+  createReportService,
+  type NestingJobPort,
+  type ProjectAccessPort,
+  type ReportPricingPort,
+} from "./report.service"
 import type { ReportLabels } from "./report-labels"
 import type { ReportSource } from "./report-model"
 
@@ -17,7 +22,7 @@ const source = (status = "DONE"): ReportSource => ({
     wastePercent: 60,
     sheetsRequired: 1,
     estimatedWeight: 2,
-    estimatedCost: null,
+    stockWeight: 8,
     snapshot: {
       strategy: "FAST",
       algorithmVersion: "fast-v1",
@@ -26,7 +31,6 @@ const source = (status = "DONE"): ReportSource => ({
         sheetHeight: 500,
         sheetThickness: 3,
         material: null,
-        pricePerSheet: null,
         materialDensity: 7850,
         edgeMargin: 10,
       },
@@ -36,14 +40,22 @@ const source = (status = "DONE"): ReportSource => ({
   sheets: [],
 })
 
+// Current pricing port — the service reads it to derive cost (not from the immutable job).
+const pricingPort = (): ReportPricingPort => ({
+  getForProject: vi
+    .fn()
+    .mockResolvedValue(ok({ pricingMode: "PER_SHEET", pricePerSheet: null, pricePerKg: null })),
+})
+
 const build = (over: { status?: string } = {}) => {
   const jobs: NestingJobPort = { getJob: vi.fn().mockResolvedValue(ok(source(over.status))) }
   const projects: ProjectAccessPort = {
     get: vi.fn().mockResolvedValue(ok({ name: "Bracket Batch #1", status: "NESTED" })),
   }
+  const parameters = pricingPort()
   const render = vi.fn().mockResolvedValue(Buffer.from("%PDF-1.7 fake"))
-  const service = createReportService({ jobs, projects, render })
-  return { service, jobs, projects, render }
+  const service = createReportService({ jobs, projects, parameters, render })
+  return { service, jobs, projects, parameters, render }
 }
 
 const USER = "user_1"
@@ -66,8 +78,13 @@ describe("ReportService.generate", () => {
   it("returns NOT_FOUND for a foreign/missing job (never renders)", async () => {
     const jobs: NestingJobPort = { getJob: vi.fn().mockResolvedValue(err({ code: "NOT_FOUND" })) }
     const projects: ProjectAccessPort = { get: vi.fn() }
+    const parameters = pricingPort()
     const render = vi.fn()
-    const res = await createReportService({ jobs, projects, render }).generate(USER, JOB, LABELS)
+    const res = await createReportService({ jobs, projects, parameters, render }).generate(
+      USER,
+      JOB,
+      LABELS,
+    )
     expect(res.ok).toBe(false)
     if (!res.ok) expect(res.error.code).toBe("NOT_FOUND")
     expect(render).not.toHaveBeenCalled()
@@ -87,8 +104,13 @@ describe("ReportService.generate", () => {
     const projects: ProjectAccessPort = {
       get: vi.fn().mockResolvedValue(ok({ name: "P", status: "NESTED" })),
     }
+    const parameters = pricingPort()
     const render = vi.fn().mockRejectedValue(new Error("boom"))
-    const res = await createReportService({ jobs, projects, render }).generate(USER, JOB, LABELS)
+    const res = await createReportService({ jobs, projects, parameters, render }).generate(
+      USER,
+      JOB,
+      LABELS,
+    )
     expect(res.ok).toBe(false)
     if (!res.ok) expect(res.error.code).toBe("INTERNAL")
   })

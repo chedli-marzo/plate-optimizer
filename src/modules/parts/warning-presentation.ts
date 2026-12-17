@@ -13,4 +13,8 @@ export const warningPresentation = {
   UNSUPPORTED_ENTITY: { key: "parts.warning.unsupportedEntity" },
   OPEN_LOOP: { key: "parts.warning.openLoop" },
   DEGENERATE: { key: "parts.warning.degenerate" },
+  SPLINE_UNSUPPORTED: { key: "parts.warning.splineUnsupported" },
+  AMBIGUOUS_JUNCTION: { key: "parts.warning.ambiguousJunction" },
+  INNER_LOOP_UNSUPPORTED: { key: "parts.warning.innerLoopUnsupported" },
+  TOO_COMPLEX: { key: "parts.warning.tooComplex" },
 } satisfies Record<ParseWarning["code"], { key: PartsKey }>

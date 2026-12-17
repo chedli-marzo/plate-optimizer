@@ -13,9 +13,8 @@ import { PROJECT_ROUTES } from "@/modules/projects/constants/project-routes"
 /**
  * App-shell navigation config (FT-090 redesign). App-layer (not `shared`): it references module route
  * constants, which the `shared` leaf must not import (ADR-012 boundaries). `labelKey` is relative to
- * the `nav` i18n namespace. `disabled` items are shown muted with a "soon" badge — Reports has no index
- * route yet (reports are per-project); it is kept in the nav for parity with the target design without
- * inventing routing.
+ * the `nav` i18n namespace. `disabled` items are shown muted with a "soon" badge (none today — the
+ * Reports index shipped in Phase 2; the flag is kept for future placeholder items).
  */
 export interface NavItem {
   readonly href: string
@@ -29,7 +28,7 @@ export interface NavItem {
 export const NAV_ITEMS: readonly NavItem[] = [
   { href: AUTH_ROUTES.dashboard, labelKey: "dashboard", icon: LayoutDashboard, exact: true },
   { href: PROJECT_ROUTES.list, labelKey: "projects", icon: FolderKanban },
-  { href: "#", labelKey: "reports", icon: FileText, disabled: true },
+  { href: "/dashboard/reports", labelKey: "reports", icon: FileText },
   { href: "/dashboard/billing", labelKey: "billing", icon: CreditCard },
   { href: AUTH_ROUTES.settings, labelKey: "settings", icon: Settings },
 ]

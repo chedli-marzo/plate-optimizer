@@ -17,8 +17,9 @@ import { SectionCard } from "@/components/section-card"
 
 import { ProjectHero } from "./_components/project-hero"
 
-import { canNest, toJobSummary, toSheetLayout } from "@/modules/nesting"
+import { calculateCost, canNest, toJobSummary, toSheetLayout } from "@/modules/nesting"
 import { NestControl } from "@/modules/nesting/components/nest-control"
+import { FormatComparison } from "@/modules/nesting/components/format-comparison"
 import { NestingJobSummary } from "@/modules/nesting/components/nesting-job-summary"
 import { SheetLayout } from "@/modules/nesting/components/sheet-layout"
 import { SheetLayoutViewer } from "@/modules/nesting/components/sheet-layout-viewer"
@@ -169,6 +170,15 @@ export default async function ProjectOverviewPage({
   // ── Hero-derived values (FT-090 redesign) ────────────────────────────────────────────────────
   const summary = latestJob ? toJobSummary(latestJob.job) : null
   const isDone = latestJob?.job.status === "DONE"
+  // Cost is DERIVED from the immutable result + the project's CURRENT pricing, so saving a new price
+  // updates it here with no re-nest. `null` = the active pricing mode's rate is unset ("not computed").
+  const estimatedCost =
+    isDone && latestJob && paramsResult.ok
+      ? calculateCost(paramsResult.value, {
+          sheetsRequired: latestJob.job.sheetsRequired ?? 0,
+          stockWeight: latestJob.job.stockWeight ?? 0,
+        })
+      : null
   // Once a project has a completed nesting result, the input sections collapse by default so the page
   // opens on the results a returning user came back to inspect.
   const collapseInputs = isDone
@@ -214,8 +224,8 @@ export default async function ProjectOverviewPage({
           {
             label: tNesting("run.summary.cost"),
             value:
-              summary.estimatedCost != null
-                ? format.number(summary.estimatedCost, { maximumFractionDigits: 2 })
+              estimatedCost != null
+                ? format.number(estimatedCost, { maximumFractionDigits: 2 })
                 : tNesting("run.summary.costNotComputed"),
           },
         ]
@@ -395,7 +405,12 @@ export default async function ProjectOverviewPage({
         <NestControl projectId={project.id} action={runNestingAction} disabled={nestingDisabled} />
         {latestResult.ok ? (
           <>
-            <NestingJobSummary job={summary} />
+            <NestingJobSummary job={summary} estimatedCost={estimatedCost} />
+            {isDone && latestJob ? (
+              // Pre-FT-160 jobs (snapshot v1/v2) have no `candidates` — default to [] (the component
+              // renders nothing for < 2 formats anyway).
+              <FormatComparison candidates={latestJob.job.snapshot.candidates ?? []} />
+            ) : null}
             {isDone && layout ? (
               layout.sheets.length > 0 ? (
                 <SheetLayoutViewer

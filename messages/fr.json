@@ -386,11 +386,13 @@
       "pricePositive": "Le prix par tôle ne peut pas être négatif.",
       "materialRequired": "Saisissez un matériau ou laissez le champ vide.",
       "materialMax": "Le nom du matériau est trop long.",
-      "rotationModeInvalid": "Choisissez une politique de rotation."
+      "rotationModeInvalid": "Choisissez une politique de rotation.",
+      "pricingModeInvalid": "Choisissez un mode de tarification valide."
     },
     "errors": {
       "notFound": "Projet introuvable.",
       "notReady": "Confirmez au moins une pièce avant l'imbrication.",
+      "mixedMaterialThickness": "Matériau/épaisseur mixtes : {groups} — toutes les pièces doivent avoir le même matériau et la même épaisseur pour être imbriquées.",
       "partTooLarge": "Une pièce est plus grande que la tôle utile. Augmentez la taille de la tôle ou réduisez la pièce.",
       "tooComplex": "Trop de pièces à imbriquer en une seule fois. Réduisez les quantités et réessayez.",
       "invalidFields": "Certaines valeurs sont invalides. Vérifiez le formulaire.",
@@ -443,7 +445,9 @@
         "kerf": "Saignée",
         "minSpacing": "Espacement minimal",
         "edgeMargin": "Marge de bord",
-        "rotationMode": "Politique de rotation"
+        "rotationMode": "Politique de rotation",
+        "pricingMode": "Mode de tarification",
+        "pricePerKg": "Prix au kg"
       },
       "units": {
         "mm": "mm",
@@ -456,7 +460,11 @@
         "free": "Libre"
       },
       "save": "Enregistrer les paramètres",
-      "success": "Paramètres enregistrés."
+      "success": "Paramètres enregistrés.",
+      "pricing": {
+        "perSheet": "Par tôle",
+        "perKg": "Au kg"
+      }
     },
     "viewer": {
       "title": "Aperçu de la découpe",
@@ -466,6 +474,19 @@
       "reset": "Réinitialiser la vue",
       "sheetTablist": "Sélection de la tôle",
       "invalidData": "Données de découpe invalides."
+    },
+    "comparison": {
+      "title": "Comparaison des formats de tôle",
+      "description": "Tous les formats de tôle envisagés pour ce calcul, du moins cher au plus cher. Le format retenu utilise le moins de tôles au coût matière le plus bas.",
+      "chosen": "Retenu",
+      "size": "{width} × {height} mm",
+      "columns": {
+        "format": "Format",
+        "size": "Dimensions",
+        "sheets": "Tôles",
+        "utilization": "Utilisation",
+        "cost": "Coût"
+      }
     }
   },
   "parts": {
@@ -497,13 +518,20 @@
       "unsupportedEntity": "Entité non prise en charge — non détectée comme pièce.",
       "openLoop": "Contour ouvert — le tracé ne se referme pas.",
       "degenerate": "Forme dégénérée — impossible de former une pièce valide.",
+      "splineUnsupported": "Spline non prise en charge — les splines rationnelles, périodiques ou par points de passage ne sont pas encore détectées.",
+      "ambiguousJunction": "Jonction ambiguë — plus de deux segments se rejoignent en un point, le contour ne peut pas être tracé automatiquement.",
+      "innerLoopUnsupported": "Boucle intérieure ignorée — les trous dans une pièce ne sont pas encore pris en charge.",
+      "tooComplex": "Trop complexe — cette pièce comporte trop de points à traiter ; simplifiez la courbe ou réduisez son niveau de détail.",
       "detail": "{entityType} · référence {handle}",
       "dismiss": "Ignorer"
     },
     "entity": {
       "lwpolyline": "Polyligne LW",
       "polyline": "Polyligne",
-      "circle": "Cercle"
+      "circle": "Cercle",
+      "ellipse": "Ellipse",
+      "spline": "Spline",
+      "stitched": "Assemblée"
     },
     "review": {
       "title": "Pièces",
@@ -596,9 +624,92 @@
       "notSpecified": "—",
       "sheetsHeading": "Tôles",
       "sheet": "Tôle {n}",
-      "sheetUtilization": "Utilisation"
+      "sheetUtilization": "Utilisation",
+      "pricePerKg": "Prix au kg"
     },
-    "download": "Télécharger le rapport"
+    "download": "Télécharger le rapport",
+    "index": {
+      "title": "Rapports",
+      "description": "Téléchargez un rapport de découpe PDF pour chaque projet imbriqué.",
+      "empty": {
+        "title": "Aucun rapport",
+        "description": "Dès que vous imbriquez un projet, son rapport de découpe apparaîtra ici.",
+        "cta": "Voir les projets"
+      },
+      "upgradeNote": "Les rapports PDF sont une fonctionnalité Pro. Passez à Pro pour les télécharger.",
+      "upgradeCta": "Passer à Pro",
+      "costNotComputed": "Non calculé",
+      "table": {
+        "project": "Projet",
+        "date": "Imbriqué",
+        "sheets": "Tôles",
+        "utilization": "Utilisation",
+        "cost": "Coût",
+        "action": "Rapport",
+        "open": "Ouvrir"
+      }
+    }
+  },
+  "stock": {
+    "library": {
+      "title": "Formats de tôle",
+      "description": "Vos formats de tôle réutilisables. L'imbrication essaie chaque format actif correspondant au matériau et à l'épaisseur d'un projet, puis choisit le moins cher."
+    },
+    "add": "Ajouter un format",
+    "edit": "Modifier",
+    "delete": "Supprimer",
+    "empty": "Aucun format de tôle pour l'instant. Ajoutez-en un pour laisser l'imbrication choisir la meilleure taille.",
+    "columns": {
+      "label": "Libellé",
+      "size": "Taille (mm)",
+      "thickness": "Épaisseur (mm)",
+      "material": "Matériau",
+      "price": "Prix / tôle",
+      "status": "Statut",
+      "actions": "Actions"
+    },
+    "status": {
+      "active": "Actif",
+      "inactive": "Inactif"
+    },
+    "form": {
+      "createTitle": "Ajouter un format de tôle",
+      "editTitle": "Modifier le format de tôle",
+      "description": "Les tôles sont toujours en millimètres. Laissez le prix vide si vous ne le suivez pas.",
+      "saveCreate": "Ajouter le format",
+      "saveEdit": "Enregistrer",
+      "createSuccess": "Format de tôle ajouté.",
+      "editSuccess": "Format de tôle mis à jour.",
+      "fields": {
+        "label": "Libellé",
+        "width": "Largeur",
+        "height": "Hauteur",
+        "thickness": "Épaisseur",
+        "material": "Matériau",
+        "pricePerSheet": "Prix par tôle",
+        "isActive": "Actif (disponible pour l'imbrication)"
+      }
+    },
+    "deleteConfirm": {
+      "title": "Supprimer ce format de tôle ?",
+      "description": "Cela supprime définitivement le format de votre bibliothèque. Les imbrications passées conservent leur propre instantané et ne sont pas affectées.",
+      "confirm": "Supprimer",
+      "cancel": "Annuler"
+    },
+    "validation": {
+      "labelRequired": "Saisissez un libellé.",
+      "labelMax": "Le libellé est trop long.",
+      "widthPositive": "La largeur doit être supérieure à 0.",
+      "heightPositive": "La hauteur doit être supérieure à 0.",
+      "thicknessPositive": "L'épaisseur doit être supérieure à 0.",
+      "materialRequired": "Saisissez un matériau.",
+      "materialMax": "Le nom du matériau est trop long."
+    },
+    "errors": {
+      "invalidFields": "Certaines valeurs sont invalides. Vérifiez le formulaire.",
+      "notFound": "Format de tôle introuvable.",
+      "generic": "Une erreur est survenue. Veuillez réessayer."
+    }
   },
   "nav": {
     "appName": "Plate Optimizer",

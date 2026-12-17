@@ -20,6 +20,11 @@ import {
 } from "@/modules/nesting"
 import { createPreferencesService, type PreferencesService } from "@/modules/preferences"
 import { bindUserPreferencesRepository } from "@/modules/preferences/repositories/user-preferences.repository"
+import {
+  createSheetStockService,
+  type SheetStockService,
+} from "@/modules/nesting/services/sheet-stock.service"
+import { bindSheetStockRepository } from "@/modules/nesting/repositories/sheet-stock.repository"
 import { createReportService, renderReportPdf, type ReportService } from "@/modules/reports"
 import { bindNestingJobRepository } from "@/modules/nesting/repositories/nesting-job.repository"
 import { bindNestingParametersRepository } from "@/modules/nesting/repositories/nesting-parameters.repository"
@@ -147,7 +152,13 @@ export const parseService: ParseService = createParseService({
     maxEntities: env.MAX_DXF_ENTITIES,
     maxVertices: env.MAX_ENTITY_VERTICES,
   }),
-  detect: (geometry) => detectParts(geometry, { circleSegments: env.DXF_CIRCLE_SEGMENTS }),
+  detect: (geometry) =>
+    detectParts(geometry, {
+      circleSegments: env.DXF_CIRCLE_SEGMENTS,
+      loopTolerance: env.LOOP_TOLERANCE,
+      maxVerticesPerEntity: env.MAX_TESSELLATED_VERTICES_PER_ENTITY,
+      maxVerticesPerDrawing: env.MAX_TESSELLATED_VERTICES_PER_DRAWING,
+    }),
   bindDetected: bindDetectedPartRepository,
   bindFileStatus,
   withTransaction,
@@ -187,6 +198,11 @@ export const nestingService: NestingService = createNestingService({
   maxParts: env.MAX_NESTING_PARTS,
   withTransaction,
   usageLimits: usageLimitService,
+  // FT-160 — active stock formats for multi-format selection (adapter over the repo; `SheetStockView`
+  // structurally satisfies `StockFormatRow`, `DbError` satisfies `{ code }`).
+  stock: {
+    listActive: (userId: string) => bindSheetStockRepository(prisma).listActiveByUser({ userId }),
+  },
 })
 
 /**
@@ -199,6 +215,7 @@ export const nestingService: NestingService = createNestingService({
 export const reportService: ReportService = createReportService({
   jobs: nestingService,
   projects: projectService,
+  parameters: nestingParametersService,
   render: renderReportPdf,
   entitlements: usageLimitService,
 })
@@ -211,4 +228,13 @@ export const reportService: ReportService = createReportService({
  */
 export const preferencesService: PreferencesService = createPreferencesService({
   repo: bindUserPreferencesRepository(prisma),
+})
+
+/**
+ * FT-160 — the user-owned stock-format library. Like preferences: no ownership port (the session user
+ * is always the owner; the repo scopes single-row ops by `{ id, userId }`), no transaction. The engine
+ * (R3) reads active formats through this service's `listActive`.
+ */
+export const sheetStockService: SheetStockService = createSheetStockService({
+  repo: bindSheetStockRepository(prisma),
 })

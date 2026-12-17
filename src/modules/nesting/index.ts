@@ -62,3 +62,8 @@ export {
   type NestingMetrics,
   type ComputeMetricsInput,
 } from "./metrics/compute-metrics"
+export { calculateCost, type CostPricing, type CostBasis } from "./metrics/calculate-cost"
+// FT-160 — stock-format library (the transport layer imports the service type + presentation + schema).
+export type { SheetStockService, SheetStockView } from "./services/sheet-stock.service"
+export { sheetStockErrorPresentation } from "./map-sheet-stock-error"
+export { sheetStockSchema, type SheetStockFields } from "./validators/sheet-stock-validators"

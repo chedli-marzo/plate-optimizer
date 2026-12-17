@@ -4,7 +4,7 @@ import { useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { Loader2 } from "lucide-react"
 import { useTranslations } from "next-intl"
-import { useForm } from "react-hook-form"
+import { useForm, useWatch } from "react-hook-form"
 import type { Control, FieldPath } from "react-hook-form"
 import type { z } from "zod"
 
@@ -54,6 +54,7 @@ const toFormValues = (v: NestingParametersValues): FormInput => ({
   ...v,
   material: v.material ?? "",
   pricePerSheet: v.pricePerSheet ?? "",
+  pricePerKg: v.pricePerKg ?? "",
 })
 
 /** Repeated numeric field (label + unit + coerced number input + translated message). */
@@ -123,6 +124,9 @@ export function NestingParametersForm({
   // Success is derived: shown after a save, hidden the moment the user edits again (no stale flag).
   const showSaved = savedOnce && !form.formState.isDirty
 
+  // The cost basis drives which rate input is shown — only the active mode's rate is edited.
+  const pricingMode = useWatch({ control: form.control, name: "pricingMode" })
+
   const onSubmit = async (values: NestingParametersFields) => {
     setServerError(null)
     setSavedOnce(false)
@@ -181,12 +185,34 @@ export function NestingParametersForm({
                 </FormItem>
               )}
             />
-            <NumberField control={form.control} name="pricePerSheet" optional />
             <NumberField
               control={form.control}
               name="materialDensity"
               unit={t("form.units.kgm3")}
             />
+            <FormField
+              control={form.control}
+              name="pricingMode"
+              render={({ field, fieldState }) => (
+                <FormItem>
+                  <FormLabel>{t("form.fields.pricingMode")}</FormLabel>
+                  <FormControl>
+                    <select {...field} value={field.value as string} className={cn(SELECT_CLASS)}>
+                      <option value="PER_SHEET">{t("form.pricing.perSheet")}</option>
+                      <option value="PER_KG">{t("form.pricing.perKg")}</option>
+                    </select>
+                  </FormControl>
+                  <FormMessage>
+                    {fieldState.error ? t(fieldState.error.message ?? "errors.generic") : ""}
+                  </FormMessage>
+                </FormItem>
+              )}
+            />
+            {pricingMode === "PER_KG" ? (
+              <NumberField control={form.control} name="pricePerKg" optional />
+            ) : (
+              <NumberField control={form.control} name="pricePerSheet" optional />
+            )}
           </div>
         </fieldset>
 

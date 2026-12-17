@@ -7,7 +7,7 @@ import { DEFAULT_NESTING_PARAMETERS } from "../constants/default-nesting-paramet
 import type { NestingParametersValues } from "../constants/default-nesting-parameters"
 import type { NestingJobView } from "../repositories/nesting-job.repository"
 import { rectanglePackingStrategy } from "../strategy/rectangle-packing-strategy"
-import { createNestingService, type ConfirmedPartRow } from "./nesting.service"
+import { createNestingService, type ConfirmedPartRow, type StockFormatRow } from "./nesting.service"
 
 /**
  * Unit tests for `NestingService` (FT-060 · R3 · C2) with **hand-built fakes** (no `@/server/di`) and
@@ -28,12 +28,20 @@ const squarePoly = (w: number, h: number) => [
   { x: 0, y: h },
 ]
 
-const partRow = (id: string, w: number, h: number, quantity = 1): ConfirmedPartRow => ({
+const partRow = (
+  id: string,
+  w: number,
+  h: number,
+  quantity = 1,
+  stock: { material?: string; thickness?: number } = {},
+): ConfirmedPartRow => ({
   id,
   polygon: squarePoly(w, h),
   boundingBox: box(w, h),
   quantity,
   rotation: 0,
+  material: stock.material ?? "Steel",
+  thickness: stock.thickness ?? 5,
 })
 
 const jobView = (over: Partial<NestingJobView> = {}): NestingJobView => ({
@@ -42,20 +50,24 @@ const jobView = (over: Partial<NestingJobView> = {}): NestingJobView => ({
   createdByUserId: USER,
   mode: "FAST",
   status: "DONE",
+  sheetStockId: null,
+  chosenPricePerSheet: null,
   snapshot: {
-    version: 1,
-    algorithmVersion: "fast-v1",
+    version: 3,
+    algorithmVersion: "fast-v2",
     strategy: "FAST",
     generatedAt: NOW.toISOString(),
     parameters: DEFAULT_NESTING_PARAMETERS,
     ordering: "bboxAreaDesc",
+    format: null,
+    candidates: [],
     parts: [],
   },
   utilization: 0.5,
   wastePercent: 50,
   sheetsRequired: 1,
   estimatedWeight: 1,
-  estimatedCost: null,
+  stockWeight: 4,
   error: null,
   createdAt: NOW,
   ...over,
@@ -75,11 +87,14 @@ const build = (
     parts?: readonly ConfirmedPartRow[]
     parameters?: NestingParametersValues
     maxParts?: number
+    stock?: readonly StockFormatRow[]
+    stockError?: boolean
   } & Record<string, unknown> = {},
 ) => {
   const txJobs = {
     findById: vi.fn(),
     listByProject: vi.fn(),
+    listLatestDoneByUser: vi.fn().mockResolvedValue(ok([])),
     create: vi.fn(),
     countByUserSince: vi.fn().mockResolvedValue(ok(0)),
   }
@@ -87,6 +102,7 @@ const build = (
   const jobs = {
     findById: vi.fn(),
     listByProject: vi.fn(),
+    listLatestDoneByUser: vi.fn().mockResolvedValue(ok([])),
     create: vi.fn(), // base repo — the FAILED (PART_TOO_LARGE) path
     countByUserSince: vi.fn().mockResolvedValue(ok(0)),
   }
@@ -111,6 +127,17 @@ const build = (
 
   const withTransaction = <T>(fn: (tx: Db) => Promise<T>): Promise<T> => fn({} as Db)
 
+  // FT-160 — a stock port is wired only when the test provides formats (or forces an error); otherwise
+  // absent, so the run uses the project-params fallback (the pre-FT-160 behaviour every other test relies on).
+  const stock =
+    over.stockError || over.stock
+      ? {
+          listActive: vi
+            .fn()
+            .mockResolvedValue(over.stockError ? err({ code: "DB" }) : ok(over.stock ?? [])),
+        }
+      : undefined
+
   const service = createNestingService({
     jobs,
     bindJobs: vi.fn(() => txJobs),
@@ -123,6 +150,7 @@ const build = (
     now: () => NOW,
     maxParts: over.maxParts ?? 5000,
     withTransaction,
+    stock,
   })
 
   return { service, jobs, txJobs, sheets, txSheets, projects, parts, parameters, withTransaction }
@@ -158,6 +186,180 @@ describe("run — guards", () => {
 
     expect(res.ok).toBe(false)
     if (!res.ok) expect(res.error.code).toBe("TOO_COMPLEX")
+    expect(jobs.create).not.toHaveBeenCalled()
+    expect(txJobs.create).not.toHaveBeenCalled()
+  })
+})
+
+describe("run — FT-130 material/thickness consistency", () => {
+  it("rejects mixed material with MIXED_MATERIAL_THICKNESS (no job written)", async () => {
+    const { service, jobs, txJobs } = build({
+      parts: [
+        partRow("p1", 100, 100, 1, { material: "Steel", thickness: 5 }),
+        partRow("p2", 100, 100, 1, { material: "Aluminium", thickness: 5 }),
+      ],
+    })
+
+    const res = await service.run(USER, PROJECT)
+
+    expect(res.ok).toBe(false)
+    if (!res.ok) expect(res.error.code).toBe("MIXED_MATERIAL_THICKNESS")
+    expect(jobs.create).not.toHaveBeenCalled()
+    expect(txJobs.create).not.toHaveBeenCalled()
+  })
+
+  it("rejects mixed thickness of the same material (thickness-only conflict)", async () => {
+    const { service, txJobs } = build({
+      parts: [
+        partRow("p1", 100, 100, 1, { material: "Steel", thickness: 3 }),
+        partRow("p2", 100, 100, 1, { material: "Steel", thickness: 6 }),
+      ],
+    })
+
+    const res = await service.run(USER, PROJECT)
+
+    expect(res.ok).toBe(false)
+    if (!res.ok) expect(res.error.code).toBe("MIXED_MATERIAL_THICKNESS")
+    expect(txJobs.create).not.toHaveBeenCalled()
+  })
+
+  it("attaches the distinct groups sorted material ASC → thickness ASC", async () => {
+    const { service } = build({
+      parts: [
+        partRow("p1", 100, 100, 1, { material: "Steel", thickness: 6 }),
+        partRow("p2", 100, 100, 1, { material: "Aluminium", thickness: 5 }),
+        partRow("p3", 100, 100, 1, { material: "Steel", thickness: 3 }),
+        partRow("p4", 100, 100, 1, { material: "Steel", thickness: 6 }), // duplicate group
+      ],
+    })
+
+    const res = await service.run(USER, PROJECT)
+
+    expect(res.ok).toBe(false)
+    if (!res.ok) {
+      expect(res.error.stockGroups).toEqual([
+        { material: "Aluminium", thickness: 5 },
+        { material: "Steel", thickness: 3 },
+        { material: "Steel", thickness: 6 },
+      ])
+    }
+  })
+
+  it("nests a single-group project and snapshots each part's material + thickness", async () => {
+    const { service, txJobs } = build({
+      parts: [partRow("p1", 100, 100, 1, { material: "Steel", thickness: 8 })],
+    })
+
+    const res = await service.run(USER, PROJECT)
+
+    expect(res.ok).toBe(true)
+    const createArgs = txJobs.create.mock.calls[0]![0]
+    expect(createArgs.snapshot.parts[0]).toMatchObject({ material: "Steel", thickness: 8 })
+  })
+
+  it("weighs by the PART thickness, not parameters.sheetThickness (weight scales with part t)", async () => {
+    // Same everything but part thickness 5 vs 10; the sheet parameter is fixed → weight must double.
+    const thin = build({ parts: [partRow("p1", 100, 100, 1, { thickness: 5 })] })
+    const thick = build({ parts: [partRow("p1", 100, 100, 1, { thickness: 10 })] })
+
+    await thin.service.run(USER, PROJECT)
+    await thick.service.run(USER, PROJECT)
+
+    const wThin = thin.txJobs.create.mock.calls[0]![0].estimatedWeight as number
+    const wThick = thick.txJobs.create.mock.calls[0]![0].estimatedWeight as number
+    expect(wThin).toBeGreaterThan(0)
+    expect(wThick).toBeCloseTo(2 * wThin, 10)
+  })
+})
+
+const fmt = (id: string, over: Partial<StockFormatRow> = {}): StockFormatRow => ({
+  id,
+  label: id,
+  width: 1000,
+  height: 1000,
+  thickness: 5, // matches partRow's default thickness
+  material: "Steel", // matches partRow's default material
+  pricePerSheet: 10,
+  ...over,
+})
+
+describe("run — FT-160 multi-format selection", () => {
+  it("nests every matching format and keeps the cheapest", async () => {
+    const { service, txJobs } = build({
+      parts: [partRow("p1", 100, 100)],
+      stock: [
+        fmt("A", { width: 500, height: 500, pricePerSheet: 10 }),
+        fmt("B", { width: 1000, height: 1000, pricePerSheet: 8 }),
+      ],
+    })
+
+    const res = await service.run(USER, PROJECT)
+
+    expect(res.ok).toBe(true)
+    const args = txJobs.create.mock.calls[0]![0]
+    expect(args.sheetStockId).toBe("B") // €8 < €10, both hold the single part on 1 sheet
+    expect(args.chosenPricePerSheet).toBe(8)
+    expect(args.snapshot.format.sheetStockId).toBe("B")
+    expect(args.snapshot.candidates).toHaveLength(2)
+    expect(args.snapshot.parameters.sheetWidth).toBe(1000) // winner's dims drive the drawn sheet
+  })
+
+  it("skips a format a part cannot fit, keeping the one that fits", async () => {
+    const { service, txJobs } = build({
+      parts: [partRow("big", 600, 600)],
+      stock: [
+        fmt("small", { width: 500, height: 500, pricePerSheet: 5 }),
+        fmt("large", { width: 2000, height: 2000, pricePerSheet: 9 }),
+      ],
+    })
+
+    const res = await service.run(USER, PROJECT)
+
+    expect(res.ok).toBe(true)
+    const args = txJobs.create.mock.calls[0]![0]
+    expect(args.sheetStockId).toBe("large")
+    expect(args.snapshot.candidates).toHaveLength(1) // only the fitting format is a candidate
+  })
+
+  it("returns PART_TOO_LARGE when no matching format can hold every part", async () => {
+    const { service, jobs } = build({
+      parts: [partRow("huge", 600, 600)],
+      stock: [fmt("small", { width: 500, height: 500 })],
+    })
+    jobs.create.mockResolvedValue(ok(jobView({ status: "FAILED", error: "PART_TOO_LARGE" })))
+
+    const res = await service.run(USER, PROJECT)
+
+    expect(res.ok).toBe(false)
+    if (!res.ok) expect(res.error.code).toBe("PART_TOO_LARGE")
+    expect(jobs.create).toHaveBeenCalledWith(
+      expect.objectContaining({ status: "FAILED", sheetStockId: null, error: "PART_TOO_LARGE" }),
+    )
+  })
+
+  it("falls back to project params when no active format matches the material/thickness", async () => {
+    const { service, txJobs } = build({
+      parts: [partRow("p1", 100, 100)], // Steel / 5
+      stock: [fmt("alu", { material: "Aluminium" })], // wrong material → no match
+    })
+
+    const res = await service.run(USER, PROJECT)
+
+    expect(res.ok).toBe(true)
+    const args = txJobs.create.mock.calls[0]![0]
+    expect(args.sheetStockId).toBeNull() // project-params fallback
+    expect(args.chosenPricePerSheet).toBeNull()
+    expect(args.snapshot.format.sheetStockId).toBeNull()
+    expect(args.snapshot.candidates).toHaveLength(1)
+  })
+
+  it("maps a stock read fault to INTERNAL (no job written)", async () => {
+    const { service, jobs, txJobs } = build({ stockError: true })
+
+    const res = await service.run(USER, PROJECT)
+
+    expect(res.ok).toBe(false)
+    if (!res.ok) expect(res.error.code).toBe("INTERNAL")
     expect(jobs.create).not.toHaveBeenCalled()
     expect(txJobs.create).not.toHaveBeenCalled()
   })
@@ -386,6 +588,40 @@ describe("getLatestJob", () => {
     jobs.listByProject.mockResolvedValue(err({ code: "DB", cause: new Error("boom") }))
 
     const res = await service.getLatestJob(USER, PROJECT)
+
+    expect(res.ok).toBe(false)
+    if (!res.ok) expect(res.error.code).toBe("INTERNAL")
+  })
+})
+
+describe("listCompletedForUser", () => {
+  it("passes through the repo's completed-nesting summaries (no per-project owner check)", async () => {
+    const { service, jobs, projects } = build()
+    const summary = {
+      jobId: "job1",
+      projectId: "projA",
+      projectName: "Alpha",
+      createdAt: NOW,
+      sheetsRequired: 2,
+      utilization: 0.5,
+      estimatedWeight: 1.1,
+      estimatedCost: 20,
+    }
+    jobs.listLatestDoneByUser.mockResolvedValue(ok([summary]))
+
+    const res = await service.listCompletedForUser(USER)
+
+    expect(jobs.listLatestDoneByUser).toHaveBeenCalledWith({ userId: USER })
+    expect(projects.get).not.toHaveBeenCalled() // ownership is in the query
+    expect(res.ok).toBe(true)
+    if (res.ok) expect(res.value).toEqual([summary])
+  })
+
+  it("returns INTERNAL when the read faults", async () => {
+    const { service, jobs } = build()
+    jobs.listLatestDoneByUser.mockResolvedValue(err({ code: "DB", cause: new Error("boom") }))
+
+    const res = await service.listCompletedForUser(USER)
 
     expect(res.ok).toBe(false)
     if (!res.ok) expect(res.error.code).toBe("INTERNAL")

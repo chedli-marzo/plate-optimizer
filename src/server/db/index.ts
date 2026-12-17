@@ -13,6 +13,7 @@ export type {
   FileStatus,
   DetectedEntityType,
   RotationMode,
+  PricingMode,
   NestingMode,
   NestingJobStatus,
   PreferredUnits,
@@ -27,6 +28,7 @@ export type {
   NestingParameters,
   NestingJob,
   Sheet,
+  SheetStock,
   UserPreferences,
   Subscription,
 } from "@/generated/prisma/client"

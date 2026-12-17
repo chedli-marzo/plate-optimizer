@@ -12,7 +12,8 @@ import type {
 import type { NestingParametersValues } from "@/modules/nesting/constants/default-nesting-parameters"
 import type { BoundingBox, Polygon } from "@/shared/utils/geometry"
 
-import { rectanglePackingStrategy } from "./rectangle-packing-strategy"
+import { ORDERINGS } from "./ordering"
+import { packOrdered, rectanglePackingStrategy } from "./rectangle-packing-strategy"
 
 const { pack } = rectanglePackingStrategy
 
@@ -174,7 +175,50 @@ describe("rectanglePackingStrategy", () => {
   })
 
   it("returns an empty plan for zero parts", () => {
-    expect(pack(input([]))).toEqual({ sheets: [] })
+    expect(pack(input([]))).toEqual({ sheets: [], ordering: "bboxAreaDesc" })
+  })
+})
+
+describe("multi-start (FT-150)", () => {
+  const heterogeneous = [
+    part("a", 200, 100, 3),
+    part("b", 300, 50, 4),
+    part("c", 150, 150, 2),
+    part("d", 90, 90, 5),
+  ]
+  const inp = input(heterogeneous, { usableW: 500, usableH: 400 })
+
+  it("keeps the fewest-sheets plan across all orderings", () => {
+    const counts = ORDERINGS.map((o) => packOrdered(inp, o.name).sheets.length)
+    expect(pack(inp).sheets.length).toBe(Math.min(...counts))
+  })
+
+  it("never does worse than the default bboxAreaDesc ordering", () => {
+    expect(pack(inp).sheets.length).toBeLessThanOrEqual(
+      packOrdered(inp, "bboxAreaDesc").sheets.length,
+    )
+  })
+
+  it("returns exactly one of the per-ordering candidate plans (no extra work)", () => {
+    const candidates = ORDERINGS.map((o) => packOrdered(inp, o.name))
+    expect(candidates).toContainEqual(pack(inp))
+  })
+
+  it("records a winning ordering drawn from ORDERINGS", () => {
+    expect(ORDERINGS.map((o) => o.name)).toContain(pack(inp).ordering)
+  })
+
+  it("breaks sheet-count ties by priority — identical parts keep bboxAreaDesc (index 0)", () => {
+    const identical = input([part("sq", 50, 50, 12)], { usableW: 200, usableH: 200 })
+    expect(pack(identical).ordering).toBe("bboxAreaDesc")
+  })
+
+  it("is deterministic — same input yields an identical plan", () => {
+    expect(pack(inp)).toEqual(pack(inp))
+  })
+
+  it("bounds the work multiplier to the fixed ordering set (≤ 4 packs)", () => {
+    expect(ORDERINGS.length).toBeLessThanOrEqual(4)
   })
 })
 
